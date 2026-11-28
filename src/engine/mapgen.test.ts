@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { generateMap, isConnected } from './mapgen';
-import { distance, key, mirror, neighbors, parseKey } from './hex';
+import { generateMap, generateMap3, isConnected } from './mapgen';
+import { distance, key, mirror, neighbors, parseKey, range, rotate } from './hex';
+import { CONFIG } from './data/config';
+import type { Tile } from './types';
 
 const seeds = [1, 2, 3, 42, 1000, 123456];
 test.each(seeds)('seed %i: symmetric, complete, connected', (seed) => {
@@ -49,5 +51,105 @@ describe('spacing and shape', () => {
     }
     for (const t of Object.values(m.tiles)) expect(t.cityId).toBeNull();
     expect(m.attempts).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// Golden fingerprints of the two seat map, taken before the three seat map landed: it must never change.
+const fnv = (text: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16);
+};
+test('the two seat map is unchanged (golden seeds)', () => {
+  const golden: Record<string, string> = {
+    '1/1': 'dc725a31', '1/2': 'd4679b4f', '1/4': 'c947287c', '7/1': '29ae9c60', '7/2': 'eb35c0aa', '7/4': '6bacfd96',
+    '42/1': '4dfe5b1b', '42/2': 'ebd40417', '42/4': '6de06be0', '1000/1': '1a1a7c74', '1000/2': 'ab314a96',
+    '1000/4': 'ebf83f90', '123456/1': '295cfba2', '123456/2': '7006f758', '123456/4': 'a1f1419c',
+  };
+  for (const [k, want] of Object.entries(golden)) {
+    const [seed, per] = k.split('/').map(Number);
+    expect(fnv(JSON.stringify(generateMap(seed!, 6, per!))), k).toBe(want);
+  }
+});
+
+describe('three seat map', () => {
+  const caps = CONFIG.capitals3;
+  const face = (t: Tile): unknown[] => [t.terrain, t.resource, t.village, t.treasure];
+  const tileCount = 3 * CONFIG.mapRadius3 * (CONFIG.mapRadius3 + 1) + 1;
+
+  test('each capital is the 120 degree rotation of the one before', () => {
+    for (let i = 0; i < 3; i++) expect(key(rotate(parseKey(caps[i]!)))).toBe(caps[(i + 1) % 3]);
+  });
+
+  test.each([1, 2, 3, 42, 1000, 123456])('seed %i: symmetric, capitals, centre, counts, spacing, connected', (seed) => {
+    const m = generateMap3(seed);
+    expect(Object.keys(m.tiles)).toHaveLength(tileCount);
+    for (const k of Object.keys(m.tiles)) {
+      const a = m.tiles[k]!;
+      const r1 = rotate(parseKey(k));
+      expect(face(m.tiles[key(r1)]!), k).toEqual(face(a));
+      expect(face(m.tiles[key(rotate(r1))]!), k).toEqual(face(a));
+      expect(a.cityId).toBeNull();
+    }
+    expect(m.tiles['0,0']).toMatchObject({ terrain: 'field', resource: null, village: false, treasure: false });
+    for (const c of caps) {
+      expect(m.tiles[c]).toMatchObject({ terrain: 'field', resource: null, village: false, treasure: false });
+      for (const n of neighbors(parseKey(c))) { const t = m.tiles[key(n)]; if (t) expect(t.terrain).not.toBe('water'); }
+    }
+    expect(m.villages).toHaveLength(3 * CONFIG.mapgen.villagesPerHalf);
+    expect(m.treasures).toHaveLength(3 * CONFIG.mapgen.treasuresPerHalf);
+    const g = CONFIG.mapgen;
+    for (const v of m.villages) {
+      expect(m.tiles[v]).toMatchObject({ terrain: 'field', resource: null, village: true });
+      for (const c of caps) expect(distance(parseKey(v), parseKey(c))).toBeGreaterThanOrEqual(g.villageMinDistance);
+      for (const w of m.villages) if (w !== v) expect(distance(parseKey(v), parseKey(w))).toBeGreaterThanOrEqual(g.villageMinDistance);
+    }
+    for (const t of m.treasures) {
+      expect(m.tiles[t]).toMatchObject({ treasure: true, resource: null });
+      for (const c of caps) expect(distance(parseKey(t), parseKey(c))).toBeGreaterThanOrEqual(g.treasureMinCapitalDistance);
+      for (const f of [...m.villages, ...m.treasures]) if (f !== t) expect(distance(parseKey(t), parseKey(f))).toBeGreaterThanOrEqual(g.treasureMinFeatureDistance);
+    }
+    expect(isConnected(m.tiles, caps[0], [caps[1], caps[2], ...m.villages, ...m.treasures])).toBe(true);
+  });
+
+  test('each seat has the same land within 3 of its capital', () => {
+    // A capital sits near the rim, so some of the 37 hexes within 3 are off the map: those must match too.
+    const look = (t: Tile | undefined): string => (t ? face(t).join('/') : 'off');
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = generateMap3(seed);
+      const tally = caps.map((c) => range(parseKey(c), 3).map((h) => look(m.tiles[key(h)])).sort().join(' '));
+      expect(tally[1], `seed ${seed}`).toBe(tally[0]);
+      expect(tally[2], `seed ${seed}`).toBe(tally[0]);
+      for (const h of range(parseKey(caps[0]), 3)) {
+        const a = look(m.tiles[key(h)]);
+        expect(look(m.tiles[key(rotate(h))]), `seed ${seed} ${key(h)}`).toBe(a);
+        expect(look(m.tiles[key(rotate(rotate(h)))]), `seed ${seed} ${key(h)}`).toBe(a);
+      }
+    }
+  });
+
+  test('chest settings: treasures per third', () => {
+    for (const [per, want] of [[CONFIG.mapgen.treasuresFew!, 1], [CONFIG.mapgen.treasuresMany!, 4]] as const) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const m = generateMap3(seed, per);
+        expect(m.treasures.length, `seed ${seed} per ${per}`).toBe(3 * want);
+        expect(isConnected(m.tiles, caps[0], [caps[1], caps[2], ...m.treasures])).toBe(true);
+      }
+    }
+  });
+
+  test('same seed, same map; different seed, different map', () => {
+    expect(generateMap3(42)).toEqual(generateMap3(42));
+    expect(generateMap3(42).tiles).not.toEqual(generateMap3(43).tiles);
+  });
+
+  test('50 seeds all make a valid map without the fallback', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const m = generateMap3(seed);
+      expect(m.attempts, `seed ${seed}`).toBeLessThan(CONFIG.mapgen.maxAttempts);
+      expect(m.villages).toHaveLength(9);
+      expect(m.treasures).toHaveLength(6);
+      expect(isConnected(m.tiles, caps[0], [caps[1], caps[2], ...m.villages, ...m.treasures]), `seed ${seed}`).toBe(true);
+    }
   });
 });

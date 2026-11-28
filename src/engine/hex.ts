@@ -49,3 +49,8 @@ export function range(center: Hex, radius: number): Hex[] {
 export function mirror(h: Hex): Hex {
   return { q: 0 - h.q, r: 0 - h.r };
 }
+
+// A turn of 120 degrees about the centre (three seat maps). 0 - x again, so that zero never becomes -0.
+export function rotate(h: Hex): Hex {
+  return { q: h.r, r: 0 - h.q - h.r };
+}

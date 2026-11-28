@@ -1,6 +1,6 @@
 import { CONFIG } from './data/config';
 import { TECH_TREE } from './data/techs';
-import { distance, key, mirror, neighbors, parseKey, range } from './hex';
+import { distance, key, mirror, neighbors, parseKey, range, rotate } from './hex';
 import type { Hex, HexKey } from './hex';
 import { rngInt } from './rng';
 import type { Resource, Terrain, Tile } from './types';
@@ -65,15 +65,18 @@ function shuffle<T>(items: T[], state: number): [T[], number] {
   return [a, s];
 }
 
-// Place villages then treasures on the half-map `half` (terrain and resources already set).
-// Returns the chosen half-keys and the rng state, or null when too few could be placed.
-// `want` treasures are sought per half; an attempt fails when fewer than `need` fit (need is want, except that a
+// Place villages then treasures on the part `half` (a half, or a third's orbit representatives; terrain and
+// resources already set). `images` gives the other tiles a hex is copied to (two seat: its mirror; three seat: its
+// two rotations), and every distance rule holds against them too. Returns the chosen keys and the rng state, or null
+// when too few could be placed.
+// `want` treasures are sought per part; an attempt fails when fewer than `need` fit (need is want, except that a
 // chest setting above the normal count needs only the normal count and keeps as many extra as fit).
-function placeFeatures(half: Map<HexKey, Tile>, halfOrder: Hex[], state: number, capitals: Hex[], want: number, need: number): { villages: Hex[]; treasures: Hex[]; rng: number } | null {
+function placeFeatures(half: Map<HexKey, Tile>, halfOrder: Hex[], state: number, capitals: Hex[], want: number, need: number, images: (h: Hex) => Hex[] = (h) => [mirror(h)]): { villages: Hex[]; treasures: Hex[]; rng: number } | null {
   const m = CONFIG.mapgen;
   const farFromCapitals = (h: Hex, min: number): boolean => capitals.every((c) => distance(h, c) >= min);
   const clear = (h: Hex, placed: Hex[], min: number): boolean =>
-    distance(h, mirror(h)) >= min && placed.every((p) => distance(h, p) >= min && distance(h, mirror(p)) >= min);
+    images(h).every((i) => distance(h, i) >= min)
+    && placed.every((p) => distance(h, p) >= min && images(p).every((i) => distance(h, i) >= min));
 
   let s = state;
   const villageCandidates = halfOrder.filter((h) => {
@@ -194,35 +197,83 @@ export function generateMap(seed: number, radius: number, perHalf: number = CONF
   return { ...out, rng: placed?.rng ?? attemptSeed(seed, last), attempts: CONFIG.mapgen.maxAttempts };
 }
 
-// Three player matches (a stub until the rotational three seat map lands): the two seat map drawn at
-// CONFIG.mapRadius3, then each of CONFIG.capitals3 made a plain field with no water beside it, and a land way of
-// fields walked from each capital to the next, so every capital reaches the others.
+
+// The two rotations of a hex (120 and 240 degrees) about the centre.
+const rotations = (h: Hex): Hex[] => { const a = rotate(h); return [a, rotate(a)]; };
+
+// The three seat map: 120 degree rotational symmetry about the centre, so each seat's third is the same land.
+// Terrain and resources are rolled once per rotation orbit, on its representative (the orbit's first hex in `range`
+// order, the centre left out), then copied to the two rotations; the centre is a plain field. Villages and treasures
+// use the per-half counts per third, with every distance rule held against all images. `perHalf` is the treasure
+// count sought per third (the chest setting).
 export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treasuresPerHalf): GeneratedMap {
-  const out = generateMap(seed, CONFIG.mapRadius3, perHalf);
-  const tiles = out.tiles;
-  const plain = (k: HexKey): void => {
-    const t = tiles[k];
-    if (t === undefined || t.terrain === 'field' || t.terrain === 'forest') return;
-    t.terrain = 'field';
-    t.resource = null;
-  };
+  const radius = CONFIG.mapRadius3;
+  const need = Math.min(perHalf, CONFIG.mapgen.treasuresPerHalf);
   const capitals = CONFIG.capitals3.map(parseKey);
-  for (const c of capitals) {
-    const t = tiles[key(c)]!;
-    t.terrain = 'field'; t.resource = null; t.village = false; t.treasure = false;
-    for (const n of neighbors(c)) if (tiles[key(n)]?.terrain === 'water') plain(key(n));
+  const order = range(CENTER, radius);
+  const repOf = new Map<HexKey, HexKey>();
+  const reps: Hex[] = [];
+  for (const h of order) {
+    if (h.q === 0 && h.r === 0) continue;
+    if (repOf.has(key(h))) continue;
+    reps.push(h);
+    for (const img of [h, ...rotations(h)]) repOf.set(key(img), key(h));
   }
-  capitals.forEach((from, i) => {
-    const to = capitals[(i + 1) % capitals.length]!;
-    let at = from;
-    while (distance(at, to) > 0) {
-      at = neighbors(at).reduce((best, n) => (distance(n, to) < distance(best, to) ? n : best));
-      plain(key(at));
-    }
-  });
-  const keys = range(CENTER, CONFIG.mapRadius3).map(key);
-  return {
-    ...out, tiles,
-    villages: keys.filter((k) => tiles[k]!.village), treasures: keys.filter((k) => tiles[k]!.treasure),
+  const repTile = (third: Map<HexKey, Tile>, h: Hex): Tile | undefined => {
+    const r = repOf.get(key(h));
+    return r === undefined ? undefined : third.get(r);
   };
+
+  const assemble3 = (third: Map<HexKey, Tile>, villages: Hex[], treasures: Hex[]): { tiles: Record<HexKey, Tile>; villages: HexKey[]; treasures: HexKey[] } => {
+    const tiles: Record<HexKey, Tile> = {};
+    for (const h of order) {
+      const src = repTile(third, h);
+      tiles[key(h)] = src ? { ...src } : makeTile('field', null);
+    }
+    const vSet = new Set<HexKey>();
+    const tSet = new Set<HexKey>();
+    for (const v of villages) for (const i of [v, ...rotations(v)]) vSet.add(key(i));
+    for (const t of treasures) for (const i of [t, ...rotations(t)]) tSet.add(key(i));
+    const keys = order.map(key);
+    return { tiles, villages: keys.filter((k) => vSet.has(k)), treasures: keys.filter((k) => tSet.has(k)) };
+  };
+
+  for (let n = 0; n < CONFIG.mapgen.maxAttempts; n++) {
+    let s = attemptSeed(seed, n);
+    const third = new Map<HexKey, Tile>();
+    for (const h of reps) {
+      let roll: number;
+      [roll, s] = rngInt(s, CONFIG.mapgen.rollRange);
+      third.set(key(h), makeTile(terrainFor(roll), null));
+    }
+    // The rotations carry this to the other two capitals.
+    const capital = capitals[0]!;
+    repTile(third, capital)!.terrain = 'field';
+    for (const nb of neighbors(capital)) {
+      const t = repTile(third, nb);
+      if (t && t.terrain === 'water') t.terrain = 'field';
+    }
+    // One draw per orbit, so the stream does not depend on terrain.
+    for (const h of reps) {
+      let roll: number;
+      [roll, s] = rngInt(s, CONFIG.mapgen.rollRange);
+      const t = third.get(key(h))!;
+      t.resource = resourceFor(t.terrain, roll);
+    }
+    repTile(third, capital)!.resource = null;
+    const placed = placeFeatures(third, reps, s, capitals, perHalf, need, rotations);
+    if (!placed) continue;
+    const out = assemble3(third, placed.villages, placed.treasures);
+    if (isConnected(out.tiles, CONFIG.capitals3[0], [CONFIG.capitals3[1], CONFIG.capitals3[2], ...out.villages, ...out.treasures])) {
+      return { ...out, rng: placed.rng, attempts: n + 1 };
+    }
+  }
+
+  // Fallback: plain fields, features placed by the same steps from the last attempt's seed.
+  const last = CONFIG.mapgen.maxAttempts - 1;
+  const third = new Map<HexKey, Tile>();
+  for (const h of reps) third.set(key(h), makeTile('field', null));
+  const placed = placeFeatures(third, reps, attemptSeed(seed, last), capitals, perHalf, need, rotations);
+  const out = assemble3(third, placed?.villages ?? [], placed?.treasures ?? []);
+  return { ...out, rng: placed?.rng ?? attemptSeed(seed, last), attempts: CONFIG.mapgen.maxAttempts };
 }
