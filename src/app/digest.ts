@@ -1,4 +1,4 @@
-import { FACTIONS, isHidden, playerView } from '../engine';
+import { areFoes, FACTIONS, isHidden, playerView } from '../engine';
 import type { GameEvent, HeroTraitId, HexKey, MatchState, PlayerId, UnitTypeId } from '../engine';
 
 // Every line names the tile it happened on (`at`), so tapping it in the report can show that place on the board.
@@ -50,16 +50,18 @@ export function digestFor(viewer: PlayerId, log: readonly TurnStep[]): DigestLin
           hurt.set(target.id, line); lines.push(line);
         }
       } else if (e.type === 'snared') {
+        // Only a snare of the viewer's own: with three seats a foe may step on another foe's.
         const unit = before.units.find(u => u.id === e.unit);
-        if (unit !== undefined && unit.owner !== viewer) lines.push({ kind: 'snareSprung', unitType: unit.type, damage: e.damage, died: died.has(unit.id), at: e.at });
+        const snarer = before.snares?.find(n => n.at === e.at)?.owner;
+        if (unit !== undefined && unit.owner !== viewer && (snarer === undefined || snarer === viewer)) lines.push({ kind: 'snareSprung', unitType: unit.type, damage: e.damage, died: died.has(unit.id), at: e.at });
       } else if (e.type === 'advanced') {
         // Told only after a loss of ours, and only when our side can see the unit standing there now.
         const unit = after.units.find(u => u.id === e.unit);
-        if (unit !== undefined && unit.owner !== viewer && lost.size > 0 && sees(after, viewer, e.unit)) {
+        if (unit !== undefined && areFoes(after, unit.owner, viewer) && lost.size > 0 && sees(after, viewer, e.unit)) {
           lines.push({ kind: 'tileTaken', by: unit.type, at: unit.pos });
         }
       } else if (e.type === 'treasure') {
-        if (before.current !== viewer && playerView(after, viewer).visible.includes(e.at)) lines.push({ kind: 'treasureTaken', at: e.at });
+        if (areFoes(before, before.current, viewer) && playerView(after, viewer).visible.includes(e.at)) lines.push({ kind: 'treasureTaken', at: e.at });
       } else if (e.type === 'heroTrait') {
         // Only the viewer's own units, and only what happened on the other side's turn.
         const unit = after.units.find(u => u.id === e.unit);

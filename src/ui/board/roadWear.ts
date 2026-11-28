@@ -9,7 +9,7 @@
 // Secrecy: the viewer's own units always count. An enemy's move counts only when the viewer could see that unit both
 // before and after the action, and then only on the route tiles the viewer could see both before and after it. A move
 // through the fog, a unit coming out of hiding or one walking into the fog adds nothing.
-import { applyAction, createMatch, playerView, visibleTiles } from '../../engine';
+import { applyAction, areFoes, createMatch, playerView, visibleTiles } from '../../engine';
 import type { Action, GameEvent, HexKey, MatchSettings, MatchState, PlayerId } from '../../engine';
 
 /** Passes at which a road steps up: below the first it is a light road, as it always was; the last is the cap. */
@@ -67,7 +67,7 @@ export function addAction(passes: readonly Passes[], events: readonly GameEvent[
   const city = new Set(after.cities.map((c) => c.pos));
   const onRoad = (k: HexKey): boolean => after.tiles[k]?.road === true && !city.has(k);
   // What each viewer could see, worked out only when an enemy of theirs moved along a road.
-  const sight: ({ tiles: Set<HexKey>; units: Set<number> } | null)[][] = passes.map(() => [null, null]);
+  const sight: ({ tiles: Set<HexKey>; units: Set<number> } | null)[][] = passes.map(() => [null, null]);   // per viewer: before, after
   const seen = (viewer: PlayerId, which: 0 | 1): { tiles: Set<HexKey>; units: Set<number> } => {
     const hit = sight[viewer]![which] ?? null;
     if (hit !== null) return hit;
@@ -82,7 +82,7 @@ export function addAction(passes: readonly Passes[], events: readonly GameEvent[
     passes.forEach((p, v) => {
       const viewer = v as PlayerId;
       let shown: (k: HexKey) => boolean = () => true;
-      if (unit.owner !== viewer) {
+      if (areFoes(after, unit.owner, viewer)) {
         const was = seen(viewer, 0), now = seen(viewer, 1);
         if (!was.units.has(unit.id) || !now.units.has(unit.id)) return;
         shown = (k) => was.tiles.has(k) && now.tiles.has(k);
@@ -100,15 +100,15 @@ export function wearOf(passes: Passes): Map<HexKey, number> {
 }
 
 /**
- * The passes of a match so far, for both seats, kept to extend action by action. `state` is the match after `count`
+ * The passes of a match so far, for every seat, kept to extend action by action. `state` is the match after `count`
  * actions; `last` is the last action taken in, to check that a later record extends this one.
  */
 export interface Traffic {
-  settings: MatchSettings; count: number; state: MatchState; last: string | null; passes: [Passes, Passes];
+  settings: MatchSettings; count: number; state: MatchState; last: string | null; passes: Passes[];   // one per seat
 }
 
 export function startTraffic(settings: MatchSettings): Traffic {
-  return { settings, count: 0, state: createMatch(settings), last: null, passes: [new Map(), new Map()] };
+  return { settings, count: 0, state: createMatch(settings), last: null, passes: settings.factions.map(() => new Map()) };
 }
 
 /** Whether `t` can be extended to the record's actions (the same match, and nothing taken in has changed since). */
@@ -142,5 +142,5 @@ export function advance(t: Traffic, actions: readonly Action[], budgetMs = Infin
 export function roadWearOf(settings: MatchSettings, actions: readonly Action[], viewer: PlayerId): Map<HexKey, number> {
   const t = startTraffic(settings);
   advance(t, actions);
-  return wearOf(t.passes[viewer === 0 ? 0 : 1]);
+  return wearOf(t.passes[viewer] ?? new Map());
 }

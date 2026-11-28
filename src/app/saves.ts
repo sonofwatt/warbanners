@@ -11,8 +11,9 @@ export interface KeyValue {
 
 export interface SaveSummary {
   id: string;
-  names: [string, string];
-  factions: [FactionId, FactionId];
+  names: string[];                 // one per seat: two or three
+  factions: FactionId[];           // one per seat, as names
+  teams?: number[];                // the settings' teams, only when the match has them
   round: number;
   current: PlayerId;
   over: boolean;
@@ -26,13 +27,17 @@ const bodyKey = (id: string) => `warbanners.save.${id}`;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const isPair = (v: unknown, item: (x: unknown) => boolean): boolean => Array.isArray(v) && v.length === 2 && v.every(item);
+// Two or three seats, each passing `item`.
+const isSeats = (v: unknown, item: (x: unknown) => boolean): v is unknown[] =>
+  Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(item);
 
 function isSummary(e: unknown): e is SaveSummary {
   return isObject(e) && typeof e.id === 'string' && typeof e.updatedAt === 'number'
-    && isPair(e.names, x => typeof x === 'string')
-    && isPair(e.factions, x => typeof x === 'string' && Object.hasOwn(FACTIONS, x))
-    && typeof e.round === 'number' && (e.current === 0 || e.current === 1) && typeof e.over === 'boolean';
+    && isSeats(e.names, x => typeof x === 'string')
+    && isSeats(e.factions, x => typeof x === 'string' && Object.hasOwn(FACTIONS, x)) && e.factions.length === e.names.length
+    && (e.teams === undefined || (isSeats(e.teams, x => Number.isInteger(x)) && e.teams.length === e.names.length))
+    && typeof e.round === 'number' && Number.isInteger(e.current) && (e.current as number) >= 0
+    && (e.current as number) < e.names.length && typeof e.over === 'boolean';
 }
 
 function readList(kv: KeyValue): SaveSummary[] {
@@ -89,8 +94,9 @@ export function writeSave(kv: KeyValue, rec: MatchRecord, state: MatchState): Sa
   try {
     const summary: SaveSummary = {
       id: rec.id,
-      names: [rec.players[0]?.name ?? '', rec.players[1]?.name ?? ''],
-      factions: rec.settings.factions as [FactionId, FactionId],   // Task 4 widens saves to three seats
+      names: rec.settings.factions.map((_, i) => rec.players[i]?.name ?? ''),
+      factions: [...rec.settings.factions],
+      ...(rec.settings.teams !== undefined ? { teams: [...rec.settings.teams] } : {}),
       round: roundOf(state),
       current: state.current,
       over: state.winner !== null,

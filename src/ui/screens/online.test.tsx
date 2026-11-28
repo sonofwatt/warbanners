@@ -10,7 +10,7 @@ import { rememberOnline } from '../../app/onlineList';
 import type { OnlineEntry } from '../../app/onlineList';
 import { newRecord } from '../../app/record';
 import type { KeyValue } from '../../app/saves';
-import { createAppStore } from '../../app/store';
+import { createAppStore, pairSetup } from '../../app/store';
 import type { AppState, Deps } from '../../app/store';
 import { StoreContext } from '../../app/useApp';
 import type { Refusal } from '../../net/net';
@@ -53,7 +53,7 @@ function homeWith(o: Partial<Deps> & { onlineEntries?: OnlineEntry[]; saves?: nu
   for (const e of onlineEntries) rememberOnline(kv, e, null);
   let n = 0;
   const store = storeWith({ ...deps, kv, newId: () => `m${++n}` });
-  for (let i = 0; i < saves; i++) { store.getState().startMatch({ names: ['Cleo', 'Dan'], factions: ['spartans', 'mongols'] }); store.getState().goHome(); }
+  for (let i = 0; i < saves; i++) { store.getState().startMatch(pairSetup({ names: ['Cleo', 'Dan'], factions: ['spartans', 'mongols'] })); store.getState().goHome(); }
   return store;
 }
 
@@ -239,7 +239,7 @@ test('the update notice names the online opponent', () => {
 });
 test('the result has its test id', () => {
   const store = storeWith();
-  store.getState().startMatch({ names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'] });
+  store.getState().startMatch(pairSetup({ names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'] }));
   store.getState().ready();
   store.getState().run({ type: 'resign' });
   expect(render(store)).toContain('data-testid="result"');

@@ -2,7 +2,7 @@
 // board imports this file whether the option is on or off, so it must stay small and free of side effects.
 import type { BuildingId, City, FactionId, HexKey, Resource, Terrain, Tile } from '../../engine';
 import type { SceneItem, SceneTile } from '../board/scene';
-import { mirrorSeat, seatColour } from '../art/palette';
+import { seatColour, seatShade } from '../art/palette';
 import { borderLines } from '../art/tiles';
 import { bordersKey, THICK_3D, tileCode } from './codes';
 
@@ -27,7 +27,7 @@ export interface GlTile {
   // their own look); null for every other tile, so a border that
   // moves never rebuilds a tile whose look does not show it), and a treasure drawn beside a unit standing on it.
   owner?: FactionId | null;
-  ownerMirror?: true;          // the market's owner is the second seat of a mirror match (its own awning colour)
+  ownerMirror?: 1 | 2;         // the owner's shade when not its faction's own (seatShade: 1 mirror, 2 third), for the awning colour
   beside?: boolean;
   // tracks3d: a busy road's wear, for the ground shader (left out on a light road and every other tile).
   roadWear?: GlRoadWear;
@@ -38,7 +38,7 @@ export interface GlTile {
  */
 export interface GlRoadWear { road: number; edges: number }
 /** What a city shows in 3D. A reward waiting to be chosen (the star) stays in the svg, over everything. */
-export interface GlTown { faction: FactionId; level: number; capital: boolean; walls: boolean; mirror?: true }  // mirror: the second seat of a mirror match
+export interface GlTown { faction: FactionId; level: number; capital: boolean; walls: boolean; mirror?: 1 | 2 }  // mirror: the owner's shade when not its faction's own (seatShade)
 export interface GlMap {
   radius: number;
   tiles: Record<HexKey, GlTile>;
@@ -125,7 +125,7 @@ export function glMapOf(items: readonly SceneItem[], radius: number, factions: r
       town: townOf(it.city, factions),
       // The owner's faction where its look shows: a market's awnings, and (rules 11) any building on Woodland land.
       owner: t.building !== null && it.owner !== null && (t.building === 'market' || factions[it.owner] === 'woodland') ? factions[it.owner] ?? null : null,
-      ...(t.building !== null && it.owner !== null && (t.building === 'market' || factions[it.owner] === 'woodland') && mirrorSeat(factions, it.owner) ? { ownerMirror: true as const } : {}),
+      ...(t.building !== null && it.owner !== null && (t.building === 'market' || factions[it.owner] === 'woodland') && seatShade(factions, it.owner) !== 0 ? { ownerMirror: seatShade(factions, it.owner) as 1 | 2 } : {}),
       beside: t.treasure && it.occupied,
     };
     const wear = it.city === null ? glRoadWearOf(it) : null;
@@ -164,7 +164,8 @@ function townOf(city: City | null, factions: readonly FactionId[]): GlTown | nul
   const faction = factions[city.owner];
   if (faction === undefined) return null;
   const town: GlTown = { faction, level: city.level, capital: city.capital, walls: city.walls };
-  return mirrorSeat(factions, city.owner) ? { ...town, mirror: true } : town;
+  const shade = seatShade(factions, city.owner);
+  return shade !== 0 ? { ...town, mirror: shade } : town;
 }
 
 

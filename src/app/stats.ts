@@ -1,4 +1,4 @@
-import { FACTIONS } from '../engine';
+import { FACTIONS, teamOf as teamIn } from '../engine';
 import type { FactionId, PlayerId } from '../engine';
 import type { AiLevel } from '../ai/types';
 import type { MatchRecord } from './record';
@@ -171,22 +171,25 @@ export function summarize(lines: readonly StatLine[], name: string, f: Filter): 
 // A match's key: its id with its start time, so a room code drawn again for a later room is a new match.
 export const matchKey = (record: MatchRecord): string => `${record.id}@${record.createdAt}`;
 
-// The lines a finished match gives this phone: the person against the computer, both seats when two people shared
-// the phone, and only this phone's seat online. Null when the actions do not end the match.
+// The lines a finished match gives this phone: the person against the computer, every person's seat when people
+// shared the phone, and only this phone's seat online. Null when the actions do not end the match. A seat wins when
+// its team won (`winners`); its opponent is the first foe seat (with three seats and teams, the lowest foe).
 export function linesFor(record: MatchRecord, mode: 'local' | 'online', mySeat: PlayerId | null, at: number): StatLine[] | null {
   const t = cachedTallies(record);
   if (t.winner === null) return null;
   const people = record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : []));
   const seats = mode === 'online' ? (mySeat === null ? [] : [mySeat]) : people;
-  const kind: MatchKind = mode === 'online' ? 'online' : people.length === 2 ? 'pass' : 'computer';
+  const kind: MatchKind = mode === 'online' ? 'online' : people.length >= 2 ? 'pass' : 'computer';
+  const teamOf = (p: PlayerId): number => teamIn(record.settings, p);
+  const won = new Set(record.players.flatMap((_, i) => (teamOf(i) === teamOf(t.winner!) ? [i] : [])));
   return seats.flatMap((seat): StatLine[] => {
     const me = record.players[seat];
-    const otherSeat = seat === 0 ? 1 : 0;
-    const them = record.players[otherSeat];
+    const otherSeat = record.players.findIndex((_, i) => teamOf(i) !== teamOf(seat));
+    const them = otherSeat < 0 ? undefined : record.players[otherSeat];
     if (me === undefined || them === undefined || me.kind !== 'human') return [];
     return [{
       match: matchKey(record), at, name: me.name, kind, faction: record.settings.factions[seat]!,
-      ai: them.kind === 'ai' ? them.level : null, won: t.winner === seat, rounds: t.rounds, tally: t.tallies[seat]!,
+      ai: them.kind === 'ai' ? them.level : null, won: won.has(seat), rounds: t.rounds, tally: t.tallies[seat]!,
       opponent: { name: them.name, faction: record.settings.factions[otherSeat]!, tally: t.tallies[otherSeat]! },
     }];
   });

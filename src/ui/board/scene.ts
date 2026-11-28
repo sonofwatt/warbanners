@@ -11,7 +11,7 @@ export interface SceneTile {
   fog: boolean; // never explored: nothing else about the tile is set
   tile: Tile | null;
   veiled: boolean;
-  snare?: true;      // rules 11: one of the viewer's own snares lies here (the view holds only the viewer's)
+  snare?: true;      // rules 11: a snare of the viewer's side lies here (the view holds only the viewer's and its allies')
   city: City | null; // a city standing on this tile
   owner: PlayerId | null; // owner of the city whose territory this tile is in
   borderEdges: number[]; // directions (engine DIRS order) where the neighbour has a different owner

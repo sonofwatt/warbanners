@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { expect, test } from 'vitest';
-import { createAppStore } from '../../app/store';
+import { createAppStore, pairSetup } from '../../app/store';
 import type { Deps } from '../../app/store';
 import type { KeyValue } from '../../app/saves';
 import { StoreContext } from '../../app/useApp';
@@ -22,7 +22,7 @@ const render = (store: ReturnType<typeof fakeStore>['store'], el: ReactElement):
   renderToStaticMarkup(<StoreContext.Provider value={store}>{el}</StoreContext.Provider>);
 const SETUP = { names: ['Ann', 'Ben'] as [string, string], factions: ['spartans', 'mongols'] as ['spartans', 'mongols'] };
 const finishOne = (store: ReturnType<typeof fakeStore>['store']) => {
-  store.getState().startMatch(SETUP); store.getState().ready(); store.getState().run({ type: 'resign' });
+  store.getState().startMatch(pairSetup(SETUP)); store.getState().ready(); store.getState().run({ type: 'resign' });
 };
 
 test('Home has a way to the stats', () => {

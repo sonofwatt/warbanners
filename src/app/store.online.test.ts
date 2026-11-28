@@ -13,7 +13,7 @@ import { listOnline } from './onlineList';
 import { listSaves } from './saves';
 import { readLines, recentNames } from './stats';
 import type { KeyValue } from './saves';
-import { createAppStore } from './store';
+import { createAppStore, pairSetup } from './store';
 import type { AppState, Deps } from './store';
 
 vi.mock('./digest', async (orig) => { const m = await orig<typeof import('./digest')>(); return { ...m, digestFor: vi.fn(m.digestFor) }; });
@@ -187,7 +187,7 @@ test('the digest is built for my seat from the opponent\'s steps when the turn c
 test('online play never starts the solo AI loop, and solo play never opens the network', async () => {
   const think = vi.fn(thinker().think); const opened = vi.fn();
   const local = online({ uid: 'u0', ai: { think, dispose: () => {} }, openNet: async () => { opened(); return null as never; } });
-  local.get().startMatch({ names: ['Ann', 'Bot'], factions: ['spartans', 'mongols'], second: 'easy' });
+  local.get().startMatch(pairSetup({ names: ['Ann', 'Bot'], factions: ['spartans', 'mongols'], second: 'easy' }));
   local.get().run({ type: 'endTurn' }); await until(() => local.get().aiBusy === false && local.get().state!.current === 0);
   expect(think).toHaveBeenCalled(); expect(opened).not.toHaveBeenCalled();
   const onlineThink = vi.fn(thinker().think);
@@ -274,7 +274,7 @@ test('online matches never touch the saves, and Home leaves the room on the serv
 test('a local match after an online one is local again', async () => {
   const { host } = await startedPair();
   host.get().goHome();
-  host.get().startMatch({ names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'] });
+  host.get().startMatch(pairSetup({ names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'] }));
   expect(host.get()).toMatchObject({ screen: 'pass', mode: 'local', online: null });
   expect(listSaves(host.kv).map(s => s.id)).toEqual(['m1']);
 });

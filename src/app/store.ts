@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
-import { applyAction, createMatch, hashState, playerView } from '../engine';
-import type { Action, FactionId, GameEvent, MatchState, PlayerId } from '../engine';
+import { applyAction, areFoes, createMatch, hashState, playerView, winners } from '../engine';
+import type { Action, FactionId, GameEvent, MatchSettings, MatchState, PlayerId } from '../engine';
 import { adaptStep, betweenMatches, gapOf } from '../ai/adapt';
 import type { AdaptState } from '../ai/adapt';
 import { afterAct, afterThink, aiStep, FIRST_THINK_MS, REPLAN_MS, START } from '../ai/driver';
@@ -54,8 +54,37 @@ export interface Deps {
   netReady?: () => boolean;                     // this build has a Firebase backend to talk to
   onVisible?: (fn: () => void) => () => void;   // fn on each return of the page to view; returns the unsubscribe
 }
-export type SecondSeat = 'human' | AiLevel;
-export interface Setup { names: [string, string]; factions: [FactionId, FactionId]; second?: SecondSeat; advanced?: Partial<Advanced> }   // second: 'human' if left out; advanced: the defaults if left out
+// Who sits in a seat at setup: a person, or the AI at a level.
+export type SeatKind = 'human' | AiLevel;
+export type SecondSeat = SeatKind;
+// One seat at setup. `team` is 0, 1 or 2; seats on one team are allies. An AI seat's name may be left blank (its
+// level's name is used).
+export interface SetupSeat { name: string; faction: FactionId; team: number; kind: SeatKind }
+// Two or three seats, the first always a person, on at least two teams. advanced: the defaults if left out.
+export interface Setup { seats: SetupSeat[]; advanced?: Partial<Advanced> }
+
+// The two seat setup in the shape the setup screen had before three seats: the first a person, the second a person
+// or the AI ('human' if left out), on teams 0 and 1.
+export interface PairSetup { names: readonly [string, string]; factions: readonly [FactionId, FactionId]; second?: SeatKind; advanced?: Partial<Advanced> }
+export function pairSetup(p: PairSetup): Setup {
+  const second = p.second ?? 'human';
+  return {
+    seats: [
+      { name: p.names[0], faction: p.factions[0], team: 0, kind: 'human' },
+      { name: second === 'human' ? p.names[1] : '', faction: p.factions[1], team: 1, kind: second },
+    ],
+    ...(p.advanced !== undefined ? { advanced: p.advanced } : {}),
+  };
+}
+
+// Whether a setup can start: two or three seats, a person first, teams 0 to 2 with at least two of them.
+export function setupValid(setup: Setup): boolean {
+  const s = setup.seats;
+  if (s.length !== 2 && s.length !== 3) return false;
+  if (s[0]!.kind !== 'human') return false;
+  if (!s.every(x => Number.isInteger(x.team) && x.team >= 0 && x.team <= 2)) return false;
+  return new Set(s.map(x => x.team)).size >= 2;
+}
 export type Screen = 'home' | 'setup' | 'stats' | 'pass' | 'match' | 'result' | 'onlineSetup' | 'lobby' | 'join';
 export type Notice = 'saveFailed' | 'saveRepaired' | 'saveDropped' | 'saveUnreadable' | 'saveOldVersion' | 'blockedUnseen' | 'aiPassed'
   | 'needsConnection' | 'notSetUp' | 'serverOutOfDate' | 'roomGone' | 'updateDuringOnline'
@@ -116,6 +145,20 @@ export function soloSeat(record: MatchRecord): PlayerId | null {
   return people.length === 1 ? people[0]! : null;
 }
 
+// The people's seats in a match, in seat order.
+export const peopleOf = (record: MatchRecord): PlayerId[] => record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : []));
+
+// The next person to move from the seat whose turn it is, in turn order (skipping AI seats and players who are out):
+// the name the curtain shows while AI seats play behind it. Null when no person is left in the match.
+export function nextPerson(record: MatchRecord, state: MatchState): PlayerId | null {
+  const n = state.players.length;
+  for (let i = 0; i < n; i++) {
+    const p = (state.current + i) % n;
+    if (record.players[p]?.kind === 'human' && state.players[p]?.alive !== false) return p;
+  }
+  return null;
+}
+
 const aiSeatAt = (record: MatchRecord, p: PlayerId): AiSeat | null => {
   const seat = record.players[p];
   return seat !== undefined && seat.kind === 'ai' ? seat : null;
@@ -129,20 +172,26 @@ const turnFresh = (record: MatchRecord): boolean => {
 
 export function createAppStore(deps: Deps): StoreApi<AppState> {
   let seq = 0;
-  let turnLog: TurnStep[] = [];
+  // What happened since each person's own turn ended, for their turn report: every accepted action is added to the
+  // log of each person whose turn it is not, and a person's log is read and emptied as their turn comes round.
+  const logs = new Map<PlayerId, TurnStep[]>();
+  const resetLogs = (): void => { logs.clear(); };
+  const takeDigest = (p: PlayerId): DigestLine[] => { const lines = digestFor(p, logs.get(p) ?? []); logs.set(p, []); return lines; };
   let aiRun = 0;                    // which AI loop may still act; opening or leaving a match stops the one running
   const kv = deps.kv;
   // Names typed at setup, kept to offer next time. The default names stand for a blank field and are not offered.
   const rememberTyped = (names: readonly string[]): void => {
-    rememberNames(kv, names.filter(n => n !== T.ui.playerOne && n !== T.ui.playerTwo));
+    rememberNames(kv, names.filter(n => n !== T.ui.playerOne && n !== T.ui.playerTwo && n !== T.ui.playerThree));
   };
 
 
   const store = createStore<AppState>((set, get) => {
     // Opens a match. Between two people it opens behind the curtain: nobody's view is drawn until ready(). Against
     // the AI there is no curtain: the person's view is drawn at once, and the AI plays at once if it is to move.
+    // AI seats play at once wherever they are to move: on the person's screen in a solo match, behind the curtain
+    // when people share the phone.
     const openMatch = (record: MatchRecord, state: MatchState, extra: Partial<AppState> = {}): void => {
-      turnLog = [];
+      resetLogs();
       aiRun += 1;
       closeSession();
       const solo = soloSeat(record);
@@ -152,16 +201,30 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
         selection: NONE, last: null, digest: [], saves: listSaves(kv), aiBusy: false,
         mode: 'local', online: null, inviteLink: null, ...extra,
       });
-      if (!over && solo !== null && state.current !== solo) void playAi();
+      if (!over && aiSeatAt(record, state.current) !== null) void playAi();
     };
 
-    // Writes the dial an adaptive AI ended a match on, nudged by who won, under the person's name.
+    // The turn has passed (the state's current seat is to move): to an AI seat, which plays at once, or to a person,
+    // who gets the report of what happened since their own turn (between people, behind the curtain first).
+    const handOver = (patch: Partial<AppState>, record: MatchRecord, state: MatchState): void => {
+      const solo = soloSeat(record);
+      const curtain: Partial<AppState> = solo === null ? { screen: 'pass', viewer: null } : {};
+      if (aiSeatAt(record, state.current) !== null) {
+        set({ ...patch, ...curtain, selection: NONE, ...(solo === null ? { digest: [] } : {}) });
+        void playAi();
+        return;
+      }
+      set({ ...patch, ...curtain, selection: NONE, aiBusy: false, digest: takeDigest(state.current) });
+    };
+
+    // Writes the dial an adaptive AI ended a match on, nudged by who won, under the person's name. With three seats
+    // the dial is the first adaptive AI that played against the person (an adaptive ally's is not written).
     const remember = (record: MatchRecord, state: MatchState): void => {
       const solo = soloSeat(record);
       if (solo === null || state.winner === null) return;
-      const ai = record.players.find((p): p is AiSeat => p.kind === 'ai' && p.level === 'adaptive');
+      const ai = record.players.find((p, i): p is AiSeat => p.kind === 'ai' && p.level === 'adaptive' && areFoes(state, i, solo));
       if (ai === undefined) return;
-      writeDial(kv, record.players[solo]!.name, betweenMatches(ai.adapt.dial, state.winner === solo ? 'person' : 'ai'));
+      writeDial(kv, record.players[solo]!.name, betweenMatches(ai.adapt.dial, winners(state).includes(solo) ? 'person' : 'ai'));
     };
 
     // An action the engine accepted, from a person or the AI: append it, save, log it for the digest, and hand it to
@@ -169,7 +232,12 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
     const commit = (record: MatchRecord, before: MatchState, action: Action, res: { state: MatchState; events: GameEvent[] }): Partial<AppState> => {
       const next = append(record, action, res.state, deps.now());
       const saved = writeSave(kv, next, res.state);
-      turnLog.push({ before, after: res.state, events: res.events });
+      const step: TurnStep = { before, after: res.state, events: res.events };
+      for (const p of peopleOf(record)) {
+        if (p === before.current) continue;
+        const log = logs.get(p);
+        if (log === undefined) logs.set(p, [step]); else log.push(step);
+      }
       seq += 1;
       const patch: Partial<AppState> = {
         record: next, state: res.state, saves: withSave(get().saves, saved), last: { seq, events: res.events, before },
@@ -200,31 +268,32 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       const patch = commit(record, state, action, res);
       if (res.state.winner !== null) {
         set({ ...patch, screen: 'result', viewer: null, selection: NONE });
-      } else if (action.type === 'endTurn' && soloSeat(record) !== null) {
-        set({ ...patch, selection: NONE });
-        void playAi();
-      } else if (action.type === 'endTurn') {
-        set({ ...patch, screen: 'pass', viewer: null, selection: NONE, digest: digestFor(res.state.current, turnLog) });
+      } else if (action.type === 'endTurn' || res.state.current !== state.current) {
+        // An end of turn, or (three seats) a resignation the match goes on after: the next seat is to move.
+        handOver(patch, record, res.state);
       } else {
         set({ ...patch, selection: afterAction(selection, playerView(res.state, viewer), offered(res.state, viewer)) });
       }
     };
 
-    // The AI's whole turn, played on the person's screen one saved action at a time. After every wait it checks that
-    // this loop is still the one that may act and that the match has not moved on; if not, it stops and drops what
-    // it was waiting for. A think that fails (superseded, or the client gone) stops it the same way.
+    // The AI's whole turn, played one saved action at a time: on the person's screen in a solo match, behind the
+    // curtain (nobody watching) between people. After every wait it checks that this loop is still the one that may
+    // act and that the match has not moved on; if not, it stops and drops what it was waiting for. A think that fails
+    // (superseded, or the client gone) stops it the same way. When its turn ends on another AI seat, that one plays.
     const playAi = async (): Promise<void> => {
       const run = ++aiRun;
       const start = get();
       if (start.mode !== 'local') return;   // an online AI seat is played by the session's host, never here
-      if (start.record === null || start.state === null || start.viewer === null) return;
+      if (start.record === null || start.state === null) return;
+      if (start.screen === 'match' ? start.viewer === null : start.screen !== 'pass') return;
       const id = start.record.id;
-      const viewer = start.viewer;
+      const screen = start.screen;
+      const viewer = start.viewer;           // null behind the curtain
       const ai = start.state.current;
       const seat = aiSeatAt(start.record, ai);
       if (seat === null || start.state.winner !== null) return;
       let count = start.record.actions.length;
-      const live = (): boolean => run === aiRun && get().screen === 'match' && get().record?.id === id && get().record?.actions.length === count;
+      const live = (): boolean => run === aiRun && get().screen === screen && get().record?.id === id && get().record?.actions.length === count;
 
       // The adaptive dial moves once, as the turn starts. It is saved with the turn's first action, so a turn left
       // before that action restarts from the same dial and moves it the same way again.
@@ -233,7 +302,6 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       const dial = seat.level === 'adaptive' ? (adapt ?? seat.adapt).dial : LEVEL_DIAL[seat.level];
       const aiSeat = { player: ai, dial, salt: seat.salt };
 
-      turnLog = [];
       set({ aiBusy: true, selection: NONE, notice: get().notice === 'aiPassed' ? null : get().notice });
       let cur: Cursor = START;
       let failed = false;      // the step being tried has failed once already
@@ -250,8 +318,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
           return true;
         }
         if (action.type === 'endTurn') {
-          set({ ...patch, aiBusy: false, digest: digestFor(viewer, turnLog) });
-          turnLog = [];
+          handOver(patch, withAdapt, res.state);
           return true;
         }
         set(patch);
@@ -289,7 +356,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
           }
           if (play(record, state, step.action, res)) return;
           // Let the screen draw what it can see, and never hold the main thread through a long run of unseen actions.
-          const watch = watchMs(res.events, state, res.state, viewer, movesWalk3d());
+          const watch = viewer === null ? 0 : watchMs(res.events, state, res.state, viewer, movesWalk3d());
           await deps.sleep(watch > 0 ? Math.max(AI_STEP_MS, watch) : 0);
           if (!live()) return;
         } catch (e) {
@@ -304,7 +371,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
     };
 
     const leave = (why: Notice | null = null): void => {
-      turnLog = [];
+      resetLogs();
       aiRun += 1;
       closeSession();
       const kept = get().notice === 'blockedUnseen' || get().notice === 'aiPassed' || get().notice === 'resignLost' ? null : get().notice;
@@ -319,7 +386,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
 
     const { acceptOnline, closeSession, sweep, isOnline, ...members } = createOnlineSide({
       deps, get, set, leave: why => leave(why ?? null),
-      local: { nextSeq: () => ++seq, resetTurnLog: () => { turnLog = []; }, bumpAiRun: () => { aiRun += 1; } },
+      local: { nextSeq: () => ++seq, resetTurnLog: resetLogs, bumpAiRun: () => { aiRun += 1; } },
     });
 
     // Whether the viewer may act now: their turn, and online also the session's word that it is.
@@ -336,14 +403,31 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       forgetPlayer: name => { forgetStats(kv, name); set({ statLines: readLines(kv, deps.now()), names: recentNames(kv) }); },
 
       startMatch: setup => {
-        const second = setup.second ?? 'human';
-        rememberTyped(second === 'human' ? setup.names : [setup.names[0]]);
-        const settings = { seed: deps.newSeed(), factions: setup.factions, ...advancedPart(setup.advanced) };
+        if (!setupValid(setup)) return;
+        const DEFAULT_NAMES = [T.ui.playerOne, T.ui.playerTwo, T.ui.playerThree];
+        const taken: string[] = [];
+        // A blank person is "Player n"; a blank AI is its level's name, numbered when an earlier seat has that name.
+        const names = setup.seats.map((s, i) => {
+          const typed = s.name.trim();
+          let name = typed !== '' ? typed : s.kind === 'human' ? DEFAULT_NAMES[i]! : T.ai.name[s.kind];
+          if (s.kind !== 'human' && taken.includes(name)) name = `${name} ${i + 1}`;
+          taken.push(name);
+          return name;
+        });
+        rememberTyped(names.filter((_, i) => setup.seats[i]!.kind === 'human'));
+        const teams = setup.seats.map(s => s.team);
+        const settings: MatchSettings = {
+          seed: deps.newSeed(), factions: setup.seats.map(s => s.faction),
+          // Absent when every seat is its own team (every two seat match), so such a match is the same as ever.
+          ...(new Set(teams).size === teams.length ? {} : { teams }),
+          ...advancedPart(setup.advanced),
+        };
         const state = createMatch(settings);
-        const seats: [string | Seat, string | Seat] = second === 'human' ? setup.names : [setup.names[0], {
-          name: T.ai.name[second], kind: 'ai', level: second, salt: deps.newSeed() >>> 0,
-          adapt: { dial: second === 'adaptive' ? readDial(kv, setup.names[0]) : LEVEL_DIAL[second], trend: 0 },
-        }];
+        const person = names[0]!;
+        const seats = setup.seats.map((s, i): string | Seat => (s.kind === 'human' ? names[i]! : {
+          name: names[i]!, kind: 'ai', level: s.kind, salt: deps.newSeed() >>> 0,
+          adapt: { dial: s.kind === 'adaptive' ? readDial(kv, person) : LEVEL_DIAL[s.kind], trend: 0 },
+        }));
         const base = newRecord(deps.newId(), settings, seats, deps.now());
         const fresh: MatchRecord = { ...base, snapshot: { count: 0, hash: hashState(state), state } };
         const saved = writeSave(kv, fresh, state);
@@ -362,8 +446,8 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
 
       ready: () => {
         const { screen, state } = get();
-        if (screen !== 'pass' || state === null) return;
-        turnLog = [];
+        const record = get().record;
+        if (screen !== 'pass' || state === null || record === null || get().aiBusy || aiSeatAt(record, state.current) !== null) return;
         set({ screen: 'match', viewer: state.current, selection: NONE });
       },
 

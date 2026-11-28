@@ -47,7 +47,7 @@ export const TIME_UP_MS = 4000;
 export interface MatchData {
   view: PlayerView; ix: ActionIndex; marks: ReturnType<typeof marksFor>; ready: Set<HexKey>; spent: Set<number>;
   hidden: Set<number>;   // the viewer's own units the other side cannot see from afar (a trait, rules 11 cover or a veil)
-  focus: HexKey | null; radius: number; factions: [FactionId, FactionId];
+  focus: HexKey | null; radius: number; factions: FactionId[];   // one per seat
   // rules 8: the gold each of the viewer's blockaded cities would lose as its next turn starts, judged on what the
   // viewer sees (an unseen enemy is not counted here, so the forecast never gives one away)
   blockades: Map<number, number>;
@@ -65,7 +65,7 @@ export function matchData(state: MatchState, viewer: PlayerId, selection: Select
     view, ix, marks: marksFor(selection, view, ix), ready: new Set(readyTiles(view, ix)), spent: acts && state.current === viewer ? spentUnits(view, ix) : new Set(),
     hidden: new Set(view.units.filter((u) => u.owner === viewer && isHidden(state, u)).map((u) => u.id)),
     focus: capital?.pos ?? first?.pos ?? null, radius: state.radius,
-    factions: [state.players[0]!.faction, state.players[1]!.faction],
+    factions: state.players.map((p) => p.faction),
     blockades: blockadesSeen(state, viewer),
   };
 }

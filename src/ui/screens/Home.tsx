@@ -6,7 +6,7 @@ import type { SaveSummary } from '../../app/saves';
 import { useApp } from '../../app/useApp';
 import { ACCENT, playerColour, seatAccent, seatColour } from '../art/palette';
 import { BannerMark, BannerTile, InfoIcon } from '../icons';
-import { T, fill } from '../text';
+import { T, fill, sidesLine } from '../text';
 import { HomeScene } from './HomeScene';
 import { NoticeLine } from './NoticeLine';
 
@@ -20,17 +20,16 @@ function SaveRow({ save }: { save: SaveSummary }): ReactElement {
   const resume = useApp((s) => s.resume);
   const removeSave = useApp((s) => s.removeSave);
   const [asking, setAsking] = useState(false);
-  const [a, b] = save.names, [fa, fb] = save.factions;
-  const names = save.current === 0 ? a : b;
+  // Two or three seats: a banner each, and the sides as one line.
+  const toMove = save.names[save.current] ?? '';
   return (
     <li className="save" data-testid="save">
       <div className="save-banners" aria-hidden="true">
-        <BannerMark colour={seatColour([fa, fb], 0)} accent={seatAccent([fa, fb], 0)} />
-        <BannerMark colour={seatColour([fa, fb], 1)} accent={seatAccent([fa, fb], 1)} />
+        {save.factions.map((_, i) => <BannerMark key={i} colour={seatColour(save.factions, i)} accent={seatAccent(save.factions, i)} />)}
       </div>
       <div className="save-text">
-        <p className="save-names">{fill(T.ui.versusLine, { a, fa: T.faction[fa], b, fb: T.faction[fb] })}</p>
-        {save.over ? null : <p className="save-turn">{fill(T.ui.turnLine, { n: save.round, name: names })}</p>}
+        <p className="save-names">{sidesLine(save.names, save.factions, save.teams)}</p>
+        {save.over ? null : <p className="save-turn">{fill(T.ui.turnLine, { n: save.round, name: toMove })}</p>}
         {!save.resumable ? <p className="save-old">{T.ui.fromOlder}</p> : null}
       </div>
       <div className="save-buttons">

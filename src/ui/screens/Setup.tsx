@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { CONFIG, FACTIONS } from '../../engine';
 import type { FactionId, UnitTypeId } from '../../engine';
+import { pairSetup } from '../../app/store';
 import type { SecondSeat } from '../../app/store';
 import { useApp } from '../../app/useApp';
 import { FIGURES } from '../art/factionUnits';
@@ -119,7 +120,7 @@ export function Setup(): ReactElement {
       <p className="setup-line">{setupLine(a, b, extra)}</p>
       <AdvancedSection value={advanced} onChange={setAdvanced} />
       <div className="setup-row">
-        <button type="button" className="primary big" data-testid="start" onClick={() => startMatch({ names: [a, b], factions: [picks[0], picks[1]], second: seat, advanced })}>{T.ui.start}</button>
+        <button type="button" className="primary big" data-testid="start" onClick={() => startMatch(pairSetup({ names: [a, b], factions: [picks[0], picks[1]], second: seat, advanced }))}>{T.ui.start}</button>
         <button type="button" data-testid="setup-back" onClick={goHome}><HomeIcon />{T.ui.home}</button>
       </div>
     </div>

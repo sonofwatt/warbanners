@@ -9,8 +9,8 @@ import { isOffered, NONE, offered } from '../ui/interaction';
 import { SupersededError } from './aiClient';
 import type { AiClient } from './aiClient';
 import { readDial } from './aiMemory';
-import { browserDeps, createAppStore } from './store';
-import type { Deps, Setup } from './store';
+import { browserDeps, createAppStore, pairSetup } from './store';
+import type { Deps, PairSetup } from './store';
 import type { Updater } from './update';
 import { newRecord, restore } from './record';
 import { listSaves, readSave, writeSave } from './saves';
@@ -28,20 +28,20 @@ function deps(over: Partial<Deps> = {}) {
   const kv: KeyValue = { getItem: k => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: k => { map.delete(k); } };
   return { map, d: { kv, now: () => 1000, newSeed: () => 7, newId: () => 'm1', ai: thinker(), sleep: async () => {}, ...over } as Deps };
 }
-const SETUP: Setup = { names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'] };
-const started = (over: Partial<Deps> = {}) => { const x = deps(over); const store = createAppStore(x.d); store.getState().startMatch(SETUP); return { ...x, store, get: store.getState }; };
+const SETUP: PairSetup = { names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'] };
+const started = (over: Partial<Deps> = {}) => { const x = deps(over); const store = createAppStore(x.d); store.getState().startMatch(pairSetup(SETUP)); return { ...x, store, get: store.getState }; };
 
 test('the advanced choices go into the match settings, and only those that are not the default', () => {
   const x = deps();
   const store = createAppStore(x.d);
-  store.getState().startMatch({ ...SETUP, advanced: { chests: 'many', weather: 'snow', time: 'day' } });
+  store.getState().startMatch(pairSetup({ ...SETUP, advanced: { chests: 'many', weather: 'snow', time: 'day' } }));
   expect(store.getState().record!.settings).toEqual({ seed: 7, factions: ['spartans', 'mongols'], chests: 'many', weather: 'snow' });
   expect(Object.values(store.getState().state!.tiles).filter((t) => t.treasure)).toHaveLength(8);
   const y = deps();
   const plain = createAppStore(y.d);
-  plain.getState().startMatch(SETUP);
+  plain.getState().startMatch(pairSetup(SETUP));
   expect(plain.getState().record!.settings).toEqual({ seed: 7, factions: ['spartans', 'mongols'] });
-  plain.getState().startMatch({ ...SETUP, advanced: { chests: 'normal', weather: 'clear', time: 'day' } });
+  plain.getState().startMatch(pairSetup({ ...SETUP, advanced: { chests: 'normal', weather: 'clear', time: 'day' } }));
   expect(plain.getState().record!.settings).toEqual({ seed: 7, factions: ['spartans', 'mongols'] });
 });
 
@@ -139,7 +139,7 @@ test('a passing failure to save is cleared by the next save that works', () => {
   const x = deps(); let refuse = true;
   const kv: KeyValue = { ...x.d.kv, setItem: (k, v) => { if (refuse) throw new Error('QuotaExceededError'); x.d.kv.setItem(k, v); } };
   const store = createAppStore({ ...x.d, kv }); const get = store.getState;
-  get().startMatch(SETUP); expect(get().notice).toBe('saveFailed');
+  get().startMatch(pairSetup(SETUP)); expect(get().notice).toBe('saveFailed');
   get().ready(); get().tap({ unit: 0, hex: '-2,5' }); get().tap({ unit: null, hex: '-1,4' });
   expect(get().notice).toBe('saveFailed');
   refuse = false; get().run({ type: 'endTurn' });
@@ -157,8 +157,8 @@ test('starting a match when twenty unfinished ones are kept drops the oldest oth
   let id = 0; let at = 100;
   const x = deps({ newId: () => `m${id++}`, now: () => at++ });
   const store = createAppStore(x.d);
-  for (let i = 0; i < 20; i++) { store.getState().startMatch(SETUP); expect(store.getState().notice).toBeNull(); store.getState().goHome(); }
-  store.getState().startMatch(SETUP);
+  for (let i = 0; i < 20; i++) { store.getState().startMatch(pairSetup(SETUP)); expect(store.getState().notice).toBeNull(); store.getState().goHome(); }
+  store.getState().startMatch(pairSetup(SETUP));
   expect(store.getState().notice).toBe('saveDropped');
   const ids = listSaves(x.d.kv).map(s => s.id);
   expect(ids).toHaveLength(20); expect(ids).toContain('m20'); expect(ids).not.toContain('m0');
@@ -217,7 +217,7 @@ test('an accepted action keeps the save list without reading any saved match bac
   const x = deps(); let bodyReads = 0;
   const kv: KeyValue = { ...x.d.kv, getItem: k => { if (k.startsWith('warbanners.save.')) bodyReads++; return x.d.kv.getItem(k); } };
   let at = 1000; const store = createAppStore({ ...x.d, kv, now: () => at++ }); const get = store.getState;
-  get().startMatch(SETUP); get().ready();
+  get().startMatch(pairSetup(SETUP)); get().ready();
   bodyReads = 0;
   get().tap({ unit: 0, hex: '-2,5' }); get().tap({ unit: null, hex: '-1,4' }); get().run({ type: 'endTurn' });
   expect(bodyReads).toBe(0);
@@ -225,11 +225,11 @@ test('an accepted action keeps the save list without reading any saved match bac
   expect(get().saves[0]).toMatchObject({ id: 'm1', current: 1 });
 });
 
-const SOLO: Setup = { names: ['Ann', ''], factions: ['spartans', 'mongols'], second: 'normal' };
+const SOLO: PairSetup = { names: ['Ann', ''], factions: ['spartans', 'mongols'], second: 'normal' };
 
 test('solo: no curtain, the AI answers, the person moves again', async () => {
   const x = deps(); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO);
+  get().startMatch(pairSetup(SOLO));
   expect(get()).toMatchObject({ screen: 'match', viewer: 0, aiBusy: false });
   expect(get().record!.players[1]).toMatchObject({ name: 'Normal AI', kind: 'ai', level: 'normal', adapt: { dial: 0.5, trend: 0 } });
   get().run({ type: 'endTurn' });
@@ -259,7 +259,7 @@ test('the AI turn is saved action by action and resumes after Home', async () =>
     dispose: () => {},
   };
   const x = deps({ ai: hanging }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => calls > 1);
   expect(get().aiBusy).toBe(true);
   const saved = restore(readSave(x.d.kv, 'm1'));
@@ -292,7 +292,7 @@ test('taps, runs and resign do nothing while the AI plays', async () => {
     dispose: () => {},
   };
   const x = deps({ ai: held }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => pending !== null);
   const before = get().record; get().select({ kind: 'unit', id: 0, armed: null, askLure: null });
   get().tap({ unit: 0, hex: '-2,5' }); get().tap({ unit: null, hex: '-1,4' });
@@ -311,7 +311,7 @@ test('a late answer after Home is ignored', async () => {
   let pending: Parameters<AiClient['think']> | null = null;
   const held: AiClient = { think: (...args) => { pending = args; return new Promise<Plan>(r => { release = r; }); }, dispose: () => {} };
   const x = deps({ ai: held }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => pending !== null);
   get().goHome();
   release(planTurn(pending![0], pending![1]));
@@ -324,7 +324,7 @@ test('a late answer after Home is ignored', async () => {
 test('a superseded think stops the AI quietly and never leaves it busy', async () => {
   const superseded: AiClient = { think: () => Promise.reject(new SupersededError()), dispose: () => {} };
   const x = deps({ ai: superseded }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => !get().aiBusy);
   expect(get()).toMatchObject({ screen: 'match', aiBusy: false, notice: null });
   expect(get().record!.actions).toEqual([{ type: 'endTurn' }]);
@@ -337,7 +337,7 @@ test('a think that fails once is tried again and the AI plays on', async () => {
     dispose: () => {},
   };
   const x = deps({ ai: flaky }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => !get().aiBusy);
   const actions = get().record!.actions;
   expect(get()).toMatchObject({ screen: 'match', aiBusy: false, notice: null });
@@ -350,7 +350,7 @@ test('a think that always fails passes the AI turn, says so, and gives the turn 
   let calls = 0;
   const broken: AiClient = { think: async () => { calls += 1; throw new Error('no plan'); }, dispose: () => {} };
   const x = deps({ ai: broken }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => !get().aiBusy);
   expect(calls).toBe(2);
   expect(get()).toMatchObject({ screen: 'match', viewer: 0, aiBusy: false, notice: 'aiPassed' });
@@ -368,7 +368,7 @@ test('a think that always fails passes the AI turn, says so, and gives the turn 
 test('the AI gives the main thread back after every action it applies', async () => {
   const sleeps: number[] = [];
   const x = deps({ sleep: async (ms: number) => { sleeps.push(ms); } }); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch(SOLO); get().run({ type: 'endTurn' });
+  get().startMatch(pairSetup(SOLO)); get().run({ type: 'endTurn' });
   await settle(() => !get().aiBusy);
   const aiActions = get().record!.actions.length - 2;   // less the person's endTurn and the AI's own
   expect(aiActions).toBeGreaterThan(0);
@@ -377,7 +377,7 @@ test('the AI gives the main thread back after every action it applies', async ()
 
 test('adaptive: the dial moves once per AI turn, with its first action, and is remembered at the end', async () => {
   const x = deps(); const store = createAppStore(x.d); const get = store.getState;
-  get().startMatch({ ...SOLO, second: 'adaptive' });
+  get().startMatch(pairSetup({ ...SOLO, second: 'adaptive' }));
   const adaptOf = (rec = get().record!): AdaptState => { const p = rec.players[1]!; if (p.kind !== 'ai') throw new Error('no AI'); return p.adapt; };
   expect(get().record!.players[1]).toMatchObject({ name: 'Adaptive AI' });
   expect(adaptOf()).toEqual({ dial: readDial(x.d.kv, 'Ann'), trend: 0 });

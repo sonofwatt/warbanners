@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { expect, test } from 'vitest';
 import { CONFIG, RULES_VERSION } from '../../engine';
 import { addCity, addUnit, blankMatch } from '../../engine/testkit';
-import { createAppStore } from '../../app/store';
+import { createAppStore, pairSetup } from '../../app/store';
 import type { Deps } from '../../app/store';
 import type { AiClient } from '../../app/aiClient';
 import { planTurn } from '../../ai/plan';
@@ -33,7 +33,7 @@ const render = (store: ReturnType<typeof fakeStore>['store'], el: ReactElement):
 
 test('the curtain shows who is next and draws no board', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   const html = render(store, <Pass />);
   expect(html).toContain('Ann');
   expect(html).toContain(T.faction.spartans);
@@ -45,7 +45,7 @@ test('the curtain shows who is next and draws no board', () => {
 
 test('the match screen draws the viewer\'s view only', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   const html = render(store, <Match />);
   expect(html.match(/data-hex=/g)?.length).toBe(127);
@@ -57,7 +57,7 @@ test('the match screen draws the viewer\'s view only', () => {
 
 test('while the curtain is up the app draws no Hud, no digest and no board slot', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   store.getState().run({ type: 'endTurn' });
   store.setState({ digest: [{ kind: 'cityLost', at: '0,0' }] }); // the store keeps these set during the curtain
@@ -76,7 +76,7 @@ test('while the curtain is up the app draws no Hud, no digest and no board slot'
 
 test('home lists saves and explains notices', () => {
   const { store, deps, map } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   const fresh = createAppStore(deps);
   const html = render(fresh, <Home />);
   expect(html).toContain('Ann'); expect(html).toContain('Ben');
@@ -107,7 +107,7 @@ test('home offers the update, the offline note and the install hint', () => {
 
 test('the result names the winner', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   store.getState().run({ type: 'resign' });
   expect(store.getState().screen).toBe('result');
@@ -119,7 +119,7 @@ test('the result names the winner', () => {
 
 test('the match screen says when the match could not be saved, and the line can be dismissed', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   expect(render(store, <Match />)).not.toContain(T.ui.saveFailed);
   store.setState({ notice: 'saveFailed' });
@@ -134,7 +134,7 @@ test('the match screen says when the match could not be saved, and the line can 
 
 test('the curtain says when a save was repaired or an old match was dropped', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   expect(render(store, <Pass />)).not.toContain('data-testid="notice"');
   store.setState({ notice: 'saveRepaired' });
   let html = render(store, <Pass />);
@@ -153,13 +153,13 @@ test('home says when an old unfinished match was removed', () => {
 
 test('the curtain button waits a moment, like End turn', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   expect(render(store, <Pass />)).toMatch(/<button[^>]*disabled=""[^>]*data-testid="ready"|<button[^>]*data-testid="ready"[^>]*disabled=""/);
 });
 
 test('the result plays the win once, and only for a match that has just been won', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   store.getState().run({ type: 'resign' });
   expect(resultSound(store.getState().last)).toBe('win');
@@ -233,7 +233,7 @@ test('Next unit is greyed when no unit can act, while the AI plays, during the E
 
 test('the match screen draws Next unit, greyed while End turn is locked', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   const html = render(store, <Match />);
   expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="next-unit"|<button[^>]*data-testid="next-unit"[^>]*disabled=""/);   // the lock is on when the screen first draws
@@ -241,7 +241,7 @@ test('the match screen draws Next unit, greyed while End turn is locked', () => 
 
 test('an enemy city opened from under my unit shows only what the board shows', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   const s = blankMatch();
   for (const p of s.players) p.explored = Object.keys(s.tiles).sort();
@@ -273,7 +273,7 @@ test('the Hud says the AI is thinking, and the bar greys End turn meanwhile', ()
 
 test('the match screen shows Thinking while the AI plays, and a blocked move\'s reason', () => {
   const { store } = fakeStore();
-  store.getState().startMatch({ ...SETUP, second: 'easy' });
+  store.getState().startMatch(pairSetup({ ...SETUP, second: 'easy' }));
   expect(store.getState()).toMatchObject({ screen: 'match', viewer: 0 });
   expect(render(store, <Match />)).not.toContain(T.ai.thinking);
   store.setState({ aiBusy: true });
@@ -286,7 +286,7 @@ test('the match screen shows Thinking while the AI plays, and a blocked move\'s 
 
 test('the result of an adaptive match says where the AI settled', () => {
   const { store } = fakeStore();
-  store.getState().startMatch({ ...SETUP, second: 'adaptive' });
+  store.getState().startMatch(pairSetup({ ...SETUP, second: 'adaptive' }));
   const rec = store.getState().record!;
   const seat = rec.players[1]!;
   if (seat.kind !== 'ai') throw new Error('no AI');
@@ -294,7 +294,7 @@ test('the result of an adaptive match says where the AI settled', () => {
   store.setState({ record: { ...store.getState().record!, players: [rec.players[0]!, { ...seat, adapt: { dial: 0.62, trend: 0 } }] } });
   const html = render(store, <Result />);
   expect(html).toContain('The AI finished at level 6 of 10.');
-  const plain = fakeStore(); plain.store.getState().startMatch({ ...SETUP, second: 'hard' }); plain.store.getState().run({ type: 'resign' });
+  const plain = fakeStore(); plain.store.getState().startMatch(pairSetup({ ...SETUP, second: 'hard' })); plain.store.getState().run({ type: 'resign' });
   expect(render(plain.store, <Result />)).not.toContain('The AI finished');
 });
 
@@ -308,7 +308,7 @@ test('Home shows the what is new line', () => {
 // hero B beside it either in sight (2,-1) or beyond it (3,0).
 function mythMatch(neighbourAt: [number, number]) {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   const s = blankMatch({ factions: ['mongols', 'spartans'] });
   for (const p of s.players) p.explored = Object.keys(s.tiles).sort();
@@ -330,7 +330,7 @@ test('myth touch never names an unseen hero', () => {
 });
 test('my own hero card shows deed bars', () => {
   const { store } = fakeStore();
-  store.getState().startMatch(SETUP);
+  store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   const s = blankMatch(); for (const p of s.players) p.explored = Object.keys(s.tiles).sort();
   addCity(s, 0, 0, 3); addCity(s, 1, 0, -3);

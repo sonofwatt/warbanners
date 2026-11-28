@@ -41,7 +41,7 @@ describe('random playouts', () => {
       const { state, actions } = randomPlayoutLog(seed, 60);
       const settings: MatchSettings = { seed, factions: ['spartans', 'mongols'] };
       const t = matchTallies(settings, actions);
-      const [a, b] = t.tallies;
+      const [a, b] = t.tallies as [Tally, Tally];
       expect(a.kills).toBe(b.deaths);
       expect(b.kills).toBe(a.deaths);
       expect(a.taken).toBe(b.dealt);
@@ -54,7 +54,7 @@ describe('random playouts', () => {
 
   test('some playout has fighting, deaths and treasure, so the counts are not all zero', () => {
     const all = [1, 2, 5, 11, 42].map(seed => matchTallies({ seed, factions: ['spartans', 'mongols'] }, randomPlayoutLog(seed, 60).actions));
-    const sum = (k: 'dealt' | 'kills' | 'treasures') => all.reduce((n, t) => n + t.tallies[0][k] + t.tallies[1][k], 0);
+    const sum = (k: 'dealt' | 'kills' | 'treasures') => all.reduce((n, t) => n + t.tallies[0]![k] + t.tallies[1]![k], 0);
     expect(sum('dealt')).toBeGreaterThan(0);
     expect(sum('kills')).toBeGreaterThan(0);
     expect(sum('treasures')).toBeGreaterThan(0);

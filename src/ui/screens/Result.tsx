@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
+import { winners } from '../../engine';
 import type { AppState } from '../../app/store';
 import { roundOf } from '../../app/record';
 import type { MatchRecord } from '../../app/record';
@@ -10,7 +11,7 @@ import { seatAccent, seatColour } from '../art/palette';
 import { BannerTile, HomeIcon } from '../icons';
 import { play } from '../sound';
 import type { SoundName } from '../sound';
-import { T, fill } from '../text';
+import { T, fill, joinAnd } from '../text';
 
 // Flat confetti around the winner's banner: [x %, y %, turn in degrees, which colour]. Fixed, so every win looks the same.
 const CONFETTI: readonly [number, number, number, 'main' | 'gold' | 'grass' | 'sky'][] = [
@@ -29,17 +30,17 @@ const ROWS: readonly [keyof Tally, string][] = [
   ['cities', T.stats.tallyCities], ['heroes', T.stats.tallyHeroes], ['treasures', T.stats.tallyTreasures],
 ];
 
-// Both sides' numbers for this match, counted from its actions.
+// Every seat's numbers for this match, counted from its actions: a column each.
 function TallyTable({ record }: { record: MatchRecord }): ReactElement {
   const t = cachedTallies(record);
-  const [a, b] = [record.players[0]?.name ?? '', record.players[1]?.name ?? ''];
+  const names = record.settings.factions.map((_, i) => record.players[i]?.name ?? '');
   return (
     <table className="result-tally" data-testid="result-tally">
       <caption>{T.stats.tallyTitle}</caption>
-      <thead><tr><td /><th scope="col">{a}</th><th scope="col">{b}</th></tr></thead>
+      <thead><tr><td />{names.map((n, i) => <th key={i} scope="col">{n}</th>)}</tr></thead>
       <tbody>
         {ROWS.map(([k, label]) => (
-          <tr key={k}><th scope="row">{label}</th><td>{t.tallies[0][k]}</td><td>{t.tallies[1][k]}</td></tr>
+          <tr key={k}><th scope="row">{label}</th>{names.map((_, i) => <td key={i}>{t.tallies[i]?.[k] ?? 0}</td>)}</tr>
         ))}
       </tbody>
     </table>
@@ -61,8 +62,14 @@ export function Result(): ReactElement | null {
   }, [last]);
   if (record === null || state === null || state.winner === null) return null;
   const resigned = record.actions[record.actions.length - 1]?.type === 'resign';
-  const winner = record.players[state.winner]?.name ?? '';
-  const faction = state.players[state.winner]!.faction;
+  // The winning side: one player, or a team ("Ann and Ben win"), each with their people.
+  const side = winners(state);
+  const names = side.map((p) => record.players[p]?.name ?? '');
+  const heading = names.length <= 1 ? fill(T.ui.wins, { name: names[0] ?? '' })
+    : fill(T.ui.teamWins, { a: names.slice(0, -1).join(', '), b: names[names.length - 1]! });
+  const peoples = joinAnd([...new Set(side.map((p) => T.faction[state.players[p]!.faction]))]);
+  // With three seats a match also ends when the last of the other side resigns, so the line names no one player.
+  const resignLine = state.players.length > 2 ? T.ui.byResignationOf : T.ui.byResignation;
   const adaptive = record.players.find((p) => p.kind === 'ai' && p.level === 'adaptive');
   const seats = state.players.map((x) => x.faction);
   const colour = seatColour(seats, state.winner);
@@ -76,12 +83,12 @@ export function Result(): ReactElement | null {
           ))}
         </div>
         <BannerTile className="result-banner" colour={colour} accent={seatAccent(seats, state.winner)} />
-        <h1 data-testid="winner">{fill(T.ui.wins, { name: winner })}</h1>
-        <p className="result-faction">{T.faction[faction]}</p>
+        <h1 data-testid="winner">{heading}</h1>
+        <p className="result-faction">{peoples}</p>
       </div>
       <div className="result-card">
         <p>{fill(T.ui.endedOn, { n: roundOf(state) })}</p>
-        <p>{resigned ? T.ui.byResignation : T.ui.byLastCity}</p>
+        <p>{resigned ? resignLine : T.ui.byLastCity}</p>
         {adaptive?.kind === 'ai' ? <p data-testid="ai-settled">{T.ai.settled(Math.round(adaptive.adapt.dial * 10))}</p> : null}
         {sending ? <p className="online-line" data-testid="result-sending" role="status">{T.ui.sending}</p> : null}
       </div>

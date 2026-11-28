@@ -3,16 +3,16 @@ import type { Action, GameEvent, MatchSettings, MatchState, PlayerId } from '../
 import { roundOf } from './record';
 import type { MatchRecord } from './record';
 
-// One side's numbers for one match. `taken` is the other side's `dealt`.
+// One side's numbers for one match. `taken` is the damage the others dealt to this side.
 export interface Tally { dealt: number; taken: number; kills: number; deaths: number; cities: number; heroes: number; treasures: number }
-export interface MatchTallies { tallies: [Tally, Tally]; rounds: number; winner: PlayerId | null }
+export interface MatchTallies { tallies: Tally[]; rounds: number; winner: PlayerId | null }   // tallies: one per seat
 
 export const emptyTally = (): Tally => ({ dealt: 0, taken: 0, kills: 0, deaths: 0, cities: 0, heroes: 0, treasures: 0 });
 
 // Replays a match from its settings and counts the engine's own events for each seat. Owners are read from the state
 // before each action, since a unit that dies is gone after it. A refused action ends the count: the match stopped there.
 export function matchTallies(settings: MatchSettings, actions: readonly Action[]): MatchTallies {
-  const t: [Tally, Tally] = [emptyTally(), emptyTally()];
+  const t: Tally[] = settings.factions.map(() => emptyTally());
   let s: MatchState = createMatch(settings);
   for (const a of actions) {
     const r = applyAction(s, a);
@@ -20,37 +20,55 @@ export function matchTallies(settings: MatchSettings, actions: readonly Action[]
     tallyStep(t, s, r.state, r.events);
     s = r.state;
   }
-  t[0].taken = t[1].dealt;
-  t[1].taken = t[0].dealt;
   return { tallies: t, rounds: roundOf(s), winner: s.winner };
 }
 
-// One action's events added to the counts (`taken` is filled in at the end, from the other side's `dealt`).
-export function tallyStep(t: [Tally, Tally], before: MatchState, after: MatchState, events: readonly GameEvent[]): void {
-  const other = (p: PlayerId): 0 | 1 => (p === 0 ? 1 : 0);
-  const side = (p: PlayerId): Tally => t[p === 0 ? 0 : 1];
+// One action's events added to the counts. Damage dealt is taken by the side it hit. With two seats "the other side"
+// is always the one seat left; with three, the killer of a unit is the side acting, or (a counter or a snare on its
+// own turn) the side it fought or whose snare it found.
+export function tallyStep(t: Tally[], before: MatchState, after: MatchState, events: readonly GameEvent[]): void {
+  const side = (p: PlayerId): Tally | undefined => t[p];
   const ownerOf = (id: number): PlayerId =>
     before.units.find(u => u.id === id)?.owner ?? after.units.find(u => u.id === id)?.owner ?? before.current;
+  const snareOwner = (at: string, unitOwner: PlayerId): PlayerId | null => {
+    const found = before.snares?.find(n => n.at === at)?.owner;
+    if (found !== undefined) return found;
+    return t.length === 2 ? (unitOwner === 0 ? 1 : 0) : null;
+  };
+  const deal = (by: PlayerId | null, to: PlayerId, n: number): void => {
+    if (by !== null) { const d = side(by); if (d !== undefined) d.dealt += n; }
+    const h = side(to); if (h !== undefined) h.taken += n;
+  };
+  let fought: PlayerId | null = null;     // the side the acting side fought this action, for a death on its own turn
   for (const e of events) {
     switch (e.type) {
       case 'attacked': {
         const atk = ownerOf(e.unit);
-        side(atk).dealt += e.damage;
-        side(other(atk)).dealt += e.counter;
+        const def = ownerOf(e.target);
+        deal(atk, def, e.damage);
+        deal(def, atk, e.counter);
+        if (fought === null) fought = atk === before.current ? def : atk;
         break;
       }
-      case 'splashed': side(before.current).dealt += e.damage; break;
-      // rules 11: a snare's damage is dealt by its owner, the other side of the unit that stepped on it
-      case 'snared': side(other(ownerOf(e.unit))).dealt += e.damage; break;
+      case 'splashed': deal(before.current, ownerOf(e.target), e.damage); break;
+      // rules 11: a snare's damage is dealt by its owner
+      case 'snared': {
+        const victim = ownerOf(e.unit);
+        const by = snareOwner(e.at, victim);
+        deal(by, victim, e.damage);
+        if (fought === null && by !== null) fought = by;
+        break;
+      }
       case 'died': {
         const owner = ownerOf(e.unit);
-        side(owner).deaths += 1;
-        side(other(owner)).kills += 1;
+        const killer = owner !== before.current ? before.current : fought ?? (t.length === 2 ? (owner === 0 ? 1 : 0) : null);
+        const dead = side(owner); if (dead !== undefined) dead.deaths += 1;
+        if (killer !== null && killer !== owner) { const k = side(killer); if (k !== undefined) k.kills += 1; }
         break;
       }
-      case 'captured': side(e.by).cities += 1; break;
-      case 'heroTrait': if (e.hero) side(ownerOf(e.unit)).heroes += 1; break;
-      case 'treasure': side(before.current).treasures += 1; break;
+      case 'captured': { const c = side(e.by); if (c !== undefined) c.cities += 1; break; }
+      case 'heroTrait': if (e.hero) { const h = side(ownerOf(e.unit)); if (h !== undefined) h.heroes += 1; } break;
+      case 'treasure': { const c = side(before.current); if (c !== undefined) c.treasures += 1; break; }
       default: break;
     }
   }

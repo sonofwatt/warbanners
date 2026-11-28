@@ -40,7 +40,7 @@ export interface WallPlan {
 
 export interface TownPlan {
   faction: FactionId | null; // null: a neutral village
-  mirror?: true;             // the second seat of a mirror match: drawn in the mirror colours
+  mirror?: 1 | 2;            // a later seat leading the same faction: 1 the mirror colours, 2 the third colours (seatShade)
   pieces: TownPiece[];
   /** The tall capital banner, standing beside the hall: foot x, z and the pole's height. */
   banner: { x: number; z: number; h: number } | null;
@@ -140,7 +140,7 @@ export function townPlan(town: GlTown, q: number, r: number): TownPlan {
     // The pennant flies over the biggest building: the lodge, else the longhouse, else the first tipi.
     const top = pieces.find((p) => p.kind === 'lodge') ?? pieces.find((p) => p.kind === 'longhouse') ?? pieces[0]!;
     return {
-      faction: town.faction, ...(town.mirror ? { mirror: true as const } : {}), pieces,
+      faction: town.faction, ...(town.mirror !== undefined ? { mirror: town.mirror } : {}), pieces,
       banner: town.capital ? { x: 9, z: -7, h: 40 } : null,
       pennant: town.capital ? null : { x: top.x, y: top.h + 1, z: top.z },
       walls: town.walls || town.level >= 5 ? wallPlan() : null,
@@ -169,7 +169,7 @@ export function townPlan(town: GlTown, q: number, r: number): TownPlan {
   }
   const banner = town.capital ? { x: 9, z: -7, h: 40 } : null;
   const pennant = town.capital ? null : { x: HALL[0], y: hallH + 1, z: HALL[1] };
-  return { faction: town.faction, ...(town.mirror ? { mirror: true as const } : {}), pieces, banner, pennant, walls: town.walls ? wallPlan() : null, fire: null };
+  return { faction: town.faction, ...(town.mirror !== undefined ? { mirror: town.mirror } : {}), pieces, banner, pennant, walls: town.walls ? wallPlan() : null, fire: null };
 }
 
 /** The bonfire's ring of stones (its outer radius, world units), and the most a hut's eaves reach from its middle. */

@@ -213,12 +213,13 @@ const ui = {
   continueButton: 'Continue', seeResult: 'See result', fromOlder: 'From an older version',
   deleteButton: 'Delete', deleteAsk: 'Delete this match?', deleteYes: 'Yes, delete', deleteNo: 'Keep it',
   dismiss: 'Dismiss', gotIt: 'Got it',
-  playerOne: 'Player 1', playerTwo: 'Player 2', nameLabel: 'Name for player {n}', setupTitle: 'New match',
+  playerOne: 'Player 1', playerTwo: 'Player 2', playerThree: 'Player 3', nameLabel: 'Name for player {n}', setupTitle: 'New match',
   factionsLine: '{a} leads the {fa}. {b} leads the {fb}.', factionOf: 'People for player {n}', swapFactions: 'Swap factions',
   setupLine: '{first} moves first and {second} starts with {n} more gold.', firstMoves: '{first} moves first.', start: 'Start',
   turnOf: "{name}'s turn", passTo: 'Pass the phone to {name}', imName: "I'm {name}",
-  wins: '{name} wins', endedOn: 'The match ended on turn {n}.',
-  byResignation: 'The other player resigned.', byLastCity: 'The last city was taken.', homeButton: 'Home',
+  wins: '{name} wins', teamWins: '{a} and {b} win', bothOf: '{a} and {b}', sideOf: '{name} ({faction})', against: ' against ',
+  aiPlaying: '{name} is playing.', endedOn: 'The match ended on turn {n}.',
+  byResignation: 'The other player resigned.', byResignationOf: 'The last of the other side resigned.', byLastCity: 'The last city was taken.', homeButton: 'Home',
   tagline: 'Face a friend or the AI, here or online.',
   installHint: 'Keep {name} on your home screen.',
   movesFirst: 'Moves first',
@@ -399,4 +400,28 @@ export function digestText(line: DigestLine): string {
   const by = line.by === null ? null : withArticle(T.unit[line.by].name);
   if (line.kind === 'unitLost') return by === null ? fill(T.ui.digestLost, { unit: name }) : fill(T.ui.digestLostBy, { unit: name, by });
   return by === null ? fill(T.ui.digestHurt, { unit: name, n: line.damage }) : fill(T.ui.digestHurtBy, { unit: name, n: line.damage, by });
+}
+
+/**
+ * A match's players as one line, side against side: "Ann (Spartans) against Ben (Mongols)" with two seats (the
+ * versusLine), "Ann (Spartans) and Ben (Mongols) against Cat (Woodland Nations)" with teams of two and one.
+ */
+export function sidesLine(names: readonly string[], factions: readonly FactionId[], teams?: readonly number[]): string {
+  if (names.length === 2 && factions.length === 2) {
+    return fill(T.ui.versusLine, { a: names[0]!, fa: T.faction[factions[0]!], b: names[1]!, fb: T.faction[factions[1]!] });
+  }
+  const order: number[] = [];
+  const sides = new Map<number, string[]>();
+  names.forEach((name, i) => {
+    const team = teams?.[i] ?? i;
+    if (!sides.has(team)) { sides.set(team, []); order.push(team); }
+    sides.get(team)!.push(fill(T.ui.sideOf, { name, faction: factions[i] === undefined ? '' : T.faction[factions[i]!] }));
+  });
+  return order.map((t) => joinAnd(sides.get(t)!)).join(T.ui.against);
+}
+
+/** "A", "A and B", "A, B and C". */
+export function joinAnd(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return fill(T.ui.bothOf, { a: items.slice(0, -1).join(', '), b: items[items.length - 1]! });
 }

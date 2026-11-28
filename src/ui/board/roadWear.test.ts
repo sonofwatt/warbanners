@@ -132,8 +132,8 @@ test('a real match: wear only on roads the viewer explored, the same from one re
   }
   const whole = startTraffic(settings);
   advance(whole, actions);
-  expect([...t.passes[0]].sort()).toEqual([...whole.passes[0]].sort());
-  expect([...t.passes[1]].sort()).toEqual([...whole.passes[1]].sort());
+  expect([...t.passes[0]!].sort()).toEqual([...whole.passes[0]!].sort());
+  expect([...t.passes[1]!].sort()).toEqual([...whole.passes[1]!].sort());
   // A record that does not extend this one (another match, a changed action) starts again.
   expect(extends_(t, { ...settings, seed: 4 }, actions)).toBe(false);
   expect(extends_(t, settings, [...actions.slice(0, -1), { type: 'resign' }])).toBe(false);

@@ -41,6 +41,6 @@ export function useRoadWear(settings: MatchSettings | null, actions: readonly Ac
   return useMemo(() => {
     const t = traffic.current;
     if (t === null || viewer === null || t.count === 0) return undefined;
-    return wearOf(t.passes[viewer === 0 ? 0 : 1]);
+    return wearOf(t.passes[viewer] ?? new Map());
   }, [version, viewer]);
 }

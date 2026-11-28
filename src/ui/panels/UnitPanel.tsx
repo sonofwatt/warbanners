@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { CONFIG, DEEDS, FACTIONS, UNITS, canEarnTraits, forestEyeReach, isHero, momentumStart, mountainReach } from '../../engine';
+import { CONFIG, DEEDS, FACTIONS, UNITS, areFoes, canEarnTraits, forestEyeReach, isHero, momentumStart, mountainReach } from '../../engine';
 import type { DeedId, FactionId, MatchState, PlayerId, Unit, statsOf } from '../../engine';
 import { BootIcon, HeartIcon, RangeIcon, ShieldIcon, SwordIcon } from '../icons';
 import { T } from '../text';
@@ -28,7 +28,7 @@ export function rangeCauseOf(s: MatchState, u: Unit, viewer?: PlayerId): RangeCa
   if (u.blinded) return null;
   if (mountainReach(s, u) > 0) return 'mountain';
   if (forestEyeReach(s, u) > 0) return 'forest';
-  const unknownArchery = viewer !== undefined && u.owner !== viewer && UNITS[u.type].traits.includes('bow')
+  const unknownArchery = viewer !== undefined && areFoes(s, u.owner, viewer) && UNITS[u.type].traits.includes('bow')
     && s.players[u.owner]?.techs.includes('archery') !== true;
   return unknownArchery ? 'archery' : null;
 }

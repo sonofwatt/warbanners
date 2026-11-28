@@ -18,8 +18,8 @@ export interface MatchRecord {
   updatedAt: number;
 }
 
-// A plain name is a person's seat.
-export function newRecord(id: string, settings: MatchSettings, seats: readonly [string | Seat, string | Seat], now: number): MatchRecord {
+// A plain name is a person's seat. One seat per faction in the settings: two or three.
+export function newRecord(id: string, settings: MatchSettings, seats: readonly (string | Seat)[], now: number): MatchRecord {
   return {
     id,
     rulesVersion: RULES_VERSION,
@@ -66,11 +66,14 @@ function seatWellFormed(p: unknown): boolean {
 // The parts a consumer reads that the snapshot hash does not cover.
 function wellFormed(v: Record<string, unknown>): boolean {
   const { players, settings } = v;
-  if (!Array.isArray(players) || players.length !== 2) return false;
+  if (!Array.isArray(players) || (players.length !== 2 && players.length !== 3)) return false;
   if (!players.every(seatWellFormed) || !players.some(p => (p as Seat).kind === 'human')) return false;
   if (!isObject(settings) || typeof settings.seed !== 'number') return false;
   const f = settings.factions;
-  return Array.isArray(f) && f.length === 2 && f.every(x => typeof x === 'string' && Object.hasOwn(FACTIONS, x));
+  if (!Array.isArray(f) || f.length !== players.length || !f.every(x => typeof x === 'string' && Object.hasOwn(FACTIONS, x))) return false;
+  // Teams, when the match has them: one per seat (createMatch checks the rest when the match is rebuilt or tried).
+  const t = settings.teams;
+  return t === undefined || (Array.isArray(t) && t.length === players.length && t.every(x => Number.isInteger(x)));
 }
 
 // Never throws, whatever it is given.
@@ -116,9 +119,9 @@ function playable(state: MatchState, settings: MatchSettings): boolean {
     if (!Array.isArray(players) || !Array.isArray(units) || !Array.isArray(cities) || !isObject(tiles)) return false;
     if (!sameFields(players, fresh.players[0]) || !sameFields(units, fresh.units[0]) || !sameFields(cities, fresh.cities[0])) return false;
     if (!sameFields(Object.values(tiles), Object.values(fresh.tiles)[0])) return false;
-    if (state.winner !== null && state.winner !== 0 && state.winner !== 1) return false;
-    playerView(state, 0);
-    playerView(state, 1);
+    if (state.players.length !== settings.factions.length) return false;
+    if (state.winner !== null && !(Number.isInteger(state.winner) && state.winner >= 0 && state.winner < state.players.length)) return false;
+    for (let p = 0; p < state.players.length; p++) playerView(state, p);
     legalActions(state);
     return true;
   } catch {
@@ -132,7 +135,8 @@ function rebuilt(rec: MatchRecord, repaired: boolean): Restored {
   return { ok: true, record, state, repaired };
 }
 
-// The turn number players see.
+// The turn number players see: one round is a turn of every seat (a seat that is out keeps counting, so the number
+// never goes back when a player falls).
 export function roundOf(state: MatchState): number {
-  return Math.floor(state.stamp / 2) + 1;
+  return Math.floor(state.stamp / Math.max(2, state.players.length)) + 1;
 }

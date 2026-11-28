@@ -53,7 +53,7 @@ export function BoardDemo(p: { seed: number; turns: number }): ReactElement {
     return {
       items: buildScene({ view, radius: s.radius, marks: {}, selectedUnit: null, spentUnits: spent }),
       radius: s.radius,
-      factions: [s.players[0]!.faction, s.players[1]!.faction],
+      factions: s.players.map((x) => x.faction),
       focus,
     };
   }, [p.seed, p.turns]);

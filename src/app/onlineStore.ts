@@ -139,7 +139,10 @@ export function createOnlineSide(ctx: OnlineCtx): OnlineSide {
     const state = v.followed?.state ?? null;
     const names: [string, string] = [room.seats[0]?.name ?? '', room.seats[1]?.name ?? ''];
     // online matches are two players only
-    const factions = (v.followed?.settings.factions as [FactionId, FactionId] | undefined) ?? factionsFor(room.meta.hostFaction, room.meta.guestFaction);
+    // Online play is two seats only, so a followed match's factions are a pair; anything else falls back to the room's.
+    const followed = v.followed?.settings.factions;
+    const factions: [FactionId, FactionId] = followed !== undefined && followed.length === 2
+      ? [followed[0]!, followed[1]!] : factionsFor(room.meta.hostFaction, room.meta.guestFaction);
     const round = state !== null ? roundOf(state) : 1;
     const current = state?.current ?? 0;
     // Over only once the server holds it: a winning move or a resign still on its way may never land, and an entry
