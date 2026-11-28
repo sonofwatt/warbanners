@@ -34,14 +34,14 @@ import type { Cut, Look, Wear } from './parts';
 import { bareFace, crestBrush, GT, metalEdge, onPlane, plate, tornEdge, vivid } from './grittyToon';
 
 // The moving pieces' names, as figures.ts has them (not imported from there: figures.ts imports this file).
-const WEAPON = 'weapon';
-const WEAPON2 = 'weapon2';
-const SHIELD = 'shield';
-const ARM_R = 'armR';
-const ARM_L = 'armL';
-const TIP_FORWARD: V3 = [1, 0, 0];
-const YAW = 0.38;
-const NARROW = { rx: 9.5, rz: 6, x: 0.5 };
+export const WEAPON = 'weapon';
+export const WEAPON2 = 'weapon2';
+export const SHIELD = 'shield';
+export const ARM_R = 'armR';
+export const ARM_L = 'armL';
+export const TIP_FORWARD: V3 = [1, 0, 0];
+export const YAW = 0.38;
+export const NARROW = { rx: 9.5, rz: 6, x: 0.5 };
 
 /** The foot soldiers' own colours, beside GT's: iron, mail, linen, hide, fur, wraps, blades. */
 export const GF = {
@@ -57,14 +57,14 @@ const { LEATHER, LEATHER_DARK, SKIN_SHADE, AGED, AGED_DARK, GOLD_EDGE } = GT;
 // ---- the frame every man stands on (the Hoplite's) ----
 
 /** The bare face's centre: the Hoplite's, so every head sits where his does. */
-const FACE: V3 = [0, 34.3, 0.9];
-const SZ = 0.72;
-type Profile = readonly (readonly [number, number])[];
+export const FACE: V3 = [0, 34.3, 0.9];
+export const SZ = 0.72;
+export type Profile = readonly (readonly [number, number])[];
 /** The torso's profile, bottom to top: [radius, height]. A cloth body; armour sits a little outside it. */
-const BODY: Profile = [[5.9, 12.6], [5.7, 14.8], [6.1, 19.0], [6.6, 22.4], [6.3, 24.8], [4.8, 26.4]];
-const grow = (p: Profile, d: number, y0 = -Infinity): Profile => p.filter(([, y]) => y >= y0).map(([r, y]) => [r + d, y] as const);
+export const BODY: Profile = [[5.9, 12.6], [5.7, 14.8], [6.1, 19.0], [6.6, 22.4], [6.3, 24.8], [4.8, 26.4]];
+export const grow = (p: Profile, d: number, y0 = -Infinity): Profile => p.filter(([, y]) => y >= y0).map(([r, y]) => [r + d, y] as const);
 
-const radiusAt = (p: Profile, y: number): number => {
+export const radiusAt = (p: Profile, y: number): number => {
   if (y <= p[0]![1]) return p[0]![0];
   for (let i = 0; i + 1 < p.length; i++) {
     const [r0, y0] = p[i]!, [r1, y1] = p[i + 1]!;
@@ -74,7 +74,7 @@ const radiusAt = (p: Profile, y: number): number => {
 };
 
 /** A faceted body shell shaped to a profile (a torso, a mail shirt, a vest open at the front with `arc`). */
-function shellBody(k: Kit, p: Profile, colour: string, o: { seg?: number; arc?: [number, number]; gloss?: number; hull?: number; cap?: boolean } = {}): void {
+export function shellBody(k: Kit, p: Profile, colour: string, o: { seg?: number; arc?: [number, number]; gloss?: number; hull?: number; cap?: boolean } = {}): void {
   const seg = o.seg ?? 12;
   const g = new CylinderGeometry(1, 1, 1, seg, p.length - 1, true, o.arc?.[0] ?? 0, o.arc?.[1] ?? Math.PI * 2);
   const pos = g.attributes.position!;
@@ -93,7 +93,7 @@ function shellBody(k: Kit, p: Profile, colour: string, o: { seg?: number; arc?: 
 }
 
 /** The front of a body shell, for marks on it: (x, y) in the figure's frame. */
-const bodyFront = (p: Profile, lift = 0.18): Surface => (x, y) => {
+export const bodyFront = (p: Profile, lift = 0.18): Surface => (x, y) => {
   const r = radiusAt(p, y);
   const z = SZ * Math.sqrt(Math.max(r * r * 0.05, r * r - x * x));
   const n = new Vector3(x / (r * 1.4), 0, 1).normalize();
@@ -101,24 +101,24 @@ const bodyFront = (p: Profile, lift = 0.18): Surface => (x, y) => {
 };
 
 /** A band round the body at y (a belt, a hem), just outside the profile. */
-function band(k: Kit, p: Profile, y: number, h: number, colour: string, out = 0.25, gloss = 0.2): void {
+export function band(k: Kit, p: Profile, y: number, h: number, colour: string, out = 0.25, gloss = 0.2): void {
   const r = radiusAt(p, y) + out;
   k.frustum([0, 0, 0], y - h / 2, y + h / 2, r, r - 0.05, colour, { sz: SZ + 0.03, seg: 12, open: true, gloss });
 }
 
 /** A belt with its buckle at the front. */
-function belt(k: Kit, p: Profile, y: number, colour: string, buckle: string): void {
+export function belt(k: Kit, p: Profile, y: number, colour: string, buckle: string): void {
   band(k, p, y, 1.2, colour, 0.3);
   k.box([0.4, y, SZ * (radiusAt(p, y) + 0.3) + 0.3], [1.7, 1.4, 0.6], buckle, { gloss: 0.5 });
 }
 
 /** Dots on a surface (rivets, studs): cheap decals. */
-function dots(k: Kit, s: Surface, pts: readonly (readonly [number, number])[], r: number, colour: string): void {
+export function dots(k: Kit, s: Surface, pts: readonly (readonly [number, number])[], r: number, colour: string): void {
   for (const [x, y] of pts) k.decal(ell(x, y, r, r, 5), colour, s);
 }
 
 /** The skirt from the waist to the knee: pleated or plain, a darker hem; dirt, tatters and a tear by stage. */
-function skirt(k: Kit, w: Wear, o: { colour: string; hem: string; y0?: number; y1?: number; r0?: number; r1?: number; pleats?: boolean; tear?: boolean }): Surface {
+export function skirt(k: Kit, w: Wear, o: { colour: string; hem: string; y0?: number; y1?: number; r0?: number; r1?: number; pleats?: boolean; tear?: boolean }): Surface {
   const y0 = o.y0 ?? 7.4, y1 = o.y1 ?? 13.0, r0 = o.r0 ?? 7.0, r1 = o.r1 ?? 5.8;
   const g = new CylinderGeometry(r1, r0, y1 - y0, 16, 1, true);
   const pos = g.attributes.position!;
@@ -153,7 +153,7 @@ function skirt(k: Kit, w: Wear, o: { colour: string; hem: string; y0?: number; y
 
 // ---- limbs and hands ----
 
-interface LimbOpts {
+export interface LimbOpts {
   /** The upper arm's colour (skin, a sleeve, mail) and the forearm's. */
   upper?: string;
   lower?: string;
@@ -165,7 +165,7 @@ interface LimbOpts {
 }
 
 /** An arm: the shoulder's cap, the upper arm, the elbow, the forearm, ending at the wrist. */
-function limb(k: Kit, shoulder: V3, elbow: V3, wrist: V3, o: LimbOpts = {}): void {
+export function limb(k: Kit, shoulder: V3, elbow: V3, wrist: V3, o: LimbOpts = {}): void {
   const up = o.upper ?? SKIN, lo = o.lower ?? SKIN;
   k.ball(shoulder, 1, up, { s: [2.0, 2.2, 2.0], detail: 0 });
   k.rod(shoulder, elbow, 1.6, up, { r1: 1.3, seg: 6 });
@@ -186,7 +186,7 @@ function limb(k: Kit, shoulder: V3, elbow: V3, wrist: V3, o: LimbOpts = {}): voi
 }
 
 /** A hand closed round a bar along `axis` at p: the fingers wrapping it, the back of the hand, the thumb over them. */
-function fist(k: Kit, p: V3, axis: V3, back: V3, r = 0.9, skin: string = SKIN): void {
+export function fist(k: Kit, p: V3, axis: V3, back: V3, r = 0.9, skin: string = SKIN): void {
   const ax = new Vector3(...axis).normalize();
   const t = new TorusGeometry(r, 0.85, 4, 6, Math.PI * 1.6);
   t.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), ax));
@@ -198,7 +198,7 @@ function fist(k: Kit, p: V3, axis: V3, back: V3, r = 0.9, skin: string = SKIN): 
   k.rod([p[0] + b.x * 0.8 + top.x, p[1] + b.y * 0.8 + top.y, p[2] + b.z * 0.8 + top.z], [p[0] - b.x * 0.4 + top.x * 0.7, p[1] - b.y * 0.4 + top.y * 0.7, p[2] - b.z * 0.4 + top.z * 0.7 + 0.6], 0.42, skin, { r1: 0.36, seg: 5 });
 }
 
-interface LegOpts {
+export interface LegOpts {
   /** The shin's colour (skin, a boot's leg, trousers), the knee's, the shoe's. */
   shin: string;
   knee: string;
@@ -214,7 +214,7 @@ interface LegOpts {
 }
 
 /** The legs (the shins turn forward about the ankles in a crouch) and the shoes (which stay on the ground). */
-function legs(k: Kit, w: Wear, o: LegOpts): void {
+export function legs(k: Kit, w: Wear, o: LegOpts): void {
   k.pivot(LEGS, ANKLE, () => {
     [-1, 1].forEach((s, side) => {
       const greave = o.greave?.[side] ?? null, wraps = o.wraps?.[side] ?? null;
@@ -247,7 +247,7 @@ function legs(k: Kit, w: Wear, o: LegOpts): void {
 
 // ---- weapons ----
 
-interface BladeOpts {
+export interface BladeOpts {
   len: number; hw: number;
   /** A crude chopping blade, widening to the point (the Warrior's), or a straight one. */
   chopper?: boolean;
@@ -260,7 +260,7 @@ interface BladeOpts {
  * A blade from its guard along `dir` (the figure's frame, in the screen plane): the blade with a dark fuller and a lit
  * bevel, a crossguard, a wrapped grip behind the guard and a pommel. Nicked, snapped (a dark broken end) and bloodied.
  */
-function blade(k: Kit, guard: V3, dir: V3, o: BladeOpts): void {
+export function blade(k: Kit, guard: V3, dir: V3, o: BladeOpts): void {
   const L = o.len, hw = o.hw, gl = o.gripLen ?? 3.2;
   const ang = Math.atan2(dir[1], dir[0]) - Math.PI / 2;
   k.frame(guard, [0, 0, ang], () => {
@@ -303,17 +303,17 @@ function blade(k: Kit, guard: V3, dir: V3, o: BladeOpts): void {
 }
 
 /** Where along a blade's grip a hand closes: `t` back from the guard. */
-const behind = (guard: V3, dir: V3, t: number): V3 => [guard[0] - dir[0] * t, guard[1] - dir[1] * t, guard[2] - dir[2] * t];
-const unit = (a: V3, b: V3): V3 => { const v = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); return [v.x, v.y, v.z]; };
+export const behind = (guard: V3, dir: V3, t: number): V3 => [guard[0] - dir[0] * t, guard[1] - dir[1] * t, guard[2] - dir[2] * t];
+export const unit = (a: V3, b: V3): V3 => { const v = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); return [v.x, v.y, v.z]; };
 
 // ---- headgear ----
 
 /** The hair under any headgear: the back and sides of the head, below a helm's rim. */
-function backHair(k: Kit, colour: string): void {
+export function backHair(k: Kit, colour: string): void {
   k.ball([FACE[0], FACE[1] + 0.3, FACE[2] - 1.5], 4.0, colour, { detail: 0, s: [1.14, 1.12, 1.05] });
 }
 
-interface SegHelm {
+export interface SegHelm {
   /** The rim's centre; rings up from it: [height above the rim, radius], the last radius 0 for a point. */
   base: V3;
   rings: readonly (readonly [number, number])[];
@@ -329,7 +329,7 @@ interface SegHelm {
 }
 
 /** A helm of faceted plates, segment by segment and ring by ring; segment 0 faces the front, seg - 1 the near side. */
-function segHelm(k: Kit, h: SegHelm): { pt: (i: number, j: number) => V3; facet: (i: number, j: number) => Surface } {
+export function segHelm(k: Kit, h: SegHelm): { pt: (i: number, j: number) => V3; facet: (i: number, j: number) => Surface } {
   const { base, rings, seg } = h;
   const pt = (i: number, j: number): V3 => {
     const a = ((i - 0.5) / seg) * Math.PI * 2, [dy, r] = rings[j]!;
@@ -373,7 +373,7 @@ function segHelm(k: Kit, h: SegHelm): { pt: (i: number, j: number) => V3; facet:
 }
 
 /** A riveted brow band round a helm's rim. */
-function browBand(k: Kit, base: V3, r: number, colour: string, rivet: string, arc?: [number, number]): void {
+export function browBand(k: Kit, base: V3, r: number, colour: string, rivet: string, arc?: [number, number]): void {
   k.frustum([base[0], 0, base[2]], base[1] - 0.15, base[1] + 1.1, r + 0.25, r + 0.05, colour, { seg: 16, sz: 1, gloss: 0.4, arc, open: true });
   for (const a of arc ? [0.0, 0.9] : [-0.9, 0, 0.9]) {
     k.ball([base[0] + Math.sin(a) * (r + 0.35), base[1] + 0.48, base[2] + Math.cos(a) * (r + 0.35)], 0.24, rivet, { detail: 0, hull: 0, gloss: 0.6 });
@@ -383,38 +383,38 @@ function browBand(k: Kit, base: V3, r: number, colour: string, rivet: string, ar
 // ---- small shared marks ----
 
 /** Blood on a body's front and drops at the feet, by level. */
-function bodyBlood(k: Kit, s: Surface, w: Wear, x = -1.6, y = 23.6): void {
+export function bodyBlood(k: Kit, s: Surface, w: Wear, x = -1.6, y = 23.6): void {
   if (w.blood >= 1) smear(k, s, x, y, 0.1, -1, 4.0, 1.4);
   if (w.blood >= 2) { smear(k, s, x + 4.0, y - 3.0, -0.2, -1, 4.4, 1.2); smear(k, s, x - 1.0, y - 7.6, 0.2, -1, 3.0, 1.0); }
   if (w.blood >= 1) groundDrops(k, 3, 9, true, w.blood >= 2);
 }
 
 /** Stand the figure in its three-quarter turn. */
-function stand(k: Kit, f: () => void): void {
+export function stand(k: Kit, f: () => void): void {
   setYaw(YAW);
   k.frame([0, 0, 0], [0, YAW, 0], f);
   setYaw(0);
 }
 
 /** The neck, clear between the body and the head. */
-const neck = (k: Kit): void => k.rod([0, 26.0, -0.2], [0, 31.5, 0.4], 1.9, SKIN, { seg: 7 });
+export const neck = (k: Kit): void => k.rod([0, 26.0, -0.2], [0, 31.5, 0.4], 1.9, SKIN, { seg: 7 });
 
 /** The frame of a round shield leaning back in front of the body, clear of it (as parts.roundShield places it). */
-function shieldAt(x: number, svgY: number, z: number, r: number, lean = -0.36): { at: V3; rot: V3 } {
+export function shieldAt(x: number, svgY: number, z: number, r: number, lean = -0.36): { at: V3; rot: V3 } {
   const need = SZ * 7.0 + 0.9 + r * Math.sin(Math.abs(lean));
   const dz = Math.max(0, need - z);
   return { at: [x, H(svgY) + (dz * SQUASH) / COS_E, z + dz], rot: [lean, 0, 0] };
 }
 
 export interface FootOpts { look: Look; wear: Wear }
-type Shadow = typeof NARROW;
+export type Shadow = typeof NARROW;
 
 // ==== the Warrior ====
 
-const VEST: Profile = grow(BODY, 0.4, 13);
+export const VEST: Profile = grow(BODY, 0.4, 13);
 
 /** A small round shield of planks: an iron rim, a ring painted in the owner's colour, an iron boss. */
-function plankShield(k: Kit, c: Look, w: Wear, r: number): void {
+export function plankShield(k: Kit, c: Look, w: Wear, r: number): void {
   const cuts: Cut[] = [];
   if (worn(w, 3) && !worn(w, 4)) cuts.push({ from: 285, to: 318, inner: r * 0.66, jag: 0.4 });
   if (worn(w, 4)) cuts.push({ from: 300, to: 322, inner: r * 0.8, jag: 0.3 });
@@ -513,10 +513,10 @@ export function grittyWarrior(k: Kit, { look: c, wear: w }: FootOpts): Shadow {
 
 // ==== the Spearman ====
 
-const CORSELET: Profile = grow(BODY, 0.45, 12);
+export const CORSELET: Profile = grow(BODY, 0.45, 12);
 
 /** The conical bronze cap of riveted plates, a brow band; broken, a plate on the near side torn out for good. */
-function spearHelm(k: Kit, w: Wear): void {
+export function spearHelm(k: Kit, w: Wear): void {
   const base: V3 = [FACE[0], 36.6, FACE[2] - 0.45];
   const open = helmBroken(w);
   const h = segHelm(k, {
@@ -532,7 +532,7 @@ function spearHelm(k: Kit, w: Wear): void {
 }
 
 /** The tall oval shield: an iron rim, the owner's face, a wooden spine and an iron boss down the middle. */
-function ovalShield(k: Kit, c: Look, w: Wear): void {
+export function ovalShield(k: Kit, c: Look, w: Wear): void {
   const sy = 1.5;
   const cuts: Cut[] = [];
   if (worn(w, 3) && !worn(w, 4)) cuts.push({ from: 290, to: 320, inner: 5.8 * 0.66, jag: 0.35 });
@@ -607,10 +607,10 @@ export function grittySpearman(k: Kit, { look: c, wear: w }: FootOpts): Shadow {
 
 // ==== the Swordsman ====
 
-const MAILSHIRT: Profile = [[7.0, 10.8], [6.5, 12.6], ...grow(BODY, 0.35, 14)];
+export const MAILSHIRT: Profile = [[7.0, 10.8], [6.5, 12.6], ...grow(BODY, 0.35, 14)];
 
 /** Rows of mail rings on a surface: short dark arcs, offset row to row. */
-function mailRows(k: Kit, s: Surface, x0: number, x1: number, y0: number, y1: number, step = 1.9): void {
+export function mailRows(k: Kit, s: Surface, x0: number, x1: number, y0: number, y1: number, step = 1.9): void {
   let row = 0;
   for (let y = y0; y <= y1; y += step, row++) {
     const pts: number[] = [];
@@ -620,7 +620,7 @@ function mailRows(k: Kit, s: Surface, x0: number, x1: number, y0: number, y1: nu
 }
 
 /** The round iron helm with cheek guards and a combed plume; broken, the near cheek guard torn away for good. */
-function swordHelm(k: Kit, c: Look, w: Wear): void {
+export function swordHelm(k: Kit, c: Look, w: Wear): void {
   const base: V3 = [FACE[0], 36.0, FACE[2] - 0.45];
   const open = helmBroken(w);
   const h = segHelm(k, {
@@ -704,7 +704,7 @@ export function grittySwordsman(k: Kit, { look: c, wear: w }: FootOpts): Shadow 
 // ==== the Defender ====
 
 /** A shoulder guard of layered steel lames (or one of hardened leather), turned out over the shoulder. */
-function pauldron(k: Kit, at: V3, side: number, colour: string, lames = 3, edge: string | null = GF.IRON_LIT): void {
+export function pauldron(k: Kit, at: V3, side: number, colour: string, lames = 3, edge: string | null = GF.IRON_LIT): void {
   for (let l = lames - 1; l >= 0; l--) {
     k.frame([at[0] + side * l * 0.45, at[1] - l * 0.95, at[2]], [0, 0, -side * (0.5 + l * 0.12)], () => {
       k.dome([0, 0, 0], 2.7 - l * 0.12, l % 2 ? mix(colour, '#000000', 0.12) : colour, { to: 1.25, seg: 7, s: [1, 0.75, 1.1], gloss: 0.45 });
@@ -714,7 +714,7 @@ function pauldron(k: Kit, at: V3, side: number, colour: string, lames = 3, edge:
 }
 
 /** The round iron helm with its nose guard and a mail aventail; broken, the nose guard and a plate torn off for good. */
-function defenderHelm(k: Kit, w: Wear): void {
+export function defenderHelm(k: Kit, w: Wear): void {
   const base: V3 = [FACE[0], 36.0, FACE[2] - 0.4];
   const open = helmBroken(w);
   const h = segHelm(k, {
@@ -741,7 +741,7 @@ function defenderHelm(k: Kit, w: Wear): void {
 }
 
 /** The great tower shield: an iron edge, planks painted in the owner's colour, bronze straps and boss, studs. */
-function towerShield(k: Kit, c: Look, w: Wear): void {
+export function towerShield(k: Kit, c: Look, w: Wear): void {
   const hw = 16.5 / 2, hh = 22 / 0.954 / 2;
   const rect = (x0: number, y0: number, x1: number, y1: number): number[] => [x0, y0, x1, y0, x1, y1, x0, y1];
   let outer = rect(-hw, -hh, hw, hh);
@@ -840,10 +840,10 @@ export function grittyDefender(k: Kit, { look: c, wear: w }: FootOpts): Shadow {
 
 // ==== the Sellsword ====
 
-const JERKIN: Profile = grow(BODY, 0.45, 12.2);
+export const JERKIN: Profile = grow(BODY, 0.45, 12.2);
 
 /** The dented iron kettle hat: a crown of plates and a broad brim, rust on it; broken, the brim torn for good. */
-function kettleHat(k: Kit, w: Wear): void {
+export function kettleHat(k: Kit, w: Wear): void {
   const base: V3 = [FACE[0], 36.4, FACE[2] - 0.5];
   const h = segHelm(k, { base, rings: [[0, 4.8], [2.4, 4.45], [4.3, 2.9], [5.3, 0]], seg: 8, colour: GF.IRON_DARK, alt: mix(GF.IRON_DARK, GF.RUST, 0.25), seam: null });
   const open = helmBroken(w);

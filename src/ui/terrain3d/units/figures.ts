@@ -20,6 +20,7 @@ import { grittyDefender, grittySellsword, grittySpearman, grittySwordsman, gritt
 import { grittyCamp } from './grittyCamp';
 import { grittyArcher, grittyKingsGuard, grittyPiper, grittyScout } from './grittySpecials';
 import { grittyHorseArcher, grittyHorseman, grittyKhansGuard, grittyKnight, grittySkyCaller } from './grittyRiders';
+import { MONGOL_GRITTY_BUILDERS } from './grittyMongols';
 
 export type UnitType =
   | 'warrior' | 'spearman' | 'swordsman' | 'defender' | 'archer' | 'horseman' | 'knight' | 'catapult' | 'sellsword'
@@ -928,7 +929,9 @@ export function buildFigure(type: UnitType, o: FigureOpts): Figure {
   const k = new Kit();
   if (o.hero) heroMark(k, o.look.accent);
   const realBuild = o.gritty === true ? REAL_BUILDERS[type] : undefined;
-  const toonBuild = o.gritty === true ? GRITTY_TOON_BUILDERS[type] : undefined;
+  // A shared unit the Mongols own takes their own look in Gritty (grittyMongols.ts); Bright never reads the faction.
+  const mongol = o.gritty === true && o.look.faction === 'mongols' ? (MONGOL_GRITTY_BUILDERS as Partial<Record<UnitType, typeof FIGURES[UnitType]>>)[type] : undefined;
+  const toonBuild = o.gritty === true ? mongol ?? GRITTY_TOON_BUILDERS[type] : undefined;
   const real = realBuild !== undefined;
   const shadow = (realBuild ?? toonBuild ?? FIGURES[type])(k, o);
   setYaw(0);

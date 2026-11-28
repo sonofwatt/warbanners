@@ -12,43 +12,43 @@ import { cloak, fist, fletch, frontOf, hairCap, hood, hoodCollar, lathe, limb, s
 import type { Profile } from './grittyBody';
 
 export interface SpecialOpts { look: Look; wear: Wear }
-type Shadow = { rx: number; rz: number; x: number };
+export type Shadow = { rx: number; rz: number; x: number };
 
-const YAW = 0.38;
-const NARROW: Shadow = { rx: 9.5, rz: 6, x: 0.5 };
-const WIDE: Shadow = { rx: 17, rz: 8.5, x: 0 };
+export const YAW = 0.38;
+export const NARROW: Shadow = { rx: 9.5, rz: 6, x: 0.5 };
+export const WIDE: Shadow = { rx: 17, rz: 8.5, x: 0 };
 
 /** The pieces the strike and crouch drive (figures.ts names them the same). */
-const WEAPON = 'weapon';
-const SHIELD = 'shield';
-const ARROW = 'arrow';
-const BOW = 'bow';
-const TIP_FORWARD: V3 = [1, 0, 0];
-const TIP_RIGHT: V3 = [0, 0, -1];
-const DRAW_BACK: V3 = [0, 1, 0];
+export const WEAPON = 'weapon';
+export const SHIELD = 'shield';
+export const ARROW = 'arrow';
+export const BOW = 'bow';
+export const TIP_FORWARD: V3 = [1, 0, 0];
+export const TIP_RIGHT: V3 = [0, 0, -1];
+export const DRAW_BACK: V3 = [0, 1, 0];
 
 const { LEATHER, LEATHER_DARK, AGED, AGED_DARK, GOLD_EDGE, DARK_IN } = GT;
 /** Hair on bare heads: near black brown. */
-const HAIR = '#33231A';
+export const HAIR = '#33231A';
 /** Grey goose feathers and a dark one. */
-const FEATHER = '#C9C0AE';
-const FEATHER_DARK = '#6E665A';
-const SHAFT = '#8A6440';
-const IRON = '#8F8C84';
+export const FEATHER = '#C9C0AE';
+export const FEATHER_DARK = '#6E665A';
+export const SHAFT = '#8A6440';
+export const IRON = '#8F8C84';
 
-function turned(k: Kit, f: () => void, yaw = YAW): void {
+export function turned(k: Kit, f: () => void, yaw = YAW): void {
   setYaw(yaw);
   k.frame([0, 0, 0], [0, yaw, 0], f);
   setYaw(0);
 }
 
 /** The front of a skirt flaring from r0 at y0 to r1 at y1, for marks on it. */
-function skirtFront(y0: number, y1: number, r0: number, r1: number, sz = 0.72): Surface {
+export function skirtFront(y0: number, y1: number, r0: number, r1: number, sz = 0.72): Surface {
   return frontOf([[r0, y0], [r1, y1]], sz, 0.35);
 }
 
 /** Tatters below a hem at y on the front right (frayed from dented, longer when broken). */
-function tatters(k: Kit, w: Wear, y: number, z: number, colour: string, x0 = 0.4): void {
+export function tatters(k: Kit, w: Wear, y: number, z: number, colour: string, x0 = 0.4): void {
   if (!worn(w, 2)) return;
   const n = worn(w, 4) ? 4 : 3, drop = worn(w, 4) ? 2.4 : 1.6;
   const pts: number[] = [x0, y + 0.6];
@@ -58,7 +58,7 @@ function tatters(k: Kit, w: Wear, y: number, z: number, colour: string, x0 = 0.4
 }
 
 /** A tear in cloth on surface s at (x, y): a dark ragged lip round the skin showing through. */
-function tear(k: Kit, s: Surface, x: number, y: number, wd: number, ht: number, cloth: string, under: string = SKIN): void {
+export function tear(k: Kit, s: Surface, x: number, y: number, wd: number, ht: number, cloth: string, under: string = SKIN): void {
   const [lip, gap] = tearPolys(x, y, wd, ht);
   k.decal(lip, mix(cloth, '#000000', 0.5), s);
   k.decal(gap, under, s);
@@ -73,12 +73,12 @@ function tear(k: Kit, s: Surface, x: number, y: number, wd: number, ht: number, 
 // the chest. Its wear: dirt, a frayed hem, the hood's tail torn and a cut in the jerkin, then the hood ripped away (his
 // hair shows), the bow snapped and no arrow on the string.
 
-const JERKIN: Profile = [[6.5, 12.2], [6.1, 14.4], [6.7, 18.8], [7.2, 22.2], [6.9, 24.6], [4.9, 26.2]];
+export const JERKIN: Profile = [[6.5, 12.2], [6.1, 14.4], [6.7, 18.8], [7.2, 22.2], [6.9, 24.6], [4.9, 26.2]];
 /** Undyed wool, a dark grey brown: the archer's hood and mantle. */
-const ARCHER_WOOL = '#5D5040';
-const JERKIN_COL = '#8C7653';
+export const ARCHER_WOOL = '#5D5040';
+export const JERKIN_COL = '#8C7653';
 
-function bowPoints(top: V3, grip: V3, bottom: V3, n: number): V3[] {
+export function bowPoints(top: V3, grip: V3, bottom: V3, n: number): V3[] {
   const ctrl: V3 = [2 * grip[0] - (top[0] + bottom[0]) / 2, 2 * grip[1] - (top[1] + bottom[1]) / 2, 2 * grip[2] - (top[2] + bottom[2]) / 2];
   const pts: V3[] = [];
   for (let i = 0; i <= n; i++) {
@@ -93,7 +93,7 @@ function bowPoints(top: V3, grip: V3, bottom: V3, n: number): V3[] {
  * a leather grip, horn tips curling forward. Snapped: the upper limb broken off, hanging from the string. Returns the
  * ends the string runs to.
  */
-function bow(k: Kit, top: V3, grip: V3, bottom: V3, snapped: boolean): { top: V3; bottom: V3 } {
+export function bow(k: Kit, top: V3, grip: V3, bottom: V3, snapped: boolean): { top: V3; bottom: V3 } {
   const N = 10;
   const pts = bowPoints(top, grip, bottom, N);
   const wood = '#5A3A22', belly = '#7A5532';
@@ -229,14 +229,14 @@ export function grittyArcher(k: Kit, { look: c, wear: w }: SpecialOpts): Shadow 
 // is gone (his bearded face shows), the right shoulder flap is torn away, the crest shorn to one side.
 
 /** The helm's centre: higher than the Hoplite's (35.2), he stands taller. */
-const KG_HELM: V3 = [0, 37.6, 0.4];
-const KG_BRONZE = '#977236';
-const LINEN = '#D3C5A2';
-const LINEN_DARK = '#A99A78';
+export const KG_HELM: V3 = [0, 37.6, 0.4];
+export const KG_BRONZE = '#977236';
+export const LINEN = '#D3C5A2';
+export const LINEN_DARK = '#A99A78';
 
-type P3 = readonly [number, number, number];
+export type P3 = readonly [number, number, number];
 /** The front plates' corners (the Hoplite's helm shape), the figure's right half; the left mirrors it. */
-const PT = {
+export const PT = {
   R0: [0, 5.3, 3.4], R1: [0, 1.9, 5.4], N: [0, -3.2, 5.05], G1: [0.7, 1.35, 5.1], G2: [0.38, -1.8, 4.98],
   T: [4.7, 4.1, 0.9], B: [5.0, 2.1, 1.7], EO: [4.35, 1.85, 2.7], EI: [1.15, 0.95, 4.9], FI: [1.2, -1.05, 4.85],
   FO: [4.25, 0.05, 2.85], CO: [5.0, -0.15, 1.9], CB: [4.6, -3.4, 1.3], CP: [1.3, -5.7, 3.45], CI: [1.3, -1.35, 4.8],
@@ -247,7 +247,7 @@ const PT = {
  * (y its base), `span` from the middle to each end and `height` tall. Shorn (battered or worse): the right half cut
  * away, ragged.
  */
-function fanCrest(k: Kit, root: V3, colour: string, shorn: boolean, span = 8.6, height = 7.2, thick = 1.3): void {
+export function fanCrest(k: Kit, root: V3, colour: string, shorn: boolean, span = 8.6, height = 7.2, thick = 1.3): void {
   const deep = mix(colour, '#000000', 0.35), light = mix(colour, '#FFFFFF', 0.2);
   const base = root[1], z0 = root[2], x0 = root[0];
   const reach = shorn ? 0.56 : 1;
@@ -283,7 +283,7 @@ function fanCrest(k: Kit, root: V3, colour: string, shorn: boolean, span = 8.6, 
  * gold scrolls over the eyes, the fan crest on a gilded post. Broken (and scarred), the face plate is gone and his
  * bearded face shows under a torn brow.
  */
-function guardHelm(k: Kit, c: Look, w: Wear, HELM: V3): void {
+export function guardHelm(k: Kit, c: Look, w: Wear, HELM: V3): void {
   const at = (p: P3, side: number): V3 => [HELM[0] + p[0] * side, HELM[1] + p[1], HELM[2] + p[2]];
   const open = helmBroken(w);
   const faceC: V3 = [HELM[0], HELM[1] - 0.9, HELM[2] + 0.5];
@@ -339,7 +339,7 @@ function guardHelm(k: Kit, c: Look, w: Wear, HELM: V3): void {
   fanCrest(k, [HELM[0], top + 2.9, HELM[2] - 0.6], vivid(c.main), worn(w, 3));
 }
 
-const LINO: Profile = [[6.3, 13.4], [6.0, 15.6], [6.6, 20.2], [7.1, 23.8], [6.8, 26.4], [5.2, 28.2]];
+export const LINO: Profile = [[6.3, 13.4], [6.0, 15.6], [6.6, 20.2], [7.1, 23.8], [6.8, 26.4], [5.2, 28.2]];
 
 export function grittyKingsGuard(k: Kit, { look: c, wear: w }: SpecialOpts): Shadow {
   turned(k, () => {
@@ -431,13 +431,13 @@ export function grittyKingsGuard(k: Kit, { look: c, wear: w }: SpecialOpts): Sha
 // loses leaves and the music thins to one note; broken, the wreath is gone for good, a pipe is snapped and he plays
 // no more.
 
-const CHITON: Profile = [[5.9, 12.6], [5.5, 14.6], [5.9, 19.0], [6.2, 22.4], [5.9, 24.6], [4.3, 26.2]];
-const REED = '#C9B486';
-const OLIVE = '#6E7C3A';
-const OLIVE_DARK = '#4C5A28';
+export const CHITON: Profile = [[5.9, 12.6], [5.5, 14.6], [5.9, 19.0], [6.2, 22.4], [5.9, 24.6], [4.3, 26.2]];
+export const REED = '#C9B486';
+export const OLIVE = '#6E7C3A';
+export const OLIVE_DARK = '#4C5A28';
 
 /** One reed of the double pipe from the lips to its bell, with bronze rings; snapped half way when broken. */
-function reed(k: Kit, from: V3, to: V3, snapped: boolean): void {
+export function reed(k: Kit, from: V3, to: V3, snapped: boolean): void {
   const d = new Vector3(...to).sub(new Vector3(...from));
   const at = (t: number): V3 => [from[0] + d.x * t, from[1] + d.y * t, from[2] + d.z * t];
   const end = snapped ? 0.5 : 1;
@@ -455,7 +455,7 @@ function reed(k: Kit, from: V3, to: V3, snapped: boolean): void {
 }
 
 /** A note of music rising from the pipes: a head, a stem and a flag, in dull gold. */
-function note(k: Kit, x: number, y: number, z: number, s: number): void {
+export function note(k: Kit, x: number, y: number, z: number, s: number): void {
   const col = '#B8914C';
   k.ball([x, y, z], 1.25 * s, col, { s: [1.2, 0.85, 0.6], detail: 0, gloss: 0.3 });
   k.rod([x + 1.25 * s, y, z], [x + 1.25 * s, y + 5.6 * s, z], 0.36 * s, col, { seg: 4 });
@@ -552,14 +552,14 @@ export function grittyPiper(k: Kit, { look: c, wear: w }: SpecialOpts): Shadow {
 // on the knee he kneels on, a frayed hem, then a torn tunic, the hood's tail and the cloak's hem torn; broken, the
 // hood is ripped away (his short hair shows), the blade snapped, the cloak in rags.
 
-const SC_LEAN = -0.3;
-const SC_HIP: V3 = [0, 9.6, 0];
-const SC_TORSO: Profile = [[5.1, 0.4], [4.6, 2.2], [4.9, 6.2], [5.3, 9.2], [5.0, 11.0], [3.7, 12.4]];
+export const SC_LEAN = -0.3;
+export const SC_HIP: V3 = [0, 9.6, 0];
+export const SC_TORSO: Profile = [[5.1, 0.4], [4.6, 2.2], [4.9, 6.2], [5.3, 9.2], [5.0, 11.0], [3.7, 12.4]];
 /** Pale undyed wool, a light dun: the scout's hood and cloak. */
-const SCOUT_WOOL = '#A68D63';
+export const SCOUT_WOOL = '#A68D63';
 
 /** A point in the scout's leaning torso frame, in the figure's own frame. */
-function lean(p: V3): V3 {
+export function lean(p: V3): V3 {
   const c = Math.cos(SC_LEAN), s = Math.sin(SC_LEAN);
   return [SC_HIP[0] + p[0] * c - p[1] * s, SC_HIP[1] + p[0] * s + p[1] * c, SC_HIP[2] + p[2]];
 }

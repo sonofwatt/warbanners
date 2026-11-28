@@ -19,20 +19,20 @@ import {
 } from './grittyRider';
 
 export interface RiderOpts { look: Look; wear: Wear }
-type Shadow = { rx: number; rz: number; x: number };
-const WIDE: Shadow = { rx: 17, rz: 8.5, x: 0 };
+export type Shadow = { rx: number; rz: number; x: number };
+export const WIDE: Shadow = { rx: 17, rz: 8.5, x: 0 };
 
-const BOOT = '#4E3520';
+export const BOOT = '#4E3520';
 /** A bay: brown with black points. */
-const BAY: Coat = { coat: '#7B4A2B', shade: '#5E3820', mane: '#231A15', hoof: '#3A2E24', points: '#2A201B' };
+export const BAY: Coat = { coat: '#7B4A2B', shade: '#5E3820', mane: '#231A15', hoof: '#3A2E24', points: '#2A201B' };
 
 /** Blood fallen under the horse. */
-function hoofBlood(k: Kit, w: Wear): void {
+export function hoofBlood(k: Kit, w: Wear): void {
   if (w.blood >= 1) groundDrops(k, 6, 9, true, w.blood >= 2);
 }
 
 /** Wear on a cloth coat's front: dirt, scuffs, a tear showing the shirt, blood. */
-function coatWear(k: Kit, colour: string, w: Wear, under: string = '#CDBF9F'): void {
+export function coatWear(k: Kit, colour: string, w: Wear, under: string = '#CDBF9F'): void {
   const s = torsoFront(0.2, 1.04);
   if (worn(w, 1)) dirt(k, s, 1.8, 21.4, 3.2, colour);
   if (worn(w, 2)) scratches(k, s, [[-2.6, 26.6, -1.2, 25.4]], mix(colour, '#FFFFFF', 0.35), 0.3);
@@ -48,11 +48,11 @@ function coatWear(k: Kit, colour: string, w: Wear, under: string = '#CDBF9F'): v
 // left arm painted with the owner's colour, a curved sabre hung at the near side, a short spear with a pennon. Broken,
 // the cap is gone: cropped dark hair with a tail tied at the nape.
 
-const HAIR_H = '#2C1E15';
-const FUR_H = '#76563A';
+export const HAIR_H = '#2C1E15';
+export const FUR_H = '#76563A';
 
 /** A felt cap with a fur brim turned up all round and ear flaps hanging; battered, the near flap is torn off. */
-function riderCap(k: Kit, c: Look, w: Wear): void {
+export function riderCap(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C, felt = c.dark;
   // The crown: a rounded dome of felt, a little peaked, quilted down its front.
   k.dome([h[0], h[1] + 1.6, h[2] - 0.4], HEAD_R * 1.16, felt, { to: 1.3, seg: 10, s: [1, 1.22, 1] });
@@ -82,7 +82,7 @@ function riderCap(k: Kit, c: Look, w: Wear): void {
 }
 
 /** A small round hide shield on the left forearm, facing out: the owner's colour in a ring round an iron boss. */
-function buckler(k: Kit, c: Look, w: Wear, at: V3, rot: V3): void {
+export function buckler(k: Kit, c: Look, w: Wear, at: V3, rot: V3): void {
   k.frame(at, rot, () => {
     const R = 3.4, hide = '#8A6A44';
     const rim = worn(w, 3) ? [0.0, 0.62, 1.0, 1.0, 0.7, 1.0, 1.0, 0.86, 1.0, 1.0, 1.0, 1.0] : null;
@@ -166,16 +166,16 @@ export function grittyHorseman(k: Kit, { look: c, wear: w }: RiderOpts): Shadow 
 // Saved for a later faction (David, 2026-11-27: "I love this knight but it's not accurate for Spartans"): built by
 // grittyMedievalKnight, registered for no unit yet. The Spartan knight below is the knight now.
 
-const STEEL_G = '#A2A8AF';
-const STEEL_G_DARK = '#666C74';
-const MAIL = '#7C8188';
+export const STEEL_G = '#A2A8AF';
+export const STEEL_G_DARK = '#666C74';
+export const MAIL = '#7C8188';
 /** The chanfron's blackened steel. */
-const CHANFRON = '#3F444B';
+export const CHANFRON = '#3F444B';
 /** A grey. */
-const GREY: Coat = { coat: '#A8A196', shade: '#88827A', mane: '#5E584F', hoof: '#3E352D' };
+export const GREY: Coat = { coat: '#A8A196', shade: '#88827A', mane: '#5E584F', hoof: '#3E352D' };
 
 /** The knight's caparison: cloth over the whole horse to the knees, scalloped, a band and the owner's mark. */
-function caparison(k: Kit, c: Look, w: Wear): void {
+export function caparison(k: Kit, c: Look, w: Wear): void {
   const NX = 12, X0 = -14.4, X1 = 10.4, OFF = 0.75;
   const broken = helmBroken(w);
   // Broken (and scarred), a great piece is torn out of the near side, up to the flank; battered, one scallop rips.
@@ -212,7 +212,7 @@ function caparison(k: Kit, c: Look, w: Wear): void {
  * The peytral: the cloth round the front of the chest, curved over it from flank to flank (outside the caparison's
  * front edge and the chest, so no coat shows between them), hanging to a scalloped hem; battered, a scallop rips.
  */
-function peytral(k: Kit, colour: string, w: Wear, o: { top?: number; hem?: (i: number) => number; gloss?: number; hull?: number } = {}): void {
+export function peytral(k: Kit, colour: string, w: Wear, o: { top?: number; hem?: (i: number) => number; gloss?: number; hull?: number } = {}): void {
   const N = 8, CX = 8.4, RX = 3.6, RZ = 5.05, TOP = o.top ?? 18.6;
   const hem = o.hem ?? ((i: number): number => (worn(w, 3) && i === 3 ? 9.6 : i % 2 === 0 ? 6.8 : 7.8));
   const at = (i: number, y: number): Vector3 => {
@@ -242,7 +242,7 @@ function peytral(k: Kit, colour: string, w: Wear, o: { top?: number; hem?: (i: n
  * bar) in the trim, a dark steel rim. Scuffed, scratched; dented, dented; battered, a chip out of its edge; broken
  * (and since), its point split away along a dark torn edge.
  */
-function heater(k: Kit, c: Look, w: Wear, at: V3, rot: V3): void {
+export function heater(k: Kit, c: Look, w: Wear, at: V3, rot: V3): void {
   k.frame(at, rot, () => {
     const split = helmBroken(w), chip = worn(w, 3);
     const outline = split
@@ -265,7 +265,7 @@ function heater(k: Kit, c: Look, w: Wear, at: V3, rot: V3): void {
 }
 
 /** The crinet (cloth wrapped right round the neck, so no coat shows between it and the peytral) and the chanfron (a steel plate down the face). */
-function knightNeck(k: Kit, c: Look, w: Wear): void {
+export function knightNeck(k: Kit, c: Look, w: Wear): void {
   const torn = worn(w, 3);
   loftSheet(k, NECK_RINGS, {
     t0: 0.0, t1: 0.9, far: -3.1, cols: 4, rows: 8,
@@ -289,11 +289,11 @@ function knightNeck(k: Kit, c: Look, w: Wear): void {
 }
 
 /** How far the knight's crest is turned across the helm (about the vertical). */
-const CREST_TURN = 0.6;
+export const CREST_TURN = 0.6;
 
 /** The great helm: a flat-topped steel pot, eye slits, a cross of reinforcing bands, breaths, an arched crest
  * (battered, its front is hacked away). */
-function greatHelm(k: Kit, c: Look, w: Wear): void {
+export function greatHelm(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C, R = 4.55;
   const open = helmBroken(w);
   const y0 = h[1] - 3.9, y1 = h[1] + 3.0;
@@ -407,13 +407,13 @@ export function grittyMedievalKnight(k: Kit, { look: c, wear: w }: RiderOpts): S
 // face plate is gone from the horse; the cape is torn shorter from battered.
 
 /** Bright moulded bronze for the cuirass and greaves (the Hoplite's greave), aged bronze for the helm. */
-const BRONZE_S = '#B48236';
-const BRONZE_S_DARK = '#7E5A24';
+export const BRONZE_S = '#B48236';
+export const BRONZE_S_DARK = '#7E5A24';
 /** A dark bay, near black, so the bronze stands off it. */
-const DARK_BAY: Coat = { coat: '#4C3A31', shade: '#3A2C25', mane: '#1A1411', hoof: '#2E2620', points: '#1E1714' };
+export const DARK_BAY: Coat = { coat: '#4C3A31', shade: '#3A2C25', mane: '#1A1411', hoof: '#2E2620', points: '#1E1714' };
 
 /** The helm: an open bronze bowl, a brow band, cheek pieces, a neck guard and the arched crest. */
-function spartanHelm(k: Kit, c: Look, w: Wear): void {
+export function spartanHelm(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C, R = HEAD_R * 1.14;
   const bc: V3 = [h[0], h[1] + 0.5, h[2] - 0.35];
   const open = helmBroken(w);
@@ -455,7 +455,7 @@ function spartanHelm(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The cuirass: moulded bronze over a short tunic, the muscles in its face, leather strips at the waist. */
-function spartanCuirass(k: Kit, c: Look, w: Wear): void {
+export function spartanCuirass(k: Kit, c: Look, w: Wear): void {
   lapSkirt(k, c.dark, { r0: 5.8 });
   // The leather strips hanging from under the cuirass over the tunic.
   k.frustum([0, 0, 0], 19.4, 22.2, 4.95, 4.35, GT.LEATHER, { sz: 0.8, seg: 12, open: true, hull: 0.5 });
@@ -480,7 +480,7 @@ function spartanCuirass(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The cape: pinned at the right shoulder, over the back, streaming out behind; torn shorter from battered. */
-function spartanCape(k: Kit, c: Look, w: Wear): void {
+export function spartanCape(k: Kit, c: Look, w: Wear): void {
   // Over the shoulders and round the back of the neck.
   k.frustum([0, 0, -0.2], 29.6, 31.6, 4.7, 3.2, c.main, { sz: 0.85, seg: 10, arc: [Math.PI / 2 - 0.2, Math.PI + 0.4], hull: 0.6 });
   // Down the back from the shoulders, then flying out behind toward the horse's tail, its face to the sky.
@@ -509,7 +509,7 @@ function spartanCape(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The legs: bare thighs, bronze greaves over the knees and shins, sandals in closed toe-cup stirrups. */
-function spartanLegs(k: Kit, w: Wear): void {
+export function spartanLegs(k: Kit, w: Wear): void {
   for (const s of [1, -1]) {
     const hip: V3 = [-0.3, 20.8, s * 2.3], knee: V3 = [3.4, 16.9, s * 5.5], ankle: V3 = [2.0, 11.6, s * 5.9];
     if (s < 0) {
@@ -547,7 +547,7 @@ function spartanLegs(k: Kit, w: Wear): void {
  * owner's chevron (the Hoplite's mark) across it. Scuffed, scratched; dented, dented; battered, a crack; broken (and
  * since), a piece split off its edge along a dark torn line.
  */
-function cavalryShield(k: Kit, c: Look, w: Wear): void {
+export function cavalryShield(k: Kit, c: Look, w: Wear): void {
   const R = 3.9, D = 0.38, split = helmBroken(w);
   const ring: number[] = [];
   for (let i = 0; i < 14; i++) {
@@ -571,7 +571,7 @@ function cavalryShield(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The horse's bronze face plate down its brow, gold edged (gone once broken). */
-function spartanHorseNeck(k: Kit, w: Wear): void {
+export function spartanHorseNeck(k: Kit, w: Wear): void {
   if (helmBroken(w)) return;
   const NEAR = 1.45, FAR = -1.0;
   loftSheet(k, HEAD_RINGS, { t0: 0.18, t1: 0.82, far: FAR, cols: 3, rows: 3, near: () => NEAR, lift: () => 0.3, colour: () => GT.AGED, gloss: 0.55, hull: 0.6 });
@@ -623,23 +623,23 @@ export function grittySpartanKnight(k: Kit, { look: c, wear: w }: RiderOpts): Sh
 
 // ---- the Mongols: a deel, steppe caps and helms, steppe faces ----
 
-const FUR_G = '#6B4A2E';
-const FELT_BOOT = '#3B2A1E';
-const STRING_G = '#E6DFD0';
+export const FUR_G = '#6B4A2E';
+export const FELT_BOOT = '#3B2A1E';
+export const STRING_G = '#E6DFD0';
 /** A dun: sandy, with black points and a dark stripe down the back. */
-const DUN_G: Coat = { coat: '#B48A57', shade: '#8E6A40', mane: '#2A201B', hoof: '#3A2E24', points: '#2E241C', stripe: '#5A4128' };
+export const DUN_G: Coat = { coat: '#B48A57', shade: '#8E6A40', mane: '#2A201B', hoof: '#3A2E24', points: '#2E241C', stripe: '#5A4128' };
 /** A black. */
-const BLACK_G: Coat = { coat: '#4A3C35', shade: '#30261F', mane: '#17110E', hoof: '#211A15' };
+export const BLACK_G: Coat = { coat: '#4A3C35', shade: '#30261F', mane: '#17110E', hoof: '#211A15' };
 /** The Khan's guard's plumes: pale undyed horsehair, bright against the black horse and the dark lacquer. */
-const GUARD_PLUME = '#E4DAC4';
+export const GUARD_PLUME = '#E4DAC4';
 /** A pale piebald. */
-const PALE_G: Coat = { coat: '#D8CFBF', shade: '#B2A895', mane: '#4E3A2C', hoof: '#7A6652' };
+export const PALE_G: Coat = { coat: '#D8CFBF', shade: '#B2A895', mane: '#4E3A2C', hoof: '#7A6652' };
 
 /**
  * The deel: the steppe coat, its right flap crossing over the chest to close under the right arm, the edge and collar
  * trimmed, a broad sash round the waist with its ends hanging at the left hip.
  */
-function deel(k: Kit, c: Look, w: Wear, o: { coat?: string; trim?: string; sash?: string; grow?: number } = {}): void {
+export function deel(k: Kit, c: Look, w: Wear, o: { coat?: string; trim?: string; sash?: string; grow?: number } = {}): void {
   const coat = o.coat ?? c.main, trim = o.trim ?? c.accent, sash = o.sash ?? c.accent;
   lapSkirt(k, coat, { r0: 6.0, y0: 17.4 });
   torso(k, coat, { grow: o.grow ?? 1 });
@@ -652,7 +652,7 @@ function deel(k: Kit, c: Look, w: Wear, o: { coat?: string; trim?: string; sash?
 }
 
 /** A steppe cap: a tall felt crown, a turned-up fur brim, a metal finial; battered, the brim torn. */
-function steppeCap(k: Kit, c: Look, w: Wear): void {
+export function steppeCap(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C;
   k.frustum([h[0], 0, h[2] - 0.3], h[1] + 1.8, h[1] + 6.0, HEAD_R * 1.14, 1.9, c.dark, { seg: 10 });
   k.ball([h[0], h[1] + 6.0, h[2] - 0.3], 1.9, c.dark, { detail: 0, s: [1, 0.6, 1] });
@@ -675,7 +675,7 @@ function steppeCap(k: Kit, c: Look, w: Wear): void {
 }
 
 /** A composite bow from the top tip through the grip to the bottom, its tips recurved away from the archer (-x). */
-function steppeBow(k: Kit, top: V3, grip: V3, bottom: V3, w: Wear): { top: V3; bottom: V3 } {
+export function steppeBow(k: Kit, top: V3, grip: V3, bottom: V3, w: Wear): { top: V3; bottom: V3 } {
   const LIMB = '#3A2418', HORN = '#BFA67A', BONE = '#DCCFB2';
   const pts: V3[] = [];
   const n = 8;
@@ -759,7 +759,7 @@ export function grittyHorseArcher(k: Kit, { look: c, wear: w }: RiderOpts): Shad
 // ---- the Khan's guard: the champion, in lacquered lamellar on a barded black horse ----
 
 /** Rows of lamellae on a surface: lacing lines across and the plates' edges, staggered row to row. */
-function lamellae(k: Kit, s: Surface, x0: number, x1: number, rows: readonly number[], lace: string, step = 1.6, skip?: (x: number, y: number) => boolean, edge: string = lace): void {
+export function lamellae(k: Kit, s: Surface, x0: number, x1: number, rows: readonly number[], lace: string, step = 1.6, skip?: (x: number, y: number) => boolean, edge: string = lace): void {
   for (let r = 0; r < rows.length; r++) {
     const y = rows[r]!;
     k.line([x0, y, x1, y], 0.32, lace, s);
@@ -774,12 +774,12 @@ function lamellae(k: Kit, s: Surface, x0: number, x1: number, rows: readonly num
  * The Khan's guard's lacquer: the plates in the owner's deep colour, laced across in gold cord, each plate's edge
  * caught by a pale gleam of lacquer, so the dark armour on the black horse still reads at board size.
  */
-function guardLacquer(c: Look): { plates: string; lace: string; gleam: string } {
+export function guardLacquer(c: Look): { plates: string; lace: string; gleam: string } {
   const plates = vivid(c.main);
   return { plates, lace: mix(GT.GOLD_EDGE, plates, 0.15), gleam: mix(plates, '#FFFFFF', 0.38) };
 }
 
-function guardBarding(k: Kit, c: Look, w: Wear): void {
+export function guardBarding(k: Kit, c: Look, w: Wear): void {
   const { plates, lace, gleam } = guardLacquer(c);
   const NX = 10, X0 = -13.4, X1 = 9.8, OFF = 0.45;
   const broken = helmBroken(w);
@@ -804,7 +804,7 @@ function guardBarding(k: Kit, c: Look, w: Wear): void {
   if (w.blood >= 2) { smear(k, ds, 0.4, 15.0, -0.2, -1, 3.8, 1.3); k.decal(ell(-3.0, 11.6, 0.7, 0.5, 6), BLOOD, ds); }
 }
 
-function guardHorseNeck(k: Kit, c: Look, w: Wear): void {
+export function guardHorseNeck(k: Kit, c: Look, w: Wear): void {
   const { plates, lace } = guardLacquer(c);
   loftSheet(k, NECK_RINGS, {
     t0: 0.0, t1: 0.82, far: -1.9, cols: 3, rows: 4,
@@ -825,7 +825,7 @@ function guardHorseNeck(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The guard's helm: a steel bowl with a gold brim, a brow plate, a tall spike with a horsehair plume, a lamellar aventail. */
-function guardHelm(k: Kit, c: Look, w: Wear): void {
+export function guardHelm(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C, plates = vivid(c.main);
   const broken = helmBroken(w);
   const bowl = '#8C9299', L = 0.9;
@@ -925,7 +925,7 @@ export function grittyKhansGuard(k: Kit, { look: c, wear: w }: RiderOpts): Shado
 // ---- the sky caller: the shaman on a pale horse, a mirror staff and a drum ----
 
 /** The broad felt hat: a wide brim, a low crown, a band, a fringe of cords over the brow and two feathers. */
-function callerHat(k: Kit, c: Look, w: Wear): void {
+export function callerHat(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C, felt = c.dark;
   const torn = worn(w, 3);
   const cuts: Cut[] = torn ? [{ from: 300, to: 345, inner: 6.6, jag: 0.6 }] : [];
@@ -940,7 +940,7 @@ function callerHat(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The shaman's frame drum: a wooden hoop, a hide face with a painted mark; broken, the hide is torn through. */
-function frameDrum(k: Kit, c: Look, w: Wear): void {
+export function frameDrum(k: Kit, c: Look, w: Wear): void {
   // Tied to the saddle behind his leg (built in the mount's turn), its face to the near side.
   const at: V3 = [-6.2, 14.8, 6.4];
   k.frame(at, [1.45, 0, 0.2], () => {
@@ -1025,7 +1025,7 @@ export function grittySkyCaller(k: Kit, { look: c, wear: w }: RiderOpts): Shadow
 }
 
 /** Prayer ribbons tied in the pale horse's mane, and a patch over one eye. */
-function callerHorseNeck(k: Kit, c: Look, w: Wear): void {
+export function callerHorseNeck(k: Kit, c: Look, w: Wear): void {
   const PIE = '#5E4532';
   const s: Surface = (x, y) => {
     const t = Math.min(1, Math.max(0, (y - 15.4) / (29.8 - 15.4)));
@@ -1043,27 +1043,27 @@ function callerHorseNeck(k: Kit, c: Look, w: Wear): void {
 // ---- the Mongol knight: a heavy lancer in studded armour on a chestnut (the Knight when the Mongols build it) ----
 
 /** A chestnut with a flaxen mane, unlike the horse archer's dun and the Khan's guard's black. */
-const CHESTNUT_G: Coat = { coat: '#8A5230', shade: '#683B21', mane: '#CDAE7A', hoof: '#3A2E24', points: '#5A331C' };
-const IRON_M = '#9CA1A7';
-const IRON_M_DARK = '#60656C';
-const MAIL_M = '#767B82';
+export const CHESTNUT_G: Coat = { coat: '#8A5230', shade: '#683B21', mane: '#CDAE7A', hoof: '#3A2E24', points: '#5A331C' };
+export const IRON_M = '#9CA1A7';
+export const IRON_M_DARK = '#60656C';
+export const MAIL_M = '#767B82';
 /** The studded coat's dark leather and its brass rivet heads. */
-const KUYAK = '#3F3027';
-const STUD = '#C6A35C';
+export const KUYAK = '#3F3027';
+export const STUD = '#C6A35C';
 /** The horse's leather lamellar. */
-const HIDE_LAM = '#5E4331';
-const WICKER = '#B49B66';
-const WICKER_DARK = '#76613D';
-const TAIL_HAIR = '#1B1411';
+export const HIDE_LAM = '#5E4331';
+export const WICKER = '#B49B66';
+export const WICKER_DARK = '#76613D';
+export const TAIL_HAIR = '#1B1411';
 
 /** A surface just outside the chest apron (peytral), x running round the horse's breast from flank to flank. */
-const apronSurf = (off: number): Surface => (x, y) => {
+export const apronSurf = (off: number): Surface => (x, y) => {
   const a = x / 4.4;
   return { p: [8.4 + Math.cos(a) * (3.6 + off), y, Math.sin(a) * (5.05 + off)], n: [Math.cos(a), 0, Math.sin(a)] };
 };
 
 /** The horse's chest apron: leather lamellae laced in the owner's colour; battered, a plate hangs torn from its hem. */
-function mongolApron(k: Kit, c: Look, w: Wear): void {
+export function mongolApron(k: Kit, c: Look, w: Wear): void {
   const lace = vivid(c.main), edge = mix(HIDE_LAM, '#000000', 0.4);
   peytral(k, HIDE_LAM, w, { top: 18.6, hem: (i) => (worn(w, 3) && i === 2 ? 12.4 : 10.8), gloss: 0.25, hull: 0.7 });
   const s = apronSurf(0.08);
@@ -1081,7 +1081,7 @@ function mongolApron(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The horse's iron face plate down its brow (gone once broken). */
-function mongolHorseNeck(k: Kit, w: Wear): void {
+export function mongolHorseNeck(k: Kit, w: Wear): void {
   if (helmBroken(w)) return;
   loftSheet(k, HEAD_RINGS, { t0: 0.18, t1: 0.8, far: -1.0, cols: 3, rows: 3, near: () => 1.45, lift: () => 0.3, colour: () => IRON_M, gloss: 0.5, hull: 0.6 });
   metalEdge(k, [loftPoint(HEAD_RINGS, 0.18, 0, 0.48), loftPoint(HEAD_RINGS, 0.8, 0, 0.48)], 0.22, IRON_M_DARK);
@@ -1095,7 +1095,7 @@ function mongolHorseNeck(k: Kit, w: Wear): void {
  * The armour: a deel in the owner's colour under a coat of dark leather studded with brass rivets (the plates riveted
  * inside it), a round polished mirror of steel on the chest, round iron shoulder guards, a leather belt.
  */
-function mongolArmour(k: Kit, c: Look, w: Wear): void {
+export function mongolArmour(k: Kit, c: Look, w: Wear): void {
   lapSkirt(k, KUYAK, { y0: 18.0, y1: 21.8, r0: 6.1, r1: 4.6 });
   torso(k, KUYAK, { grow: 1.06, gloss: 0.2 });
   const f = torsoFront(0.27, 1.06);
@@ -1139,7 +1139,7 @@ function mongolArmour(k: Kit, c: Look, w: Wear): void {
  * A round shield of woven wicker for a rider, in its own frame (face toward +z): a spiral of withies round a disc in
  * the owner's colour and an iron boss. Battered, a broken withy; broken (and since), a piece torn from its edge.
  */
-function wickerShield(k: Kit, c: Look, w: Wear): void {
+export function wickerShield(k: Kit, c: Look, w: Wear): void {
   const R = 3.9, D = 0.3, split = helmBroken(w);
   const ring: number[] = [];
   for (let i = 0; i < 14; i++) {
@@ -1175,7 +1175,7 @@ function wickerShield(k: Kit, c: Look, w: Wear): void {
  * the owner's colour, a mail aventail round the sides and back. Battered, the tassel is shorn; broken (and since), the
  * finial is torn off and the near side of the aventail is gone.
  */
-function mongolHelm(k: Kit, c: Look, w: Wear): void {
+export function mongolHelm(k: Kit, c: Look, w: Wear): void {
   const h = HEAD_C, broken = helmBroken(w), L = 0.8;
   const R = HEAD_R * 1.16, SY = 1.5;
   k.dome([h[0], h[1] + 1.2 + L, h[2] - 0.4], R, IRON_M, { to: 1.25, seg: 10, gloss: 0.5, s: [1, SY, 1] });
@@ -1209,7 +1209,7 @@ function mongolHelm(k: Kit, c: Look, w: Wear): void {
 }
 
 /** The lance: a hooked iron head, a tuft of black horsehair and a swallowtail pennant in the owner's colour below it. */
-function mongolLance(k: Kit, c: Look, w: Wear, butt: V3, tip: V3, grip: V3): void {
+export function mongolLance(k: Kit, c: Look, w: Wear, butt: V3, tip: V3, grip: V3): void {
   const ax = new Vector3(...tip).sub(new Vector3(...butt)).normalize();
   const snapped = worn(w, 4);
   spear(k, butt, tip, 5.0, { nick: worn(w, 2), snap: snapped ? 0.55 : undefined, blood: w.blood }, 0.85, '#6E4C30');
