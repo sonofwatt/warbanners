@@ -73,8 +73,8 @@ export function steppeLegs(k: Kit, w: Wear, o: { shin: string; boot: string; tri
       k.box([x, 0.75, 1.1], [3.2, 1.5, 4.6], o.boot);
       k.box([x, 0.14, 1.2], [3.4, 0.28, 5.0], mix(o.boot, '#000000', 0.4), { hull: 0 });
       // The toe turned up in a point.
-      k.rod([x, 0.8, 2.6], [x, 1.4, 4.4], 1.05, o.boot, { r1: 0.75, seg: 5 });
-      k.rod([x, 1.4, 4.4], [x, 2.9, 5.3], 0.75, o.boot, { r1: 0.22, seg: 5 });
+      k.rod([x, 1.05, 2.6], [x, 1.5, 4.4], 0.95, o.boot, { r1: 0.72, seg: 5 });
+      k.rod([x, 1.5, 4.4], [x, 2.9, 5.3], 0.72, o.boot, { r1: 0.22, seg: 5 });
       k.frustum([x, 0, 0.4], 1.0, o.tall, 1.85, 1.98, o.boot, { seg: 8, sz: 1 });
       k.frustum([x, 0, 0.4], o.tall - 1.0, o.tall - 0.35, 2.02, 2.06, o.trim, { seg: 8, sz: 1, open: true, hull: 0 });
       // A stitched stripe up the front of the boot.
@@ -115,11 +115,11 @@ function sash(k: Kit, colour: string, p: Profile = BODY, y = 13.7): void {
 
 /** The herdsman's cap: a faceted felt crown, a fur brim and fur ear flaps, a knot of the owner's colour on top. */
 export function herdsmanCap(k: Kit, c: Look, w: Wear): void {
-  const cz = FACE[2] - 0.5, by = 36.5, crownY = by + 0.8, R = 4.5, SY = 1.0;
+  const cz = FACE[2] - 0.5, by = 36.5, crownY = by + 0.8, R = 4.5, SY = 1.18;
   k.dome([FACE[0], crownY, cz], R, MF.FELT, { to: Math.PI / 2, seg: 8, s: [1, SY, 1], gloss: 0.1 });
   const top = crownY + R * SY;
-  k.frustum([FACE[0], 0, cz], top - 0.6, top + 0.45, 1.0, 0.45, MF.FELT_DARK, { seg: 6 });
-  k.ball([FACE[0], top + 0.75, cz], 0.78, vivid(c.main), { detail: 0, gloss: 0.3 });
+  k.frustum([FACE[0], 0, cz], top - 0.9, top + 0.7, 1.3, 0.4, MF.FELT_DARK, { seg: 6 });
+  k.ball([FACE[0], top + 1.0, cz], 0.8, vivid(c.main), { detail: 0, gloss: 0.3 });
   // The crown's seams, from the brim to the top.
   const cs: Surface = (x, y) => {
     const r = R + 0.05, dx = x - FACE[0], dy = (y - crownY) / SY;
@@ -390,15 +390,15 @@ export function hookSpear(k: Kit, w: Wear): void {
   // The horsetail, hanging from a ring below the socket.
   const shorn = worn(w, 3) ? 0.5 : 1;
   k.rod([10, T - 2.7, 2.4], [10, T - 2.0, 2.4], 1.02, LEATHER_DARK, { seg: 6, hull: 0 });
-  // A skirt of black horsehair round the shaft, flaring as it falls, a few grey strands combed down it.
+  // A skirt of black horsehair round the shaft, flaring as it falls.
   const fall = 4.6 * shorn;
   k.frustum([10, 0, 2.4], T - 2.4 - fall, T - 2.2, shorn < 1 ? 1.6 : 2.0, 1.0, TAIL_HAIR, { seg: 7, open: true, hull: 0.6 });
-  const hs: Surface = (x, y) => {
-    const t = (T - 2.2 - y) / fall, r = 1.0 + t * ((shorn < 1 ? 1.6 : 2.0) - 1.0) + 0.06;
-    const z = Math.sqrt(Math.max(0.05, r * r - (x - 10) * (x - 10)));
-    return { p: [x, y, 2.4 + z], n: [(x - 10) / r, 0.25, z / r] };
-  };
-  for (const x of [9.4, 10.5]) k.line([x, T - 2.6, x + (x - 10) * 0.6, T - 2.2 - fall * 0.85], 0.16, '#5A5048', hs);
+  // Locks hanging past the rim, so it ends ragged, not in a cup.
+  const R1 = shorn < 1 ? 1.6 : 2.0;
+  for (const [ang, len] of [[0.5, 2.6], [1.7, 1.8], [2.9, 2.4], [4.4, 2.0], [5.6, 2.8]] as const) {
+    const x = Math.sin(ang), z = Math.cos(ang), y0 = T - 2.4 - fall;
+    k.rod([10 + x * R1 * 0.8, y0 + 0.6, 2.4 + z * R1 * 0.8], [10 + x * R1 * 1.05, y0 - len * shorn, 2.4 + z * R1 * 1.05], 0.5, TAIL_HAIR, { r1: 0.12, seg: 4, hull: 0.5 });
+  }
 }
 
 /** The Spearman: hide lamellar over a deel, a conical helm, the hooked spear and a tall wicker shield. */
