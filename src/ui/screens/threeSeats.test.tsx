@@ -72,3 +72,18 @@ test("Home's save row shows three banners and the sides", () => {
   const row = html.slice(html.indexOf('data-testid="save"'));
   expect(row.slice(0, row.indexOf('save-text')).match(/banner-mark/g)?.length).toBe(3);
 });
+
+test('every person out against AI seats: the result says so, with no winner and no confetti', () => {
+  const store = fakeStore();
+  store.getState().startMatch({ seats: [
+    { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
+    { name: '', faction: 'mongols', team: 1, kind: 'easy' },
+    { name: '', faction: 'woodland', team: 2, kind: 'easy' },
+  ] });
+  store.getState().run({ type: 'resign' });
+  const html = render(store, <Result />);
+  expect(html).toContain('Ann is out');
+  expect(html).toContain('Ann resigned.');
+  expect(html).not.toContain('confetti');
+  expect(html).not.toContain(' win<');
+});

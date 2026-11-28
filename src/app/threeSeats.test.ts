@@ -21,11 +21,12 @@ const thinker = (): AiClient => ({ think: async (input, opts) => planTurn(input,
 async function settle(done: () => boolean, limit = 20_000): Promise<void> {
   for (let i = 0; i < limit && !done(); i++) await new Promise(r => setTimeout(r, 0));
 }
+let ids = 0;
 function deps(over: Partial<Deps> = {}) {
   const map = new Map<string, string>();
   const kv: KeyValue = { getItem: k => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: k => { map.delete(k); } };
-  let id = 0;
-  return { map, kv, d: { kv, now: () => 1000, newSeed: () => 7, newId: () => `m${++id}`, ai: thinker(), sleep: async () => {}, ...over } as Deps };
+  // Ids unique across the file: the tallies are cached by match id, as real ids (random) always differ.
+  return { map, kv, d: { kv, now: () => 1000, newSeed: () => 7, newId: () => `m${++ids}`, ai: thinker(), sleep: async () => {}, ...over } as Deps };
 }
 
 // The person with an AI ally against an AI foe (2v1).
@@ -188,6 +189,53 @@ describe('saves and stats', () => {
     get().ready(); get().run({ type: 'endTurn' });
     expect(get().state!.current).toBe(1);
     expect(nextPerson(get().record!, get().state!)).toBe(1);
+  });
+
+  test('solo 1v1v1 against two AIs: the person resigns, and the match is over for them at once with a loss', () => {
+    const x = deps(); const store = createAppStore(x.d); const get = store.getState;
+    get().startMatch({ seats: [
+      { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
+      { name: '', faction: 'mongols', team: 1, kind: 'easy' },
+      { name: '', faction: 'woodland', team: 2, kind: 'easy' },
+    ] });
+    get().run({ type: 'resign' });
+    expect(get()).toMatchObject({ screen: 'result', viewer: null, aiBusy: false });
+    expect(get().state!.winner).toBeNull();
+    expect(get().record!.actions).toEqual([{ type: 'resign' }]);   // the AI seats do not play on
+    expect(readLines(x.kv, 5).map(l => [l.name, l.won, l.kind])).toEqual([['Ann', false, 'computer']]);
+    expect(listSaves(x.kv)[0]).toMatchObject({ over: true });
+    // Reopened from Home it is the result again; Home from the result clears the save, as for a won match.
+    const again = createAppStore(x.d);
+    again.getState().resume(get().record!.id);
+    expect(again.getState().screen).toBe('result');
+    get().goHome();
+    expect(listSaves(x.kv)).toEqual([]);
+  });
+
+  test('2v1 with an AI ally: the person resigns and is out, even though the ally plays on', () => {
+    const x = deps(); const store = createAppStore(x.d); const get = store.getState;
+    get().startMatch(ALLY_AND_FOE);
+    get().run({ type: 'resign' });
+    expect(get()).toMatchObject({ screen: 'result', aiBusy: false });
+    expect(readLines(x.kv, 5).map(l => [l.name, l.won])).toEqual([['Ann', false]]);
+  });
+
+  test('between people: one resigns, is skipped, and loses even when their team wins later', () => {
+    const x = deps(); const store = createAppStore(x.d); const get = store.getState;
+    get().startMatch({ seats: [
+      { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
+      { name: 'Ben', faction: 'woodland', team: 0, kind: 'human' },
+      { name: 'Cat', faction: 'mongols', team: 1, kind: 'human' },
+    ] });
+    get().ready(); get().run({ type: 'resign' });
+    expect(get()).toMatchObject({ screen: 'pass' });
+    expect(nextPerson(get().record!, get().state!)).toBe(1);
+    get().ready(); get().run({ type: 'endTurn' });
+    expect(nextPerson(get().record!, get().state!)).toBe(2);
+    get().ready(); get().run({ type: 'resign' });
+    expect(get().screen).toBe('result');
+    expect(winners(get().state!)).toEqual([0, 1]);
+    expect(readLines(x.kv, 5).map(l => [l.name, l.won]).sort()).toEqual([['Ann', false], ['Ben', true], ['Cat', false]]);
   });
 
   test('the store records the team win in the stats when the match ends', () => {

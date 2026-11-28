@@ -172,16 +172,18 @@ export function summarize(lines: readonly StatLine[], name: string, f: Filter): 
 export const matchKey = (record: MatchRecord): string => `${record.id}@${record.createdAt}`;
 
 // The lines a finished match gives this phone: the person against the computer, every person's seat when people
-// shared the phone, and only this phone's seat online. Null when the actions do not end the match. A seat wins when
-// its team won (`winners`); its opponent is the first foe seat (with three seats and teams, the lowest foe).
+// shared the phone, and only this phone's seat online. Null when the actions do not end the match, or (three seats)
+// leave a person still in it. A seat wins when its team won and it is still in: a person who resigned or lost their
+// last city has lost, even when their team wins later. Every person out with no side the winner yet is a loss for each.
+// The opponent is the first foe seat (with three seats and teams, the lowest foe).
 export function linesFor(record: MatchRecord, mode: 'local' | 'online', mySeat: PlayerId | null, at: number): StatLine[] | null {
   const t = cachedTallies(record);
-  if (t.winner === null) return null;
   const people = record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : []));
+  if (t.winner === null && !(people.length > 0 && people.every(p => t.alive[p] === false))) return null;
   const seats = mode === 'online' ? (mySeat === null ? [] : [mySeat]) : people;
   const kind: MatchKind = mode === 'online' ? 'online' : people.length >= 2 ? 'pass' : 'computer';
   const teamOf = (p: PlayerId): number => teamIn(record.settings, p);
-  const won = new Set(record.players.flatMap((_, i) => (teamOf(i) === teamOf(t.winner!) ? [i] : [])));
+  const won = new Set(t.winner === null ? [] : record.players.flatMap((_, i) => (teamOf(i) === teamOf(t.winner!) && t.alive[i] !== false ? [i] : [])));
   return seats.flatMap((seat): StatLine[] => {
     const me = record.players[seat];
     const otherSeat = record.players.findIndex((_, i) => teamOf(i) !== teamOf(seat));

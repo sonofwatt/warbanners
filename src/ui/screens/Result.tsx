@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { winners } from '../../engine';
 import type { AppState } from '../../app/store';
-import { roundOf } from '../../app/record';
+import { peopleOut, roundOf } from '../../app/record';
 import type { MatchRecord } from '../../app/record';
 import { cachedTallies } from '../../app/tally';
 import type { Tally } from '../../app/tally';
@@ -60,29 +60,38 @@ export function Result(): ReactElement | null {
     played.current = last.seq;
     play(name);
   }, [last]);
-  if (record === null || state === null || state.winner === null) return null;
+  if (record === null || state === null) return null;
+  // Three seats: every person here is out while AI seats play on. The screen says so, without a winner or confetti.
+  const out = peopleOut(record, state);
+  if (state.winner === null && !out) return null;
   const resigned = record.actions[record.actions.length - 1]?.type === 'resign';
-  // The winning side: one player, or a team ("Ann and Ben win"), each with their people.
-  const side = winners(state);
+  // The winning side: one player, or a team ("Ann and Ben win"), each with their people; or the people who are out.
+  const side = out ? record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : [])) : winners(state);
   const names = side.map((p) => record.players[p]?.name ?? '');
-  const heading = names.length <= 1 ? fill(T.ui.wins, { name: names[0] ?? '' })
-    : fill(T.ui.teamWins, { a: names.slice(0, -1).join(', '), b: names[names.length - 1]! });
+  const heading = out
+    ? (names.length <= 1 ? fill(T.ui.isOut, { name: names[0] ?? '' }) : fill(T.ui.areOut, { a: names.slice(0, -1).join(', '), b: names[names.length - 1]! }))
+    : names.length <= 1 ? fill(T.ui.wins, { name: names[0] ?? '' })
+      : fill(T.ui.teamWins, { a: names.slice(0, -1).join(', '), b: names[names.length - 1]! });
   const peoples = joinAnd([...new Set(side.map((p) => T.faction[state.players[p]!.faction]))]);
   // With three seats a match also ends when the last of the other side resigns, so the line names no one player.
-  const resignLine = state.players.length > 2 ? T.ui.byResignationOf : T.ui.byResignation;
+  const resignLine = out ? (names.length === 1 ? fill(T.ui.outResigned, { name: names[0]! }) : T.ui.outResignedMany)
+    : state.players.length > 2 ? T.ui.byResignationOf : T.ui.byResignation;
   const adaptive = record.players.find((p) => p.kind === 'ai' && p.level === 'adaptive');
   const seats = state.players.map((x) => x.faction);
-  const colour = seatColour(seats, state.winner);
+  const shown = side[0] ?? 0;
+  const colour = seatColour(seats, shown);
   const style = { '--player': colour.main, '--player-dark': colour.dark } as CSSProperties;
   return (
-    <div className="screen result" style={style} data-testid="result">
+    <div className="screen result" style={style} data-testid="result" data-out={out ? 'true' : undefined}>
       <div className="trophy">
-        <div className="confetti" aria-hidden="true">
-          {CONFETTI.map(([x, y, turn, c], i) => (
-            <i key={i} className={`bit ${c}`} style={{ left: `${x}%`, top: `${y}%`, '--turn': `${turn}deg`, '--delay': `${i * 30}ms` } as CSSProperties} />
-          ))}
-        </div>
-        <BannerTile className="result-banner" colour={colour} accent={seatAccent(seats, state.winner)} />
+        {out ? null : (
+          <div className="confetti" aria-hidden="true">
+            {CONFETTI.map(([x, y, turn, c], i) => (
+              <i key={i} className={`bit ${c}`} style={{ left: `${x}%`, top: `${y}%`, '--turn': `${turn}deg`, '--delay': `${i * 30}ms` } as CSSProperties} />
+            ))}
+          </div>
+        )}
+        <BannerTile className="result-banner" colour={colour} accent={seatAccent(seats, shown)} />
         <h1 data-testid="winner">{heading}</h1>
         <p className="result-faction">{peoples}</p>
       </div>

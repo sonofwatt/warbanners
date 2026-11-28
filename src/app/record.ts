@@ -135,6 +135,17 @@ function rebuilt(rec: MatchRecord, repaired: boolean): Restored {
   return { ok: true, record, state, repaired };
 }
 
+// Every person's seat is out (resigned or lost its last city) while AI seats play on: with three seats the match
+// is then over for the people on this phone, though no side has won yet.
+export function peopleOut(record: Pick<MatchRecord, 'players'>, state: Pick<MatchState, 'winner' | 'players'>): boolean {
+  return state.winner === null && record.players.some(p => p.kind === 'human')
+    && record.players.every((p, i) => p.kind !== 'human' || state.players[i]?.alive === false);
+}
+
+// The match is over for the people here: a side has won, or every person is out.
+export const overForPeople = (record: Pick<MatchRecord, 'players'>, state: Pick<MatchState, 'winner' | 'players'>): boolean =>
+  state.winner !== null || peopleOut(record, state);
+
 // The turn number players see: one round is a turn of every seat (a seat that is out keeps counting, so the number
 // never goes back when a player falls).
 export function roundOf(state: MatchState): number {

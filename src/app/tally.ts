@@ -5,7 +5,7 @@ import type { MatchRecord } from './record';
 
 // One side's numbers for one match. `taken` is the damage the others dealt to this side.
 export interface Tally { dealt: number; taken: number; kills: number; deaths: number; cities: number; heroes: number; treasures: number }
-export interface MatchTallies { tallies: Tally[]; rounds: number; winner: PlayerId | null }   // tallies: one per seat
+export interface MatchTallies { tallies: Tally[]; rounds: number; winner: PlayerId | null; alive: boolean[] }   // tallies and alive: one per seat
 
 export const emptyTally = (): Tally => ({ dealt: 0, taken: 0, kills: 0, deaths: 0, cities: 0, heroes: 0, treasures: 0 });
 
@@ -20,7 +20,7 @@ export function matchTallies(settings: MatchSettings, actions: readonly Action[]
     tallyStep(t, s, r.state, r.events);
     s = r.state;
   }
-  return { tallies: t, rounds: roundOf(s), winner: s.winner };
+  return { tallies: t, rounds: roundOf(s), winner: s.winner, alive: s.players.map(p => p.alive) };
 }
 
 // One action's events added to the counts. Damage dealt is taken by the side it hit. With two seats "the other side"

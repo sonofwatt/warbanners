@@ -28,7 +28,7 @@ import type { AiClient } from './aiClient';
 import { readDial, writeDial } from './aiMemory';
 import { digestFor } from './digest';
 import type { DigestLine, TurnStep } from './digest';
-import { append, newRecord, restore, setAdapt } from './record';
+import { append, newRecord, overForPeople, restore, setAdapt } from './record';
 import type { MatchRecord, Seat } from './record';
 import { listOnline, takePendingRoom } from './onlineList';
 import type { OnlineEntry } from './onlineList';
@@ -195,7 +195,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       aiRun += 1;
       closeSession();
       const solo = soloSeat(record);
-      const over = state.winner !== null;
+      const over = overForPeople(record, state);
       set({
         screen: over ? 'result' : solo !== null ? 'match' : 'pass', record, state, viewer: over ? null : solo,
         selection: NONE, last: null, digest: [], saves: listSaves(kv), aiBusy: false,
@@ -221,10 +221,10 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
     // the dial is the first adaptive AI that played against the person (an adaptive ally's is not written).
     const remember = (record: MatchRecord, state: MatchState): void => {
       const solo = soloSeat(record);
-      if (solo === null || state.winner === null) return;
+      if (solo === null || !overForPeople(record, state)) return;
       const ai = record.players.find((p, i): p is AiSeat => p.kind === 'ai' && p.level === 'adaptive' && areFoes(state, i, solo));
       if (ai === undefined) return;
-      writeDial(kv, record.players[solo]!.name, betweenMatches(ai.adapt.dial, winners(state).includes(solo) ? 'person' : 'ai'));
+      writeDial(kv, record.players[solo]!.name, betweenMatches(ai.adapt.dial, state.winner !== null && winners(state).includes(solo) && state.players[solo]!.alive ? 'person' : 'ai'));
     };
 
     // An action the engine accepted, from a person or the AI: append it, save, log it for the digest, and hand it to
@@ -234,7 +234,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       const saved = writeSave(kv, next, res.state);
       const step: TurnStep = { before, after: res.state, events: res.events };
       for (const p of peopleOf(record)) {
-        if (p === before.current) continue;
+        if (p === before.current || res.state.players[p]?.alive === false) continue;   // an out person reads no report
         const log = logs.get(p);
         if (log === undefined) logs.set(p, [step]); else log.push(step);
       }
@@ -248,7 +248,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       if (!saved.saved) patch.notice = 'saveFailed';
       else if (saved.droppedUnfinished) patch.notice = 'saveDropped';
       else if (notice === 'saveFailed' || notice === 'blockedUnseen') patch.notice = null;
-      if (res.state.winner !== null) remember(next, res.state);
+      if (overForPeople(next, res.state)) remember(next, res.state);
       return patch;
     };
 
@@ -266,7 +266,8 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
         return;
       }
       const patch = commit(record, state, action, res);
-      if (res.state.winner !== null) {
+      // The match is won, or (three seats) every person is out: it is over for the people here.
+      if (overForPeople(record, res.state)) {
         set({ ...patch, screen: 'result', viewer: null, selection: NONE });
       } else if (action.type === 'endTurn' || res.state.current !== state.current) {
         // An end of turn, or (three seats) a resignation the match goes on after: the next seat is to move.
@@ -313,7 +314,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
         const patch = commit(withAdapt, state, action, res);
         count += 1;
         if (passed && patch.notice !== 'saveFailed') patch.notice = 'aiPassed';
-        if (res.state.winner !== null) {
+        if (overForPeople(record, res.state)) {
           set({ ...patch, screen: 'result', viewer: null, selection: NONE, aiBusy: false });
           return true;
         }
@@ -485,7 +486,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       goHome: () => {
         const { record, state, mode } = get();
         // Online the match stays in the database and on Home; only a local save is this phone's to delete.
-        if (mode === 'local' && record !== null && state !== null && state.winner !== null) deleteSave(kv, record.id);
+        if (mode === 'local' && record !== null && state !== null && overForPeople(record, state)) deleteSave(kv, record.id);
         leave();
       },
 
@@ -516,7 +517,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
   const seen = new Set<string>();
   const recordIfOver = (s: AppState): void => {
     const { record, state } = s;
-    if (record === null || state === null || state.winner === null) return;
+    if (record === null || state === null || !overForPeople(record, state)) return;
     // Online only once the session itself says the match is over and the server holds it: not while a final write
     // is on its way, not while a lost race is being rebuilt, and never from the cached copy Home opens first.
     const o = s.online;

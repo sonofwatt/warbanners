@@ -1,6 +1,6 @@
 import { FACTIONS, RULES_VERSION } from '../engine';
 import type { FactionId, MatchState, PlayerId } from '../engine';
-import { roundOf } from './record';
+import { overForPeople, roundOf } from './record';
 import type { MatchRecord } from './record';
 
 export interface KeyValue {
@@ -99,7 +99,7 @@ export function writeSave(kv: KeyValue, rec: MatchRecord, state: MatchState): Sa
       ...(rec.settings.teams !== undefined ? { teams: [...rec.settings.teams] } : {}),
       round: roundOf(state),
       current: state.current,
-      over: state.winner !== null,
+      over: overForPeople(rec, state),
       resumable: true,
       updatedAt: rec.updatedAt,
     };

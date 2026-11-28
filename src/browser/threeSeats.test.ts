@@ -7,7 +7,7 @@ import type { MatchRecord, Seat } from '../app/record';
 import { writeSave } from '../app/saves';
 import { applyAction, createMatch, hashState, legalActions, UNITS, winners } from '../engine';
 import type { MatchSettings, MatchState } from '../engine';
-import { T } from '../ui/text';
+import { T, fill } from '../ui/text';
 import { frames, openApp } from './harness';
 
 // Three seat matches in the real app, opened from a save written the way the app writes one (the new setup screen
@@ -18,8 +18,8 @@ const ai = (level: 'easy', salt: number): Seat => ({ name: T.ai.name[level], kin
 const SEATS: Seat[] = [{ name: 'Person', kind: 'human' }, ai('easy', 11), { ...ai('easy', 12), name: `${T.ai.name.easy} 3` }];
 
 /** Storage entries holding one saved match: `state` after no actions, as the store saves a new match. */
-function savedMatch(state: MatchState): [string, string][] {
-  const base = newRecord('three', SETTINGS, SEATS, 1_000_000);
+function savedMatch(state: MatchState, settings: MatchSettings = SETTINGS, seats: Seat[] = SEATS): [string, string][] {
+  const base = newRecord('three', settings, seats, 1_000_000);
   const record: MatchRecord = { ...base, snapshot: { count: 0, hash: hashState(state), state } };
   const map = new Map<string, string>();
   const outcome = writeSave({ getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: (k) => { map.delete(k); } }, record, state);
@@ -43,7 +43,9 @@ function nearTheEnd(): { state: MatchState; unit: number } {
 }
 
 async function open(entries: [string, string][]): Promise<Awaited<ReturnType<typeof openApp>>> {
+  // BROWSER_DIST serves another build folder (one built beside another session's dist).
   return openApp('', {
+    ...(process.env.BROWSER_DIST !== undefined ? { outDir: process.env.BROWSER_DIST } : {}),
     beforeOpen: (c) => {
       void c.addInitScript((items: [string, string][]) => {
         try { for (const [k, v] of items) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch { /* Continue is then missing */ }
@@ -106,6 +108,28 @@ describe.runIf(process.env.BROWSER === '1')('three seats in the browser', () => 
       await page.getByTestId('result').waitFor();
       expect(await page.getByTestId('winner').textContent()).toBe(`Person and ${T.ai.name.easy} win`);
       expect(await page.locator('[data-testid="result-tally"] th[scope="col"]').count()).toBe(3);
+    } finally {
+      await close();
+    }
+  }, 90_000);
+  test('1v1v1 against two AIs: the person resigns and is out at once, with a loss in the stats', async () => {
+    const settings: MatchSettings = { seed: 7, factions: ['spartans', 'mongols', 'woodland'] };
+    const { page, close } = await open(savedMatch(createMatch(settings), settings, [SEATS[0]!, SEATS[1]!, { ...SEATS[2]!, name: `${T.ai.name.easy} 3` }]));
+    try {
+      await intoMatch(page);
+      await page.getByTestId('open-menu').tap();
+      await page.getByTestId('resign').tap();
+      await page.getByTestId('resign-yes').tap();
+      await page.getByTestId('result').waitFor();
+      expect(await page.getByTestId('winner').textContent()).toBe(fill(T.ui.isOut, { name: 'Person' }));
+      expect(await page.locator('.confetti').count()).toBe(0);
+      // The AI seats did not play on: the save holds the resignation alone.
+      expect(await savedActions(page)).toEqual([{ type: 'resign' }]);
+      const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('warbanners.stats.v1') ?? '{}') as { lines?: { name: string; won: boolean }[] });
+      expect(stats.lines?.map((l) => [l.name, l.won])).toEqual([['Person', false]]);
+      await page.getByTestId('result-home').tap();
+      await page.getByTestId('new-match').waitFor();
+      expect(await page.locator('[data-testid="save"]').count()).toBe(0);
     } finally {
       await close();
     }
