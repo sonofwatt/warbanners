@@ -34,6 +34,22 @@ async function endTurnReady(page: Page): Promise<void> {
   await expect.poll(() => page.getByTestId('end-turn').isEnabled()).toBe(true);
 }
 
+/** Opens a seat's square, picks its people and team in the picker, and closes it with Done. */
+async function pickFor(page: Page, seat: number, pick: { faction?: string; team?: number }): Promise<void> {
+  await page.getByTestId(`seat-card-${seat}`).tap();
+  await page.getByTestId('seat-picker').waitFor();
+  if (pick.faction !== undefined) {
+    await page.getByTestId(`pick-faction-${seat}-${pick.faction}`).tap();
+    expect(await page.getByTestId(`pick-faction-${seat}-${pick.faction}`).getAttribute('aria-checked')).toBe('true');
+  }
+  if (pick.team !== undefined) {
+    await page.getByTestId(`pick-team-${seat}-${pick.team}`).tap();
+    expect(await page.getByTestId(`pick-team-${seat}-${pick.team}`).getAttribute('aria-checked')).toBe('true');
+  }
+  await page.getByTestId('pick-done').tap();
+  expect(await count(page, '[data-testid="seat-picker"]')).toBe(0);
+}
+
 async function startMatch(page: Page): Promise<void> {
   await page.getByTestId('new-match').tap();
   await page.getByTestId('start').tap();
@@ -361,17 +377,16 @@ describe.runIf(process.env.BROWSER === '1')('the whole game in a browser', () =>
     const { page, close } = await openApp(SEED);
     try {
       await page.getByTestId('new-match').tap();
-      await page.getByTestId('faction-0-woodland').tap();
-      await page.getByTestId('faction-1-woodland').tap();
-      expect(await page.getByTestId('faction-0-woodland').getAttribute('aria-checked')).toBe('true');
-      expect(await page.getByTestId('faction-1-woodland').getAttribute('aria-checked')).toBe('true');
+      // No swap any more: each square opens a picker for its people and team.
+      expect(await count(page, '[data-testid="swap"]')).toBe(0);
+      await pickFor(page, 0, { faction: 'woodland' });
+      await pickFor(page, 1, { faction: 'woodland' });
+      expect(await page.getByTestId('seat-card-0').textContent()).toContain('Woodland Nations');
+      expect(await page.getByTestId('seat-card-1').textContent()).toContain('Woodland Nations');
       expect(await text(page, 'factions-line')).toBe('Player 1 leads the Woodland Nations. Player 2 leads the Woodland Nations.');
-      // The swap trades the two picks: Mongols and Woodland, then back.
-      await page.getByTestId('faction-1-mongols').tap();
-      await page.getByTestId('swap').tap();
-      expect(await page.getByTestId('faction-0-mongols').getAttribute('aria-checked')).toBe('true');
-      expect(await page.getByTestId('faction-1-woodland').getAttribute('aria-checked')).toBe('true');
-      await page.getByTestId('faction-0-woodland').tap();
+      // The two squares are in different colours (the second takes the mirror colour).
+      const face = (i: number): Promise<string> => page.getByTestId(`seat-card-${i}`).evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(await face(0)).not.toBe(await face(1));
       await page.getByTestId('start').tap();
       await page.getByTestId('pass').waitFor();
       const curtain = (): Promise<string> => page.getByTestId('pass').evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -388,20 +403,23 @@ describe.runIf(process.env.BROWSER === '1')('the whole game in a browser', () =>
     }
   });
 
-  test('choosing the AI hides the second name, and the match has no curtain', async () => {
+  test('choosing the AI in the dropdown fills and locks the second name, and the match has no curtain', async () => {
     const { page, close } = await openApp(SEED);
     try {
       await page.getByTestId('new-match').tap();
-      expect(await page.getByTestId('second-human').getAttribute('aria-checked')).toBe('true');
-      expect(await count(page, '[data-testid="name-1"]')).toBe(1);
-      await page.getByTestId('second-hard').tap();
-      expect(await page.getByTestId('second-hard').getAttribute('aria-checked')).toBe('true');
-      expect(await page.getByTestId('second-human').getAttribute('aria-checked')).toBe('false');
-      expect(await count(page, '[data-testid="name-1"]')).toBe(0);
-      expect(await bodyText(page)).toContain('Hard AI');
-      await page.getByTestId('second-human').tap();
-      expect(await count(page, '[data-testid="name-1"]')).toBe(1);
-      await page.getByTestId('second-easy').tap();
+      const kind = page.getByTestId('seat-kind-1');
+      expect(await kind.inputValue()).toBe('human');
+      expect(await page.getByTestId('name-1').isEnabled()).toBe(true);
+      await page.getByTestId('name-1').fill('Ben');
+      await kind.selectOption('hard');
+      // The name takes the AI's and is locked; the square says so too.
+      expect(await page.getByTestId('name-1').inputValue()).toBe('Hard AI');
+      expect(await page.getByTestId('name-1').isEnabled()).toBe(false);
+      expect(await page.getByTestId('seat-card-1').textContent()).toContain('Hard AI');
+      // Back to a person, the typed name comes back.
+      await kind.selectOption('human');
+      expect(await page.getByTestId('name-1').inputValue()).toBe('Ben');
+      await kind.selectOption('easy');
       await page.getByTestId('start').tap();
       await page.getByTestId('match').waitFor();
       expect(await count(page, '[data-testid="pass"]')).toBe(0);

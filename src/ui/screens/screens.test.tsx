@@ -16,7 +16,7 @@ import { Home } from './Home';
 import { Match, nextUnitDisabled, turnFocus } from './Match';
 import { Pass } from './Pass';
 import { Result, resultSound } from './Result';
-import { Setup, setupLine } from './Setup';
+import { Setup, setupLine, setupLine3 } from './Setup';
 import { ActionBar, Hud } from '../panels/Hud';
 
 const thinker = (): AiClient => ({ think: async (input, opts) => planTurn(input, opts), dispose: () => {} });
@@ -175,26 +175,40 @@ test('the camera aims at the focus once a turn, so moving the focus unit keeps t
   expect(turnFocus(start, '2:0', '1,0')).toEqual({ key: '2:0', focus: '1,0' });
 });
 
-test('setup offers a person or the AI at four levels for the second seat', () => {
+test('setup starts with two players, the second a person, and offers the AI at four levels in a dropdown', () => {
   const { store } = fakeStore();
   const html = render(store, <Setup />);
-  expect(html).toContain(T.ui.secondPlayer);
-  for (const label of [T.ui.person, T.ai.name.easy, T.ai.name.normal, T.ai.name.hard, T.ai.name.adaptive]) expect(html).toContain(`>${label}<`);
-  const chosen = (h: string): string[] => [...h.matchAll(/<button[^>]*aria-checked="true"[^>]*data-testid="second-(\w+)"/g)].map((m) => m[1]!);
-  expect(chosen(html)).toEqual(['human']);
+  expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*data-testid="players-2"/);
+  expect(html).toMatch(/<button[^>]*aria-checked="false"[^>]*data-testid="players-3"/);
+  expect(html).toContain('data-testid="seat-kind-0"');
+  expect(html).toMatch(/<select[^>]*data-testid="seat-kind-1"/);
+  for (const label of [T.ui.person, T.ai.name.easy, T.ai.name.normal, T.ai.name.hard, T.ai.name.adaptive]) expect(html).toContain(`>${label}</option>`);
+  expect(html).toContain('<option value="human" selected="">');
   expect(html).toContain('data-testid="name-1"');
-  // Choosing an AI hides the second name: src/browser/flow.test.ts taps it in a real browser.
+  expect(html).not.toContain('data-testid="name-2"');
+  expect(html).not.toContain('data-testid="swap"');
+  // Choosing an AI fills and locks the name, a third player, the picker: src/browser/flow.test.ts taps them.
 });
 
-test('setup gives each seat its own people, Spartans and Mongols at first, with the Woodland Nations to pick', () => {
+test('setup shows a square per player with their people and team, Spartans and Mongols on teams 1 and 2 at first', () => {
   const { store } = fakeStore();
   const html = render(store, <Setup />);
-  const chosen = (seat: number): string[] => [...html.matchAll(new RegExp(`<button[^>]*aria-checked="true"[^>]*data-testid="faction-${seat}-(\\w+)"`, 'g'))].map((m) => m[1]!);
-  expect([chosen(0), chosen(1)]).toEqual([['spartans'], ['mongols']]);
-  for (const seat of [0, 1]) for (const f of ['spartans', 'mongols', 'woodland']) expect(html).toContain(`data-testid="faction-${seat}-${f}"`);
-  expect(html).toContain(`>${T.faction.woodland}<`);
+  for (const seat of [0, 1]) expect(html).toContain(`data-testid="seat-card-${seat}"`);
+  expect(html).not.toContain('data-testid="seat-card-2"');
+  expect(html).toContain(`>${T.faction.spartans}<`);
+  expect(html).toContain(`>${T.faction.mongols}<`);
+  expect(html).toContain(`${fill(T.ui.teamN, { n: 1 })}<`);
+  expect(html).toContain(`${fill(T.ui.teamN, { n: 2 })}<`);
+  expect(html).toContain(`>${T.ui.movesFirst}<`);
   expect(html).toContain(fill(T.ui.factionsLine, { a: T.ui.playerOne, fa: T.faction.spartans, b: T.ui.playerTwo, fb: T.faction.mongols }));
-  // Picking Woodland Nations for both seats and starting: src/browser/flow.test.ts taps it in a real browser.
+  // The picker opens on a tap: src/browser/flow.test.ts.
+  expect(html).not.toContain('data-testid="seat-picker"');
+  expect(html).not.toMatch(/data-testid="start"[^>]*disabled/);
+});
+
+test('the three seat setup line names the extra gold of the second and third players', () => {
+  const g = CONFIG.startGold3;
+  expect(setupLine3(['Ann', 'Ben', 'Cat'])).toBe(`Ann moves first. Ben starts with ${g[1] - g[0]} more gold and Cat with ${g[2] - g[0]} more.`);
 });
 
 test('setup has an Advanced section, closed at first, that opens in place', () => {

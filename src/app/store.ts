@@ -56,7 +56,6 @@ export interface Deps {
 }
 // Who sits in a seat at setup: a person, or the AI at a level.
 export type SeatKind = 'human' | AiLevel;
-export type SecondSeat = SeatKind;
 // One seat at setup. `team` is 0, 1 or 2; seats on one team are allies. An AI seat's name may be left blank (its
 // level's name is used).
 export interface SetupSeat { name: string; faction: FactionId; team: number; kind: SeatKind }
@@ -75,6 +74,20 @@ export function pairSetup(p: PairSetup): Setup {
     ],
     ...(p.advanced !== undefined ? { advanced: p.advanced } : {}),
   };
+}
+
+// The names a setup's seats play under: a blank person is "Player n"; a blank AI is its level's name, numbered when an
+// earlier seat has that name. The setup screen shows the same names.
+export function seatNames(seats: readonly Pick<SetupSeat, 'name' | 'kind'>[]): string[] {
+  const DEFAULT_NAMES = [T.ui.playerOne, T.ui.playerTwo, T.ui.playerThree];
+  const taken: string[] = [];
+  return seats.map((s, i) => {
+    const typed = s.name.trim();
+    let name = typed !== '' ? typed : s.kind === 'human' ? DEFAULT_NAMES[i]! : T.ai.name[s.kind];
+    if (s.kind !== 'human' && taken.includes(name)) name = `${name} ${i + 1}`;
+    taken.push(name);
+    return name;
+  });
 }
 
 // Whether a setup can start: two or three seats, a person first, teams 0 to 2 with at least two of them.
@@ -405,16 +418,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
 
       startMatch: setup => {
         if (!setupValid(setup)) return;
-        const DEFAULT_NAMES = [T.ui.playerOne, T.ui.playerTwo, T.ui.playerThree];
-        const taken: string[] = [];
-        // A blank person is "Player n"; a blank AI is its level's name, numbered when an earlier seat has that name.
-        const names = setup.seats.map((s, i) => {
-          const typed = s.name.trim();
-          let name = typed !== '' ? typed : s.kind === 'human' ? DEFAULT_NAMES[i]! : T.ai.name[s.kind];
-          if (s.kind !== 'human' && taken.includes(name)) name = `${name} ${i + 1}`;
-          taken.push(name);
-          return name;
-        });
+        const names = seatNames(setup.seats);
         rememberTyped(names.filter((_, i) => setup.seats[i]!.kind === 'human'));
         const teams = setup.seats.map(s => s.team);
         const settings: MatchSettings = {

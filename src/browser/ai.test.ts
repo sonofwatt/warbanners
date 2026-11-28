@@ -182,7 +182,7 @@ describe.runIf(process.env.BROWSER === '1')('solo play in the browser', () => {
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
 
       await page.getByTestId('new-match').tap();
-      await page.getByTestId('second-easy').tap();
+      await page.getByTestId('seat-kind-1').selectOption('easy');
       await page.getByTestId('start').tap();
       // No curtain against the AI: the board is there at once.
       await page.getByTestId('match').waitFor();

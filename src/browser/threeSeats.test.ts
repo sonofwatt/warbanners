@@ -10,8 +10,8 @@ import type { MatchSettings, MatchState } from '../engine';
 import { T, fill } from '../ui/text';
 import { frames, openApp } from './harness';
 
-// Three seat matches in the real app, opened from a save written the way the app writes one (the new setup screen
-// comes later): the person with an Easy AI ally against an Easy AI foe (2v1, teams 0, 0, 1).
+// Three seat matches in the real app: set up on the new match screen, or opened from a save written the way the app
+// writes one. The person with an Easy AI ally against an Easy AI foe (2v1, teams 0, 0, 1).
 
 const SETTINGS: MatchSettings = { seed: 7, factions: ['spartans', 'mongols', 'woodland'], teams: [0, 0, 1] };
 const ai = (level: 'easy', salt: number): Seat => ({ name: T.ai.name[level], kind: 'ai', level, salt, adapt: { dial: LEVEL_DIAL[level], trend: 0 } });
@@ -64,7 +64,73 @@ async function intoMatch(page: Page): Promise<void> {
 const savedActions = (page: Page): Promise<{ type: string }[]> => page.evaluate(() =>
   (JSON.parse(localStorage.getItem('warbanners.save.three') ?? '{}') as { actions?: { type: string }[] }).actions ?? []);
 
+interface Saved { settings: MatchSettings; players: Seat[] }
+/** The match records saved on this phone. */
+const savedRecords = (page: Page): Promise<Saved[]> => page.evaluate(() => {
+  const out: Saved[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    try {
+      const o = JSON.parse(localStorage.getItem(localStorage.key(i)!) ?? '') as Partial<Saved>;
+      if (o.settings && Array.isArray(o.players)) out.push({ settings: o.settings, players: o.players });
+    } catch { /* not a save */ }
+  }
+  return out;
+});
+
 describe.runIf(process.env.BROWSER === '1')('three seats in the browser', () => {
+  test('set up on the new match screen: three players, two Easy AI seats, 2v1; it starts and the AI seats play', async () => {
+    const { page, close } = await openApp('?seed=7');
+    try {
+      await page.getByTestId('new-match').tap();
+      await page.getByTestId('name-0').fill('Ann');
+      await page.getByTestId('players-3').tap();
+      expect(await page.getByTestId('players-3').getAttribute('aria-checked')).toBe('true');
+      expect(await page.locator('[data-testid^="seat-card-"]').count()).toBe(3);
+      for (const seat of [1, 2]) await page.getByTestId(`seat-kind-${seat}`).selectOption('easy');
+      // Two Easy AI seats get two names.
+      expect(await page.getByTestId('name-1').inputValue()).toBe(T.ai.name.easy);
+      expect(await page.getByTestId('name-2').inputValue()).toBe(`${T.ai.name.easy} 3`);
+      // Every player on one team cannot start.
+      for (const seat of [1, 2]) {
+        await page.getByTestId(`seat-card-${seat}`).tap();
+        await page.getByTestId(`pick-team-${seat}-0`).tap();
+        await page.getByTestId('pick-done').tap();
+      }
+      expect(await page.getByTestId('start').isDisabled()).toBe(true);
+      expect(await page.getByTestId('one-team').textContent()).toBe(T.ui.oneTeam);
+      // The third on a team of its own: 2v1. Three team chips to pick from with three players.
+      await page.getByTestId('seat-card-2').tap();
+      expect(await page.locator('[data-testid^="pick-team-2-"]').count()).toBe(3);
+      await page.getByTestId('pick-team-2-1').tap();
+      await page.getByTestId('pick-done').tap();
+      expect(await page.getByTestId('seat-card-1').textContent()).toContain('Team 1');
+      expect(await page.getByTestId('seat-card-2').textContent()).toContain('Team 2');
+      expect(await page.getByTestId('start').isEnabled()).toBe(true);
+      expect(await page.getByTestId('one-team').count()).toBe(0);
+      // It fits the phone: nothing sticks out sideways, and the controls are thumb sized.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(412);
+      for (const id of ['players-3', 'seat-kind-1', 'seat-card-2', 'start']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+      await page.getByTestId('start').tap();
+      // Against the AI only: no curtain.
+      await page.getByTestId('match').waitFor();
+      expect(await page.getByTestId('pass').count()).toBe(0);
+      await page.locator('[data-centre]').first().waitFor({ state: 'attached' });
+      const [rec] = (await savedRecords(page)).filter((r) => r.settings.factions.length === 3);
+      expect(rec!.settings).toMatchObject({ seed: 7, factions: ['spartans', 'mongols', 'woodland'], teams: [0, 0, 1], weather: 'random' });
+      expect(rec!.players.map((x) => x.name)).toEqual(['Ann', T.ai.name.easy, `${T.ai.name.easy} 3`]);
+      expect(await page.getByTestId('who').textContent()).toBe('Ann');
+      expect(await page.getByTestId('turn').textContent()).toBe(`${T.ui.turn} 1`);
+      await page.getByTestId('end-turn').and(page.locator(':enabled')).waitFor();
+      await page.getByTestId('end-turn').tap();
+      await expect.poll(() => page.getByTestId('turn').textContent(), { timeout: 30_000 }).toBe(`${T.ui.turn} 2`);
+      await expect.poll(() => page.getByTestId('thinking').count(), { timeout: 30_000 }).toBe(0);
+      expect(await page.getByTestId('who').textContent()).toBe('Ann');
+    } finally {
+      await close();
+    }
+  }, 90_000);
+
   test('the person ends a turn; the AI ally and the AI foe play in turn, and it is the person again on Turn 2', async () => {
     const { page, close } = await open(savedMatch(createMatch(SETTINGS)));
     try {
@@ -112,6 +178,7 @@ describe.runIf(process.env.BROWSER === '1')('three seats in the browser', () => 
       await close();
     }
   }, 90_000);
+
   test('1v1v1 against two AIs: the person resigns and is out at once, with a loss in the stats', async () => {
     const settings: MatchSettings = { seed: 7, factions: ['spartans', 'mongols', 'woodland'] };
     const { page, close } = await open(savedMatch(createMatch(settings), settings, [SEATS[0]!, SEATS[1]!, { ...SEATS[2]!, name: `${T.ai.name.easy} 3` }]));

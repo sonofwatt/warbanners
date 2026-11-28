@@ -80,8 +80,8 @@ describe.runIf(process.env.BROWSER === '1')('the Advanced match options', () => 
       await toggle.tap();
       expect(await toggle.getAttribute('aria-expanded')).toBe('true');
       expect(await toggle.getAttribute('aria-controls')).toBe(await page.getByTestId('advanced-body').getAttribute('id'));
-      // The defaults are today's game.
-      for (const id of ['chests-normal', 'weather-clear', 'time-day']) expect(await page.getByTestId(id).getAttribute('aria-checked')).toBe('true');
+      // The defaults are today's game, but for the weather: Random.
+      for (const id of ['chests-normal', 'weather-random', 'time-day']) expect(await page.getByTestId(id).getAttribute('aria-checked')).toBe('true');
       // It fits the phone: nothing sticks out sideways, and the choices are tappable.
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width).toBeLessThanOrEqual(412);
@@ -113,10 +113,16 @@ describe.runIf(process.env.BROWSER === '1')('the Advanced match options', () => 
     }
   }, 90_000);
 
-  test('a default match is today\'s: no advanced fields saved, no grade, no weather', async () => {
+  test('the default saves weather Random; a Clear match is today\'s: no advanced fields saved, no grade, no weather', async () => {
     const { page, close } = await openApp('?seed=7');
     try {
       await page.getByTestId('new-match').tap();
+      await intoMatch(page);
+      expect(await savedSettings(page)).toContainEqual({ seed: 7, factions: ['spartans', 'mongols'], weather: 'random' });
+      await page.getByTestId('open-menu').tap();
+      await page.getByTestId('go-home').tap();
+      await page.getByTestId('new-match').tap();
+      await pick(page, ['weather-clear']);
       await intoMatch(page);
       expect(await page.getByTestId('board').getAttribute('data-time')).toBe('day');
       expect(await page.locator('svg.board .grade, svg.board .wx').count()).toBe(0);
@@ -131,7 +137,7 @@ describe.runIf(process.env.BROWSER === '1')('the Advanced match options', () => 
     const { page, close } = await openApp('?seed=7');
     try {
       await page.getByTestId('new-match').tap();
-      await pick(page, ['time-dawn']);
+      await pick(page, ['weather-clear', 'time-dawn']);
       await intoMatch(page);
       expect(await page.getByTestId('board').getAttribute('data-time')).toBe('dawn');
       const slot = page.getByTestId('board-slot');
@@ -143,7 +149,7 @@ describe.runIf(process.env.BROWSER === '1')('the Advanced match options', () => 
     const dusk = await openApp('?seed=7');
     try {
       await dusk.page.getByTestId('new-match').tap();
-      await pick(dusk.page, ['time-dusk']);
+      await pick(dusk.page, ['weather-clear', 'time-dusk']);
       await intoMatch(dusk.page);
       expect(await dusk.page.getByTestId('board-slot').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--slot-sea'))).toBe('#3E80AE'); // the day's sea
       expect(await dusk.page.locator('svg.board .grade').count()).toBe(0); // no grade: full day
@@ -156,6 +162,7 @@ describe.runIf(process.env.BROWSER === '1')('the Advanced match options', () => 
     const { page, close } = await openApp('?seed=7', { webgl: true });
     try {
       await page.getByTestId('new-match').tap();
+      await pick(page, ['weather-clear']);
       await intoMatch(page);
       await on3d(page);
       const terrain = page.getByTestId('board-terrain');

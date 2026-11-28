@@ -21,7 +21,7 @@ describe.runIf(process.env.BROWSER === '1')('player stats', () => {
       await page.getByTestId('new-match').tap();
       expect(await page.getByTestId('name-0').inputValue()).toBe('');
       await page.getByTestId('name-0').fill('Ana');
-      await page.getByTestId('second-easy').tap();
+      await page.getByTestId('seat-kind-1').selectOption('easy');
       await page.getByTestId('start').tap();
       await page.getByTestId('match').waitFor();
       await page.locator('[data-centre]').first().waitFor({ state: 'attached' });

@@ -189,11 +189,13 @@ export function LockIcon(): ReactElement {
   );
 }
 
-export function SwapIcon(): ReactElement {
+/** A team's mark: a disc for Team 1, a triangle for Team 2, a diamond for Team 3, so allies read alike without colour. */
+export function TeamMark({ team }: { team: number }): ReactElement {
   return (
-    <Svg>
-      <path d="M3 8.2h11.6V4.4L21 9.6l-6.4 5.2v-3.6H3z" fill="currentColor" />
-      <path d="M21 15.8H9.4v3.8L3 14.4l6.4-5.2v3.6H21z" fill="currentColor" opacity="0.55" />
+    <Svg className="team-mark">
+      {team === 0 ? <circle cx="12" cy="12" r="7.4" fill="currentColor" />
+        : team === 1 ? <path d="M12 4.2l8.4 14.6H3.6z" fill="currentColor" strokeLinejoin="round" stroke="currentColor" strokeWidth="1.6" />
+          : <path d="M12 3.4l8.6 8.6-8.6 8.6-8.6-8.6z" fill="currentColor" />}
     </Svg>
   );
 }

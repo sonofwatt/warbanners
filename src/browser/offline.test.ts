@@ -126,7 +126,7 @@ describe.runIf(process.env.BROWSER === '1')('offline and installed', () => {
       await page.getByTestId('online-row').waitFor();
 
       await page.getByTestId('new-match').tap();
-      await page.getByTestId('second-easy').tap();
+      await page.getByTestId('seat-kind-1').selectOption('easy');
       await page.getByTestId('start').tap();
       await page.getByTestId('match').waitFor();
       await page.locator('[data-centre]').first().waitFor({ state: 'attached' });
