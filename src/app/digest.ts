@@ -52,7 +52,7 @@ export function digestFor(viewer: PlayerId, log: readonly TurnStep[]): DigestLin
       } else if (e.type === 'snared') {
         // Only a snare of the viewer's own: with three seats a foe may step on another foe's.
         const unit = before.units.find(u => u.id === e.unit);
-        const snarer = before.snares?.find(n => n.at === e.at)?.owner;
+        const snarer = unit === undefined ? undefined : before.snares?.find(n => n.at === e.at && areFoes(before, n.owner, unit.owner))?.owner;
         if (unit !== undefined && unit.owner !== viewer && (snarer === undefined || snarer === viewer)) lines.push({ kind: 'snareSprung', unitType: unit.type, damage: e.damage, died: died.has(unit.id), at: e.at });
       } else if (e.type === 'advanced') {
         // Told only after a loss of ours, and only when our side can see the unit standing there now.

@@ -97,10 +97,9 @@ test('rules 8: the mountain text names every ranged type from the unit data and 
   expect(T.ui.mountainBlurb).toContain(`${Math.round(CONFIG.mountain.longShotScale * 100)}% of the damage`);
   for (const t of (Object.keys(UNITS) as UnitTypeId[]).filter((x) => UNITS[x].range < 2)) expect(T.ui.mountainBlurb).not.toContain(`${T.unit[t].name},`);
 });
-test('rules 11 (0.9.0): whatsNew is three sentences about the Woodland Nations', () => {
-  expect(T.ui.whatsNew.match(/[.!?](\s|$)/g)).toHaveLength(3);
-  expect(T.ui.whatsNew).toContain('rules 11');
-  expect(T.ui.whatsNew).toContain('Woodland Nations');
-  expect(T.ui.whatsNew).toContain('Trappers');
-  expect(T.ui.whatsNew).toContain('3 gold');
+test('rules 12 (0.10.0): whatsNew is two sentences about three players and fishing boats', () => {
+  expect(T.ui.whatsNew.match(/[.!?](\s|$)/g)).toHaveLength(2);
+  expect(T.ui.whatsNew).toContain('rules 12');
+  expect(T.ui.whatsNew).toContain('three players');
+  expect(T.ui.whatsNew).toContain('Boats');
 });

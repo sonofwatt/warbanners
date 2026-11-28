@@ -294,7 +294,7 @@ const ui = {
   connectedToCapital: 'Connected to the capital', levelOf: 'Level {n}',
   // rules 8 (0.6.0) in two sentences, its numbers and names from CONFIG and the tables
   // rules 10 (0.8.0) in three sentences
-  whatsNew: `New in rules 11: a third faction, the Woodland Nations, joins the Spartans and the Mongols. Their units hide in forests, cross them as easily as fields and strike from cover, their Trappers set snares and their Smoke Keepers heal and veil their friends. Every Woodland harvest pays 3 gold back, and from level 4 their cities offer a War Chief or a Smoke Keeper.`,
+  whatsNew: `New in rules 12: matches for three players, each for themselves or two against one, with a new setup screen where you pick the people and the team of each player. Fishing boats join the Waters branch: research Boats and build one on a fish tile for 5 gold and 2 growth.`,
   relayRiding: 'Rides Mongol land',
   relayRidingBlurb: 'In Mongol territory the first tile it enters each turn costs the usual, and every later one only what a road costs, whether the move starts inside it or rides in. Outside it, a normal move.',
   chainEnded: 'Chain ends',
@@ -307,7 +307,7 @@ const ui = {
   rangeWithArchery: (n: number) => `${n}, ${n + 1} with Archery`,   // rules 11: a rival's bow unit, its techs unknown
   climbMountains: 'Climbing mountains',
   harvestedTag: 'harvested',   // rules 8
-  rowTop: 'Army', rowBottom: 'Land', branchLater: 'Boats and more come later.',
+  rowTop: 'Army', rowBottom: 'Land', branchLater: 'More comes later.',
   unlocksNone: 'Nothing for your people',   // a tech that opens nothing for the viewer's faction (none in rules 8)
   blockaded: 'Blockaded',                   // rules 8
   blockadeCut: (n: number) => `-${n} gold`,

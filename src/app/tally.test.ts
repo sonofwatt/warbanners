@@ -85,3 +85,16 @@ test('rules 11: a snare\'s damage counts as dealt by its owner', () => {
   expect(t[1].dealt).toBe(CONFIG.woodland.snareDamage);
   expect(t[0].dealt).toBe(0);
 });
+
+test('two snares on one tile: the foe whose snare springs is credited, not the older one', () => {
+  const s = blankMatch({ factions: ['woodland', 'woodland'] });
+  const h = addUnit(s, 'warrior', 0, 0, 0);
+  s.snares = [{ owner: 0, at: '1,0' }, { owner: 1, at: '1,0' }];
+  const r = applyAction(s, { type: 'move', unit: h.id, to: '1,0' });
+  if (!r.ok) throw new Error(r.reason);
+  expect(r.events.some(e => e.type === 'snared')).toBe(true);
+  const t: [Tally, Tally] = [emptyTally(), emptyTally()];
+  tallyStep(t, s, r.state, r.events);
+  expect(t[1].dealt).toBe(CONFIG.woodland.snareDamage);
+  expect(t[0].dealt).toBe(0);
+});

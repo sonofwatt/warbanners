@@ -1,4 +1,4 @@
-import { applyAction, createMatch } from '../engine';
+import { applyAction, areFoes, createMatch } from '../engine';
 import type { Action, GameEvent, MatchSettings, MatchState, PlayerId } from '../engine';
 import { roundOf } from './record';
 import type { MatchRecord } from './record';
@@ -31,7 +31,7 @@ export function tallyStep(t: Tally[], before: MatchState, after: MatchState, eve
   const ownerOf = (id: number): PlayerId =>
     before.units.find(u => u.id === id)?.owner ?? after.units.find(u => u.id === id)?.owner ?? before.current;
   const snareOwner = (at: string, unitOwner: PlayerId): PlayerId | null => {
-    const found = before.snares?.find(n => n.at === at)?.owner;
+    const found = before.snares?.find(n => n.at === at && areFoes(before, n.owner, unitOwner))?.owner;
     if (found !== undefined) return found;
     return t.length === 2 ? (unitOwner === 0 ? 1 : 0) : null;
   };

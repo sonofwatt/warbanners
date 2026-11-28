@@ -35,7 +35,7 @@ vec3 finish(vec3 col, float veil) { return mix(col * uTint, uVeilColor, veil); }
 // and how much light they cast now (sky.ts fire: 0 by day, so the board draws exactly as before). Each vertex picks
 // the fires near it, so a fragment pays for at most one distance. Steady on the terrain; the flicker is on the
 // figures' canvas, with the flames.
-export const MAX_FIRES = 8;
+export const MAX_FIRES = 9;   // a three seat map has 9 villages
 /** How far a bonfire lights the ground, and the huts, trees and figures round it (world units). */
 export const FIRE_REACH = 16;
 export const FIRE_PROP_REACH = 21;
