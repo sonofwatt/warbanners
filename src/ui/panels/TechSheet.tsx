@@ -50,7 +50,8 @@ function Rung({ r, focus, focused, onResearch }: {
 // bottom row (tile improvements), each climbed left to right on a wide sheet and top to bottom on a narrow one. A rung
 // shows at a glance whether it is known (a tick on green), ready (a gold Research button with its price), too costly
 // now (its price, quiet) or locked (a padlock, faded). Opened from a command that needs a tech, the sheet scrolls to
-// that tech and rings it. A branch with no column 2 yet (Waters) says more is to come.
+// that tech and rings it. A branch with no column 2 yet says more is to come (rules 12: Waters has Boats, a bottom
+// row with no top row).
 export function TechSheet({ rows, focus, onResearch, onClose }: {
   rows: TechRow[]; focus?: TechId | null; onResearch: (t: TechId) => void; onClose: () => void;
 }): ReactElement {

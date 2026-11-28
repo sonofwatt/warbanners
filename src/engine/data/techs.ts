@@ -84,6 +84,7 @@ export const TECH_TREES: Record<TechTreeId, TreeDef> = deepFreeze({
       farming: { tier: 2, requires: 'gathering', branch: 'plains', row: 'bottom' },
       granary: { tier: 3, requires: 'farming', branch: 'plains', row: 'bottom' },
       fishing: { tier: 1, requires: null, branch: 'waters', row: null },
+      boats: { tier: 2, requires: 'fishing', branch: 'waters', row: 'bottom' },   // rules 12
     },
     start: { spartans: 'prospecting', mongols: 'gathering', woodland: 'trapping' },
     units: {
@@ -102,6 +103,7 @@ export const TECH_TREES: Record<TechTreeId, TreeDef> = deepFreeze({
       lumberMill: { tech: 'milling', on: [] },
       foundry: { tech: 'foundry', on: [] },
       granary: { tech: 'granary', on: [] },
+      fishery: { tech: 'boats', on: ['fish'] },   // rules 12
     },
     walls: 'walls', road: 'riding',
     harvestKeepsTile: true,

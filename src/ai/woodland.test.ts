@@ -101,6 +101,7 @@ describe('the AI plays the Woodland Nations', () => {
     expect(p.techOrder).toEqual([
       'trapping', 'archery', 'foraging', 'logging', 'gathering', 'farming', 'prospecting', 'spears', 'siege', 'orchards',
       'riding', 'defence', 'walls', 'mining', 'smithing', 'granary', 'chivalry', 'milling', 'plantations', 'foundry', 'fishing',
+      'boats',   // rules 12
     ]);
     expect(p.mix).toEqual({
       skirmisher: 5, woodlandHunter: 2.5, trapper: 0.6, spearman: 0.8, catapult: 0.6, swordsman: 0.6, defender: 0.4,

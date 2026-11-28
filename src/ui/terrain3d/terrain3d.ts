@@ -23,6 +23,7 @@ import { createLanterns } from './lanterns';
 import { anyInView } from './fallsLayout';
 import { createUnits3d } from './units/units3d';
 import { createWheels } from './wheels';
+import { createBoats } from './boats';
 import { createChests } from './chests';
 import { createChestShine } from './chestShine';
 import { createSmoke } from './smoke';
@@ -74,6 +75,8 @@ export interface Terrain3d {
   playing(nowMs: number): boolean;
   /** The lumber mills' wheels on the map and the first one's turn now, for tests. */
   wheels(): { count: number; angle: number; triangles: number };
+  /** rules 12: the Fisheries' boats on the map, the first one's rise now and their triangles, for tests. */
+  boats(): { count: number; rise: number; triangles: number };
   /** The chests opening now, for tests. */
   opening(): { key: string; lid: number; alpha: number }[];
   /** The shut chests that twinkle and each glint's brightness now (chestShine.ts), for tests. */
@@ -179,6 +182,8 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
   // water3d: the clear surface over the beds lies on the terrain; the fish swim on the figures' canvas, which redraws.
   const surface = createSurface(shared);
   const fish = createFish(shared, units !== null);
+  // rules 12: the Fisheries' boats bob with the fish, drawn with them between the occluder and the depth clear.
+  const boats = createBoats(shared, units ? -3 : 0);
   // The weather (rain, snow, cloud shadows): with the figures, which redraw in the ambient loop.
   const weather = createWeather(shared);
   const groundMat = new ShaderMaterial({ uniforms: shared, vertexShader: groundVert, fragmentShader: groundFrag });
@@ -192,8 +197,8 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
   const outline = new Mesh(props.geometry, outlineMat);
   for (const m of [ground, props, outline]) m.frustumCulled = false;
   scene.add(ground, outline, props, surface.mesh, borders.group);
-  if (units) units.extras.add(falls.group, lanterns.group, wheels.group, smoke.group, bonfires.group, chestsFx!.group, shine!.group, fish.group, weather.group, lampMask!.group);
-  else scene.add(falls.group, lanterns.group, wheels.group, smoke.group, bonfires.group, fish.group, weather.group);
+  if (units) units.extras.add(falls.group, lanterns.group, wheels.group, smoke.group, bonfires.group, chestsFx!.group, shine!.group, fish.group, boats.group, weather.group, lampMask!.group);
+  else scene.add(falls.group, lanterns.group, wheels.group, smoke.group, bonfires.group, fish.group, boats.group, weather.group);
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 4000);
 
   const cache = new Map<string, TilePieces>();
@@ -245,6 +250,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
       }
     }
     fish.setMap(map, occluders);
+    boats.setMap(map);
     // The bonfires: where each burns, for the light in the shaders, and the village's own parts, which hide the fire.
     const fires = fireSpots(map);
     shared.uFires.value.forEach((v, i) => {
@@ -349,6 +355,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     bonfires.setVeil(veiled);
     shine?.setVeil(veiled);
     fish.setVeil(veiled);
+    boats.setVeil(veiled);
   }
 
   // The SVG board's camera (cx, cy, scale in board units and px per unit) and viewport, unchanged. The camera looks
@@ -389,6 +396,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     wheels.setTime(flow);
     smoke.setTime(flow);
     fish.setTime(flow);
+    boats.setTime(flow);
     weather.setTime(flow);
     chestsFx?.tick(nowMs);
     // The lanterns flicker on the wall clock, scaled by the level: at rest and under reduced motion they hold steady.
@@ -403,7 +411,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     if (weather.active()) return true; // rain, snow and clouds cover the whole board
     const hw = vp.w / 2 / cam.scale, hh = vp.h / 2 / cam.scale;
     const view = { x0: cam.cx - hw, x1: cam.cx + hw, y0: cam.cy - hh, y1: cam.cy + hh };
-    return anyInView(falls.boxes(), view) || anyInView(lanterns.boxes(), view) || anyInView(wheels.boxes(), view) || anyInView(smoke.boxes(), view) || anyInView(bonfires.boxes(), view) || anyInView(fish.boxes(), view) || anyInView(shine?.boxes() ?? [], view);
+    return anyInView(falls.boxes(), view) || anyInView(lanterns.boxes(), view) || anyInView(wheels.boxes(), view) || anyInView(smoke.boxes(), view) || anyInView(bonfires.boxes(), view) || anyInView(fish.boxes(), view) || anyInView(boats.boxes(), view) || anyInView(shine?.boxes() ?? [], view);
   }
 
   // The match's weather and time of day: new light, grade and weather, no geometry rebuilt. Day and Clear are the
@@ -437,6 +445,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     borders.dispose();
     lanterns.dispose();
     wheels.dispose();
+    boats.dispose();
     smoke.dispose();
     bonfires.dispose();
     lampMask?.dispose();
@@ -465,6 +474,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     water: () => ({ surface: surface.triangles(), fish: fish.stats() }),
     chests, playing: (nowMs) => chestsFx?.playing(nowMs) === true,
     wheels: () => ({ count: wheels.count(), angle: wheels.angle(), triangles: wheels.triangles() }),
+    boats: () => ({ count: boats.count(), rise: boats.rise(), triangles: boats.triangles() }),
     opening: () => chestsFx?.state() ?? [],
     shine: () => shine?.state() ?? { chests: [], shine: [] },
     borderTriangles: () => borders.triangles(),

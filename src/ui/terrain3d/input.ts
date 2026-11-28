@@ -62,10 +62,11 @@ export const GL_TERRAIN: ReadonlySet<Terrain> = new Set<Terrain>(['field', 'fore
 export const GL_RESOURCE: ReadonlySet<Resource> = new Set<Resource>(['orchard', 'cropland', 'game', 'ore', 'jewels', 'fish']);
 /**
  * Buildings with WebGL art: every one. The mine (a timber-framed tunnel into the mountain, a lantern inside) and its
- * foundry; the farm, granary, orchard, plantation, lumber camp, lumber mill and market (buildings.ts).
+ * foundry; the farm, granary, orchard, plantation, lumber camp, lumber mill and market (buildings.ts); rules 12, the
+ * Fishery's fishing boat (boats.ts).
  */
 export const GL_BUILDING: ReadonlySet<BuildingId> = new Set<BuildingId>([
-  'farm', 'lumberCamp', 'mine', 'market', 'orchard', 'plantation', 'lumberMill', 'foundry', 'granary',
+  'farm', 'lumberCamp', 'mine', 'market', 'orchard', 'plantation', 'lumberMill', 'foundry', 'granary', 'fishery',
 ]);
 
 /** The SVG layers a tile draws. With the terrain on, the ground, roads, terrain features and resources go to WebGL. */

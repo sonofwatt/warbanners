@@ -10,8 +10,11 @@ import type { GlMap, GlTile } from './input';
 import { centre, COS_E, edgeDist, hash2, heightFn, parse, SQUASH, tileSetup } from './layout';
 import { FURNACE, townSpills } from './townLayout';
 
-/** The buildings this file lays out; the mine and the foundry are built into the mountain (townLayout.ts). */
-export type FieldBuilding = Exclude<BuildingId, 'mine' | 'foundry'>;
+/**
+ * The buildings this file lays out; the mine and the foundry are built into the mountain (townLayout.ts), and rules
+ * 12's Fishery is a boat on the water (boatLayout.ts).
+ */
+export type FieldBuilding = Exclude<BuildingId, 'mine' | 'foundry' | 'fishery'>;
 export const FIELD_BUILDINGS: readonly FieldBuilding[] = ['farm', 'granary', 'orchard', 'plantation', 'lumberCamp', 'lumberMill', 'market'];
 
 export type PieceKind =

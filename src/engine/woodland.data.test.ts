@@ -3,8 +3,8 @@ import { CONFIG, FACTIONS, RULES_VERSION, UNITS, factionUnits, type UnitTypeId }
 import { TECH_TREES } from './data/techs';
 
 describe('Woodland Nations data (rules 11)', () => {
-  it('is rules 11', () => {
-    expect(RULES_VERSION).toBe(11);
+  it('came in rules 11', () => {
+    expect(RULES_VERSION).toBeGreaterThanOrEqual(11);   // rules 12 added the Fishery
   });
   it('the Woodland units have the spec numbers', () => {
     expect(UNITS.skirmisher).toMatchObject({ atk: 5, def: 2, range: 1, move: 1, hp: 10, sight: 2, cost: 3, faction: 'woodland' });

@@ -132,6 +132,7 @@ export const CONFIG = deepFreeze({
     lumberMill: { cost: 6, growth: 3, on: 'forest', upgrades: 'lumberCamp', income: 0 },
     foundry: { cost: 7, growth: 3, on: 'mountain', upgrades: 'mine', income: 0 },
     granary: { cost: 7, growth: 3, on: 'field', upgrades: 'farm', income: 0 },
+    fishery: { cost: 5, growth: 2, on: 'water', upgrades: null, income: 0 },        // rules 12: the fishing boat
   },
   walls: { cost: 6 }, road: { cost: 1 },
   // rules 8, blockade: a city with enemy units on at least minTiles of the tiles next to it (seen or not, never its own
