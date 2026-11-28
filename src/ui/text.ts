@@ -109,7 +109,7 @@ const tech: Record<TechId, string> = {
   defence: 'Defence', walls: 'Walls', orchards: 'Orchards', plantations: 'Plantations',
   trapping: 'Trapping', archery: 'Archery', siege: 'Siege', logging: 'Logging', milling: 'Milling',
   prospecting: 'Prospecting', spears: 'Spears', mining: 'Mining', foundry: 'Foundry',
-  gathering: 'Gathering', granary: 'Granary', fishing: 'Fishing',
+  gathering: 'Gathering', granary: 'Granary', fishing: 'Fishing', boats: 'Boats',
 };
 // rules 8: a faction's own name for a tech. The Spartans build no walls; for them the walls tech is Deep stores.
 // rules 11: the Woodland Nations' walls are a Palisade.
@@ -118,6 +118,7 @@ const branch: Record<BranchId, string> = { orchards: 'Orchards', hunting: 'Hunti
 const building: Record<BuildingId, string> = {
   farm: 'Farm', lumberCamp: 'Lumber camp', mine: 'Mine', market: 'Market',
   orchard: 'Orchard', plantation: 'Plantation', lumberMill: 'Lumber mill', foundry: 'Foundry', granary: 'Granary',
+  fishery: 'Fishing boat',   // rules 12
 };
 const resource: Record<Resource, string> = { orchard: 'Fruit', cropland: 'Wild grain', game: 'Game', ore: 'Ore', jewels: 'Jewels', fish: 'Fish' };
 // The harvest command for each resource (ore has none: it is mined).

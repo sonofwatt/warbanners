@@ -523,6 +523,9 @@ export function BuildingMark(p: { building: BuildingId }): ReactElement {
       return foundry();
     case 'granary':
       return granary();
+    case 'fishery':
+      // rules 12: no 2D art (David's rule since 2026-11-27: art changes are 3D only); the 2D look shows plain water
+      return <g />;
   }
 }
 

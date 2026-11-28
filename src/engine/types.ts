@@ -1,18 +1,19 @@
 import type { HexKey } from './hex';
-export const RULES_VERSION = 11;
+export const RULES_VERSION = 12;
 export type PlayerId = number;
 export type FactionId = 'spartans' | 'mongols' | 'woodland';
 export type Terrain = 'field' | 'forest' | 'mountain' | 'water';
 // rules 8 adds jewels (on mountains) and fish (on water)
 export type Resource = 'orchard' | 'cropland' | 'game' | 'ore' | 'jewels' | 'fish';
-// rules 8 adds the Orchard and the four upgrades (Plantation, Lumber mill, Foundry, Granary)
-export type BuildingId = 'farm' | 'lumberCamp' | 'mine' | 'market' | 'orchard' | 'plantation' | 'lumberMill' | 'foundry' | 'granary';
+// rules 8 adds the Orchard and the four upgrades (Plantation, Lumber mill, Foundry, Granary); rules 12 the Fishery
+export type BuildingId = 'farm' | 'lumberCamp' | 'mine' | 'market' | 'orchard' | 'plantation' | 'lumberMill' | 'foundry' | 'granary'
+  | 'fishery';
 // Both trees' techs: the rules 7 ladders (kept for the provenance replays) and the rules 8 tree; data/techs.ts says
 // which tree each belongs to, and CONFIG.techTree which one is in play.
 export type TechId = 'foraging' | 'farming' | 'markets' | 'riding' | 'roads' | 'chivalry'
   | 'hunting' | 'forestry' | 'engineering' | 'bronze' | 'shieldwork' | 'smithing'
   | 'defence' | 'walls' | 'orchards' | 'plantations' | 'trapping' | 'archery' | 'siege' | 'logging' | 'milling'
-  | 'prospecting' | 'spears' | 'mining' | 'foundry' | 'gathering' | 'granary' | 'fishing';
+  | 'prospecting' | 'spears' | 'mining' | 'foundry' | 'gathering' | 'granary' | 'fishing' | 'boats';
 export type UnitTypeId = 'warrior' | 'spearman' | 'swordsman' | 'defender' | 'archer' | 'horseman'
   | 'knight' | 'catapult' | 'hoplite' | 'kingsGuard' | 'piper' | 'scout'
   | 'horseArcher' | 'khansGuard' | 'skyCaller' | 'camp' | 'sellsword'

@@ -27,14 +27,15 @@ test('rules 8: five branches; column 1 forks into a top and a bottom row, each o
   expect(CONFIG.techTree).toBe('rules8');
   expect(TECHS).toBe(TECH_TREES.rules8.techs);
   const defs = Object.entries(TECHS) as [TechId, TechDef][];
-  expect(defs).toHaveLength(21);
+  expect(defs).toHaveLength(22);
   for (const b of BRANCHES) {
     const mine = defs.filter(([, d]) => d.branch === b);
     expect(mine.filter(([, d]) => d.tier === 1)).toHaveLength(1);
     const root = mine.find(([, d]) => d.tier === 1)![0];
     for (const row of ['top', 'bottom'] as const) {
       const r = mine.filter(([, d]) => d.row === row);
-      if (b === 'waters') { expect(r).toHaveLength(0); continue; }
+      // rules 12: Waters has one tech after Fishing, Boats, on the bottom row
+      if (b === 'waters') { expect(r.map(([t, d]) => [t, d.tier, d.requires])).toEqual(row === 'top' ? [] : [['boats', 2, 'fishing']]); continue; }
       const [c2, c3] = [r.find(([, d]) => d.tier === 2)!, r.find(([, d]) => d.tier === 3)!];
       expect(r).toHaveLength(2);
       expect(c2[1].requires).toBe(root);
@@ -46,6 +47,11 @@ test('rules 8: five branches; column 1 forks into a top and a bottom row, each o
     swordsman: 'smithing', horseman: 'riding', horseArcher: 'riding', camp: 'riding', knight: 'chivalry' });
   expect(TECH_TREE.walls).toBe('walls'); expect(TECH_TREE.road).toBe('riding'); expect(CONFIG.mountain.tech).toBe('prospecting');
   expect(TECH_TREE.buildings.market!.tech).toBe('granary');
+  expect(TECH_TREE.buildings.fishery).toEqual({ tech: 'boats', on: ['fish'] });
+  expect(CONFIG.buildings.fishery).toEqual({ cost: 5, growth: 2, on: 'water', upgrades: null, income: 0 });
+  // the rules 7 provenance tree has neither
+  expect(TECH_TREES.rules7.buildings.fishery).toBeUndefined();
+  expect(TECH_TREES.rules7.techs.boats).toBeUndefined();
 });
 test('references resolve', () => {
   for (const tree of Object.values(TECH_TREES)) {

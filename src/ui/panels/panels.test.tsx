@@ -160,9 +160,11 @@ test('the tech sheet lists every tech of the tree in five branches and a researc
   for (const id of Object.keys(TECHS) as TechId[]) expect(html).toContain(`data-testid="tech-${id}"`);
   for (const b of BRANCHES) expect(html).toContain(`data-testid="branch-${b}"`);
   expect(html).not.toContain('data-testid="tech-bronze"');   // the rules 7 tree is not in play
-  // a branch: its column 1 tech, then a top row and a bottom row; Waters has only column 1 for now
+  // a branch: its column 1 tech, then a top row and a bottom row; Waters has only a bottom row (rules 12: Boats)
   expect(html).toMatch(/data-testid="branch-orchards".*tech-foraging.*class="rungs row top".*tech-defence.*tech-walls.*class="rungs row bottom".*tech-orchards.*tech-plantations/);
-  expect(html).toMatch(/data-testid="branch-waters".*tech-fishing.*branch-later/);
+  expect(html).toMatch(/data-testid="branch-waters".*tech-fishing.*class="rungs row bottom".*tech-boats/);
+  expect(html).not.toContain('branch-later');
+  expect(html).not.toMatch(/data-testid="branch-waters".*class="rungs row top"/);
   // the Spartans build no walls: their walls tech is Deep stores, and says what it does against a blockade
   expect(html).toMatch(/data-testid="tech-walls".*?<strong>Deep stores<\/strong>/);
   expect(html).toContain(T.ui.storesBlockade); expect(html).not.toContain(T.ui.unlocksNone);

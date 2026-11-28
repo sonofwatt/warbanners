@@ -152,6 +152,7 @@ and fish are harvested from the city like any other resource: no unit need stand
 | Build Foundry on a Mine, replacing it | tech `foundry` | 7 | +3 |
 | Build Farm on cropland, harvested or not | tech `farming` | 5 | +2 |
 | Build Granary on a Farm, replacing it | tech `granary` | 7 | +3 |
+| Build Fishery (a fishing boat) on fish, harvested or not (rules 12) | tech `boats` | 5 | +2 |
 | Build Market on a field with no resource, one per city | tech `granary` | 6 | +3 (+2 in rules 7 and 8, +1 before), and +2 income |
 | Build Walls (the city itself, not Spartans) | tech `walls` | 6 | none |
 | Road, on any field or forest tile that is yours or unclaimed (not Mongols, since rules 8) | tech `riding` | 1 | none |
@@ -179,7 +180,7 @@ Price: base + (number of cities you hold - 1) * column. Base is 4, 6, 8 for colu
 | Hunting | `trapping`: trap game | `archery`: Archer | `siege`: Catapult | `logging`: Lumber camp | `milling`: Lumber mill |
 | Mountains | `prospecting`: gather jewels, climbing mountains | `spears`: Spearman, Hoplite (Spartans) | `smithing`: Swordsman | `mining`: Mine | `foundry`: Foundry |
 | Plains | `gathering`: harvest wild grain | `riding`: Horseman, Horse Archer and the Camp (Mongols), roads (Spartans) | `chivalry`: Knight | `farming`: Farm | `granary`: Granary, Market |
-| Waters | `fishing`: catch fish | (later) | (later) | (later) | (later) |
+| Waters | `fishing`: catch fish | (later) | (later) | `boats`: Fishery (rules 12) | (later) |
 
 Rules 7 had four branches of three tiers, each tech needing the one before it (kept for
 replaying older matches, `CONFIG.techTree: 'rules7'`):
@@ -777,3 +778,13 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
   (section 15.8).
 - The Smoke Keeper: heal as the Piper's, guide past engagement, and smoke that veils friends until the end of
   their next turn; a veil ends when its unit attacks (section 15.9).
+
+## Rules 12 changes
+
+- The Waters branch gets its first column 2 tech, `boats` (bottom row, needs `fishing`, the
+  column 2 price), which opens the Fishery: a fishing boat on a fish tile, harvested or not,
+  for 5 gold and +2 growth, no income (sections 6 and 7). Like the other improvements it
+  takes no harvest once built. The rules 7 tree has neither.
+- The AI researches Boats right after Fishing in each faction's order, when a fish tile in
+  its territory makes it worth something, and builds Fisheries as it builds the other
+  improvements.

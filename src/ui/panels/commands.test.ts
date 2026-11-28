@@ -65,14 +65,17 @@ test('walls: hidden for Spartans, disabled for Mongols without the Walls tech, a
 });
 test('tech rows', () => {
   const rows = techRows(open, ixOf(open));
-  expect(rows).toHaveLength(21);
+  expect(rows).toHaveLength(22);
   const st = Object.fromEntries(rows.map(r => [r.tech, r.status]));
   // rules 8: Spartans start with Prospecting; its two column 2 techs and the other column 1 techs are ready at 10 gold
   expect(st).toMatchObject({ prospecting: 'owned', spears: 'ready', mining: 'ready', foraging: 'ready', trapping: 'ready', gathering: 'ready',
-    fishing: 'ready', smithing: 'locked', foundry: 'locked', farming: 'locked', defence: 'locked' });
+    fishing: 'ready', boats: 'locked', smithing: 'locked', foundry: 'locked', farming: 'locked', defence: 'locked' });
   expect(rows.find(r => r.tech === 'foraging')!.price).toBe(techPrice(open, 0, 'foraging'));
-  expect(rows.map(r => r.branch)).toEqual([...Array(5).fill('orchards'), ...Array(5).fill('hunting'), ...Array(5).fill('mountains'), ...Array(5).fill('plains'), 'waters']);
+  expect(rows.map(r => r.branch)).toEqual([...Array(5).fill('orchards'), ...Array(5).fill('hunting'), ...Array(5).fill('mountains'), ...Array(5).fill('plains'), 'waters', 'waters']);
   expect(rows.filter(r => r.branch === 'orchards').map(r => r.row)).toEqual([null, 'top', 'top', 'bottom', 'bottom']);
+  // rules 12: Waters is Fishing, then Boats alone on the bottom row
+  expect(rows.filter(r => r.branch === 'waters').map(r => [r.tech, r.row])).toEqual([['fishing', null], ['boats', 'bottom']]);
+  expect(rows.find(r => r.tech === 'boats')!.unlocks).toEqual([T.building.fishery]);
 });
 test('unit commands: abilities arm, a camp lists what it can train, a lure asks, a capture is offered', () => {
   const ps = seeAll(blankMatch());
@@ -170,4 +173,13 @@ test('rules 11: a Woodland capital offers only what the Woodland Nations train, 
   expect(c['train-skirmisher']).toBeDefined();
   expect(c['train-woodlandHunter']).toBeDefined();
   expect(c['walls']).toMatchObject({ enabled: false, why: 'Needs Palisade', tech: 'walls' });
+});
+test('rules 12: a fish tile offers the Fishing boat, waiting on Boats, then for 5 gold', () => {
+  const s = blankMatch(); addCity(s, 0, 0, 0); give(s, 0, 'fishing');
+  s.tiles['1,0'] = { ...s.tiles['1,0']!, terrain: 'water', resource: 'fish' };
+  expect(byId(tileCommands('1,0', s, ixOf(s)))['build-fishery']).toMatchObject({
+    label: `${T.ui.build} Fishing boat`, enabled: false, cost: 5, why: `Needs ${T.tech.boats}`, tech: 'boats',
+  });
+  give(s, 0, 'boats');
+  expect(byId(tileCommands('1,0', s, ixOf(s)))['build-fishery']).toMatchObject({ enabled: true, cost: 5, action: { type: 'build', at: '1,0', building: 'fishery' } });
 });
