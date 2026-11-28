@@ -11,7 +11,7 @@ import { failureText } from './Join';
 import { NoticeLine } from './NoticeLine';
 import { clockName, ClockChips, SideChips, guestAfterHostPick } from './OnlineSetup';
 import { AdvancedSection } from './Advanced';
-import { DEFAULT_ADVANCED } from '../../app/advanced';
+import { INITIAL_ADVANCED } from '../../app/advanced';
 import type { Advanced } from '../../app/advanced';
 
 const COPIED_MS = 2500;
@@ -66,7 +66,7 @@ export function Lobby(): ReactElement | null {
   const dismissNotice = useApp((s) => s.dismissNotice);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const [advanced, setAdvanced] = useState<Advanced>(DEFAULT_ADVANCED);
+  const [advanced, setAdvanced] = useState<Advanced>(INITIAL_ADVANCED);
   const [guestTouched, setGuestTouched] = useState(false);   // the host has picked the guest's side in this lobby
   useEffect(() => {
     if (!copied) return undefined;

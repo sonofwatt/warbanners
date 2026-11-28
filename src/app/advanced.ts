@@ -10,6 +10,9 @@ export const TIME_CHOICES: readonly TimeSetting[] = ['day', 'dawn', 'dusk', 'nig
 
 export interface Advanced { chests: ChestSetting; weather: WeatherSetting; time: TimeSetting }
 export const DEFAULT_ADVANCED: Advanced = { chests: 'normal', weather: 'clear', time: 'day' };
+// What the new match screen and the online lobby show at first: weather Random. The settings' default (what an absent
+// field means, in old records and saves too) stays DEFAULT_ADVANCED, so a match started with this writes weather.
+export const INITIAL_ADVANCED: Advanced = { ...DEFAULT_ADVANCED, weather: 'random' };
 
 export type Weather = Exclude<WeatherSetting, 'random'>;
 export type TimeOfDay = Exclude<TimeSetting, 'random'>;

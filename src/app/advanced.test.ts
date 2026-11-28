@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createMatch, hashState, replay } from '../engine';
 import type { MatchSettings } from '../engine';
-import { advancedPart, DEFAULT_ADVANCED, lookOf, readAdvanced } from './advanced';
+import { advancedPart, DEFAULT_ADVANCED, INITIAL_ADVANCED, lookOf, readAdvanced } from './advanced';
 import { newRecord, restore } from './record';
 
 const BASE: MatchSettings = { seed: 42, factions: ['spartans', 'mongols'] };
@@ -11,6 +11,13 @@ test('the defaults write nothing, so a default match\'s settings are exactly tod
   expect(advancedPart(DEFAULT_ADVANCED)).toEqual({});
   expect({ ...BASE, ...advancedPart(DEFAULT_ADVANCED) }).toEqual(BASE);
   expect(advancedPart({ chests: 'many', weather: 'clear', time: 'night' })).toEqual({ chests: 'many', time: 'night' });
+});
+
+test('the screens start on weather Random, which is written; an absent weather still means clear', () => {
+  expect(INITIAL_ADVANCED).toEqual({ chests: 'normal', weather: 'random', time: 'day' });
+  expect(DEFAULT_ADVANCED.weather).toBe('clear');
+  expect(advancedPart(INITIAL_ADVANCED)).toEqual({ weather: 'random' });
+  expect(lookOf({ seed: 1 }).weather).toBe('clear');
 });
 
 test('untrusted settings: known choices are kept, defaults dropped, anything else refused', () => {
