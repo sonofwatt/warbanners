@@ -173,7 +173,7 @@ test('a harvest changes the map signature, so the tile is rebuilt faded', () => 
 });
 
 test('buildings3d: the 3D look draws every building', () => {
-  expect([...GL_BUILDING].sort()).toEqual(['farm', 'foundry', 'granary', 'lumberCamp', 'lumberMill', 'market', 'mine', 'orchard', 'plantation']);
+  expect([...GL_BUILDING].sort()).toEqual(['farm', 'fishery', 'foundry', 'granary', 'lumberCamp', 'lumberMill', 'market', 'mine', 'orchard', 'plantation']);
 });
 
 test('borders go to the 3D map with their owner\'s colour, and a change of border changes the map signature', () => {

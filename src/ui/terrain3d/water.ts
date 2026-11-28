@@ -419,7 +419,6 @@ export function createFish(shared: Record<string, { value: unknown }>, under: bo
         const g = fishGeometry(next, map);
         fish.geometry = g.fish;
         shadows.geometry = g.shadows;
-        group.visible = next.length > 0;
         paintVeil();
       }
       const os = occluders.map((g) => g.uuid).join(' ');
@@ -437,6 +436,8 @@ export function createFish(shared: Record<string, { value: unknown }>, under: bo
         og.setAttribute('position', new Float32BufferAttribute(pos, 3));
         occluder.geometry = og;
       }
+      // rules 12: a fish tile's Fishery takes its fish, but its boat (boats.ts) still hides behind the occluder.
+      group.visible = spots.length > 0 || (occluder.geometry.attributes.position?.count ?? 0) > 0;
     },
     setVeil(veiled) {
       veiledNow = new Set(veiled.map((k) => { const { q, r } = parse(k); return hexId(q, r); }));
