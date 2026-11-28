@@ -221,10 +221,10 @@ export function bowlHelm(k: Kit, c: Look, w: Wear): void {
   // The finial: a brass cup and a tall iron rod, the pennon flying back from it.
   const top = base[1] + 4.85;
   k.ball([base[0], top + 0.1, base[2]], 0.6, STUD, { detail: 0, gloss: 0.6, hull: 0.5 });
-  k.rod([base[0], top + 0.3, base[2]], [base[0], top + 5.6, base[2]], 0.28, IRON_M_DARK, { r1: 0.18, seg: 4, gloss: 0.5 });
-  k.ball([base[0], top + 5.7, base[2]], 0.35, STUD, { detail: 0, hull: 0, gloss: 0.6 });
-  const tail = ragged ? [3.0, -0.6, 2.2, -1.4, 2.8, -2.1, 1.6, -2.9] : [6.0, -1.0, 5.2, -1.9, 5.8, -2.6];
-  k.slab([0, 0.2, ...tail, 0, -3.4], 0.25, vivid(c.main), [base[0], top + 5.5, base[2] - 0.05], [0, 0.75, 0], { hull: 0.5 });
+  k.rod([base[0], top + 0.3, base[2]], [base[0], top + 6.2, base[2]], 0.28, IRON_M_DARK, { r1: 0.18, seg: 4, gloss: 0.5 });
+  k.ball([base[0], top + 6.3, base[2]], 0.35, STUD, { detail: 0, hull: 0, gloss: 0.6 });
+  const tail = ragged ? [3.4, -0.7, 2.5, -1.6, 3.2, -2.5, 1.8, -3.4] : [7.2, -1.2, 6.2, -2.3, 7.0, -3.2];
+  k.slab([0, 0.2, ...tail, 0, -4.0], 0.25, vivid(c.main), [base[0], top + 6.1, base[2] - 0.05], [0, 0.75, 0], { hull: 0.5 });
   const front = h.facet(0, 0), near = h.facet(7, 1);
   if (worn(w, 1)) { scratches(k, front, [[-0.9, 37.4, 0.6, 36.9]], SCRATCH, 0.22); scratches(k, h.facet(1, 1), [[1.6, 38.6, 2.6, 38.0]], SCRATCH, 0.22); }
   if (worn(w, 2)) { dent(k, front, 0.4, 37.6, 0.6, IRON_M); if (!open) dent(k, near, -2.6, 38.6, 0.5, IRON_M); }
@@ -431,16 +431,16 @@ export function hideShield(k: Kit, c: Look, w: Wear): void {
     if (keep(x, y)) k.decal(ell(x, y, rx, ry, 7, 0.4), GM.HIDE_DARK, s);
   }
   // The painted border, inside the frame, and the tamga: a ring over a stem, a fork rising from it.
-  const bw = 0.95, b = outline(2.1);
+  const bw = 1.3, b = outline(2.2);
   clippedLine(k, [...b, b[0]!, b[1]!], bw, paint, s, keep);
   const cy = 0.4, R = 2.8;
   const ring: number[] = [];
   for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI * 2; ring.push(Math.cos(a) * R, cy + Math.sin(a) * R); }
-  clippedLine(k, ring, 1.15, paint, s, keep);
-  clippedLine(k, [0, cy - R, 0, -7.0, -1.6, -8.0], 1.15, paint, s, keep);
-  clippedLine(k, [0, -7.0, 1.6, -8.0], 1.15, paint, s, keep);
-  clippedLine(k, [0, cy + R, 0, 5.6], 1.15, paint, s, keep);
-  clippedLine(k, [-2.6, 7.6, -2.2, 5.6, 0, 4.8, 2.2, 5.6, 2.6, 7.6], 1.15, paint, s, keep);
+  clippedLine(k, ring, 1.4, paint, s, keep);
+  clippedLine(k, [0, cy - R, 0, -7.0, -1.6, -8.0], 1.4, paint, s, keep);
+  clippedLine(k, [0, -7.0, 1.6, -8.0], 1.4, paint, s, keep);
+  clippedLine(k, [0, cy + R, 0, 5.6], 1.4, paint, s, keep);
+  clippedLine(k, [-2.6, 7.6, -2.2, 5.6, 0, 4.8, 2.2, 5.6, 2.6, 7.6], 1.4, paint, s, keep);
   if (keep(0, cy)) k.decal(ell(0, cy, 0.9, 0.9, 8), paint, s);
   // Brass studs round the tamga and down the hide.
   const studs: [number, number][] = [[-R - 1.4, cy], [R + 1.4, cy], [-4.6, 8.2], [4.6, 8.2], [-4.6, -7.4], [4.6, -7.4], [-5.4, cy - 4.0], [5.4, cy - 4.0], [-5.4, cy + 4.0], [5.4, cy + 4.0]];
