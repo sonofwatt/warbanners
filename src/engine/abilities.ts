@@ -6,7 +6,7 @@ import { drankThisTurn } from './items';
 import { cityAt, hasOwn, hasTrait, tileAt, unitAt, unitById } from './state';
 import { canSeeUnit, visibleTiles } from './vision';
 import { setSnare } from './woodland';
-import { areFoes } from './teams';
+import { areFoes, turnsPerRound } from './teams';
 import { ABILITIES } from './types';
 import type { AbilityId, Action, Handler, MatchState, Unit } from './types';
 
@@ -119,7 +119,7 @@ export const abilityHandler: Handler<Extract<Action, { type: 'ability' }>> = (s,
   } else if (a.ability === 'guide') {
     unitAt(s, a.target)!.guidedTurn = s.stamp;
   } else if (a.ability === 'smoke') {
-    for (const v of smokeVeiled(s, u.owner, a.target)) v.veilUntil = s.stamp + CONFIG.woodland.veilTurns;
+    for (const v of smokeVeiled(s, u.owner, a.target)) v.veilUntil = s.stamp + (CONFIG.woodland.veilTurns / 2) * turnsPerRound(s);   // to the end of the owner's next turn
   } else if (a.ability === 'heal' || a.ability === 'taunt' || a.ability === 'hasten') {
     const target = unitAt(s, a.target)!;
     if (a.ability === 'heal') {

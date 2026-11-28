@@ -1,10 +1,12 @@
 // Bulk AI-against-AI matches with a summary block, for tuning.
 // npm run sim:ai -- --matches 100 --seed 1 --a normal --b hard --max-rounds 60 --swap --jobs 3 [--factions woodland,mongols] [--json out.jsonl [--actions]]
 // npm run sim:adaptive -- --matches 6 [--seed 1] [--max-rounds 60]
+// Three seats: npm run sim:ai -- --players 3 [--teams 0,0,1] [--c normal] [--factions spartans,mongols,woodland] --swap
+//   (--swap then plays each seed again with the seats reversed: factions, teams and levels; a short summary is printed)
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { TACTICS, adaptiveSeries, census, runMatch, summarize } from '../src/ai/sim';
-import type { SeatSpec, SimOpts, SimResult } from '../src/ai/sim';
+import type { SeatSpec, Seats, SimOpts, SimResult } from '../src/ai/sim';
 import { FACTIONS, HERO_TRAITS } from '../src/engine/index';
 import type { FactionId, TreasureOutcome } from '../src/engine/index';
 
@@ -33,7 +35,11 @@ if (flag('adaptive')) {
   process.exit(0);
 }
 
+const players = Number(opt('players', '2'));
+if (players !== 2 && players !== 3) throw new Error(`--players is 2 or 3, not ${players}`);
+const three = players === 3;
 const seats: [SeatSpec, SeatSpec] = [seatOf(opt('a', 'normal')), seatOf(opt('b', 'normal'))];
+const seats3: Seats<SeatSpec> = [...seats, seatOf(opt('c', 'normal'))];
 // rules 11: the pair of factions to play (the first takes seat a; --swap exchanges them, as for the default pair)
 function factionsOf(text: string): [FactionId, FactionId] {
   const pair = text.split(',');
@@ -42,14 +48,35 @@ function factionsOf(text: string): [FactionId, FactionId] {
   }
   return pair as [FactionId, FactionId];
 }
-const pairing = factionsOf(opt('factions', 'spartans,mongols'));
-const played = [...new Set(pairing)];
+function factions3Of(text: string): Seats<FactionId> {
+  const list = text.split(',');
+  if (list.length !== 3 || list.some((f) => !Object.hasOwn(FACTIONS, f))) {
+    throw new Error(`--factions takes three of ${Object.keys(FACTIONS).join(', ')} with --players 3, not ${text}`);
+  }
+  return list as Seats<FactionId>;
+}
+const pairing = three ? factionsOf('spartans,mongols') : factionsOf(opt('factions', 'spartans,mongols'));
+const trio = three ? factions3Of(opt('factions', 'spartans,mongols,woodland')) : null;
+const teamsText = opt('teams', '');
+const teams = teamsText === '' ? undefined : teamsText.split(',').map(Number);
+const played = [...new Set(trio ?? pairing)];
 const swap = flag('swap');
 const jobs = Math.max(1, Number(opt('jobs', '1')));
 
-// Every match this run plays, in order: each seed, then (with --swap) the same seed with the factions exchanged.
+// Every match this run plays, in order: each seed, then (with --swap) the same seed with the factions exchanged
+// (three seats: factions, teams and levels all reversed).
 const all: SimOpts[] = [];
 for (let i = 0; i < matches; i++) {
+  if (trio !== null) {
+    all.push({ seed: seed + i, factions: trio, seats: seats3, maxRounds, ...(teams === undefined ? {} : { teams }) });
+    if (swap) {
+      all.push({
+        seed: seed + i, factions: [...trio].reverse() as Seats<FactionId>, seats: [...seats3].reverse() as Seats<SeatSpec>, maxRounds,
+        ...(teams === undefined ? {} : { teams: [...teams].reverse() }),
+      });
+    }
+    continue;
+  }
   all.push({ seed: seed + i, factions: pairing, seats, maxRounds });
   if (swap) all.push({ seed: seed + i, factions: [pairing[1], pairing[0]], seats, maxRounds });
 }
@@ -96,6 +123,36 @@ process.stderr.write('\n');
 const json = opt('json', '');
 if (json !== '') writeFileSync(json, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');   // lines carry actions only with --actions
 const results: SimResult[] = lines.map(({ index: _index, ...r }) => ({ ...r, actions: r.actions ?? [] }));
+if (three) {
+  // A short three seat summary: win shares by seat, by faction and by side of a 2v1 (pair or lone), stalls, lengths.
+  const n3 = results.length || 1;
+  const credit = (r: SimResult, p: number): number => {
+    const w = r.winners ?? [];
+    if (!w.includes(p)) return 0;
+    return (r.winner !== null ? 1 : 0.5) / w.length;   // a team's win is shared by its seats; an adjudged stall counts half
+  };
+  const bySeat = [0, 1, 2].map((p) => results.reduce((a, r) => a + credit(r, p), 0) / n3);
+  const byFaction = played.map((f) => `${f} ${pct(results.reduce((a, r) => a + r.factions.reduce((b, g, p) => b + (g === f ? credit(r, p) : 0), 0), 0) / n3)}`);
+  const pairWins = results.filter((r) => r.teams !== undefined && new Set(r.teams).size === 2).map((r) => {
+    const tm = r.teams!;
+    const lone = tm.findIndex((x) => tm.filter((y) => y === x).length === 1);
+    const w = r.winners ?? [];
+    return w.length === 0 ? 'none' : w.includes(lone) ? 'lone' : 'pair';
+  });
+  const rounds = results.map((r) => r.rounds).sort((a, b) => a - b);
+  const mean = rounds.reduce((a, b) => a + b, 0) / n3;
+  const stalled = results.filter((r) => r.stalled);
+  console.log([
+    `three seats: matches ${results.length}  teams ${teamsText === '' ? 'none (1v1v1)' : teamsText}${swap ? ' and reversed' : ''}  seats a=${opt('a', 'normal')} b=${opt('b', 'normal')} c=${opt('c', 'normal')}  seed ${seed}  max rounds ${maxRounds}`,
+    `win share by seat (a team's win split among its seats, adjudged stalls half): first ${pct(bySeat[0]!)}  second ${pct(bySeat[1]!)}  third ${pct(bySeat[2]!)}`,
+    `win share by faction: ${byFaction.join('  ')}`,
+    ...(pairWins.length > 0 ? [`2v1: pair won ${pairWins.filter((x) => x === 'pair').length}  lone won ${pairWins.filter((x) => x === 'lone').length}  undecided ${pairWins.filter((x) => x === 'none').length}  of ${pairWins.length}`] : []),
+    `stalled ${stalled.length} of ${results.length}  rounds mean ${mean.toFixed(1)}  min ${rounds[0]}  median ${rounds[Math.floor((rounds.length - 1) / 2)]}  max ${rounds.at(-1)}`,
+    `refusals ${results.reduce((a, r) => a + r.refusals, 0)} (not moves ${results.reduce((a, r) => a + r.nonMoveRefusals, 0)})  replans ${results.reduce((a, r) => a + r.replans, 0)}`,
+    ...results.map((r) => `  seed ${r.seed} ${r.factions.join(',')} teams ${(r.teams ?? []).join(',')}: ${r.winner !== null ? `won by ${(r.winners ?? []).join('+')}` : `stalled, adjudged ${(r.winners ?? []).join('+') || 'none'}`} in ${r.rounds} rounds  cities ${r.sides.map((x) => x.cities).join('/')}`),
+  ].join('\n'));
+  process.exit(0);
+}
 const s = summarize(results);
 const per = s.perFaction;
 const trained = (f: FactionId): string => {

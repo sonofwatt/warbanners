@@ -657,7 +657,7 @@ must not be fresh.
   unit that is not guided: reach for unguided units is as before. It lasts the stamp it was given and no more.
 - **Smoke.** Target: a tile within 2 of the Keeper that has at least one friendly unit on it or next to it.
   Every friendly unit on that tile and next to it, the Keeper included if it is there, is veiled until the end
-  of its owner's next turn (`veilUntil` is the stamp plus 2). A veiled unit is hidden as a `hidden` unit is
+  of its owner's next turn (`veilUntil` is the stamp plus 2, or with three seats the stamp plus the players still in). A veiled unit is hidden as a `hidden` unit is
   (sections 14 and 15.4), whatever it stands on: an enemy sees it only from a unit or city next to it.
   A veil is not renewed by a smoke that does not reach the unit, and using an ability does not break it.
 - **The veil ends when its unit attacks.** An attack of any kind (a melee attack, a bow shot or a

@@ -1,5 +1,5 @@
 // The adaptive skill dial: how hard the AI plays, nudged toward an even game.
-import { maxHpOf, playerIncome } from '../engine';
+import { areFoes, maxHpOf, playerIncome, teamOf } from '../engine';
 import type { MatchState, PlayerId } from '../engine';
 import { unitValue } from './assess';
 
@@ -19,10 +19,18 @@ export function standingOf(state: MatchState, p: PlayerId): number {
   return 4 * cities + 2 * levels + army / 4 + 2 * state.players[p]!.techs.length + playerIncome(state, p);
 }
 
-// Positive when the AI is ahead. Against the average of the other players.
+// Positive when the AI is ahead. Its team's standing (itself and its living allies) against the average foe team's
+// (a lone foe in a two player match).
 export function gapOf(state: MatchState, ai: PlayerId): number {
-  const mine = standingOf(state, ai);
-  const others = state.players.filter(pl => pl.id !== ai).map(pl => standingOf(state, pl.id));
+  const mine = state.players.filter((pl) => pl.id === ai || (!areFoes(state, pl.id, ai) && pl.alive))
+    .reduce((a, pl) => a + standingOf(state, pl.id), 0);
+  const foeTeams = new Map<number, number>();
+  for (const pl of state.players) {
+    if (!areFoes(state, pl.id, ai)) continue;
+    const team = teamOf(state, pl.id);
+    foeTeams.set(team, (foeTeams.get(team) ?? 0) + standingOf(state, pl.id));
+  }
+  const others = [...foeTeams.values()];
   const theirs = others.length === 0 ? 0 : others.reduce((a, b) => a + b, 0) / others.length;
   return (mine - theirs) / Math.max(1, mine + theirs);
 }

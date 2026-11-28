@@ -1,9 +1,10 @@
 // The AI's reading of a believed state: where it is in danger, what it wants, and how good a position is.
 import {
   CONFIG, FACTIONS, UNITS, ambushes, attackOf, blockadeLoss, attackReach, baseAttackOf, coverAt, damageFor, distance, isHero, isHidden, key,
-  maxHpOf, maxMp, mountainStep, strikeDamage, growthNeeded, mirror, parseKey, playerIncome, range, restHealAt, statsOf, visibleTiles,
+  maxHpOf, maxMp, mountainStep, strikeDamage, growthNeeded, parseKey, playerIncome, range, restHealAt, statsOf, visibleTiles,
 } from '../engine';
 import type { City, Hex, HexKey, MatchState, PlayerId, Unit, UnitTypeId } from '../engine';
+import { foe, imagesOf, liveFoe, startCapitals, takeable } from './seats';
 import type { Persona, Skill } from './types';
 
 const WARRIOR_DEF = 3;            // danger is measured against a Warrior's defence
@@ -104,7 +105,7 @@ function strikeOf(b: MatchState, u: Unit): number {
     // the engine's reach: from a mountain a ranged unit has a tile more (rules 8), which is how the AI values a peak. A
     // flat credit for standing on one (1, 0.5, or 1 only near a seen enemy) left one or two hard matches stalled at 60
     // rounds in character.test.ts, so there is none.
-    if (e.owner === u.owner || distance(at, parseKey(e.pos)) > attackReach(b, u)) continue;
+    if (!foe(b, e.owner, u.owner) || distance(at, parseKey(e.pos)) > attackReach(b, u)) continue;
     const dmg = strikeEstimate(b, e, u, atk);   // the engine's damage, with the momentum cut (rules 7), the long shot cut (rules 8) and the ambush (rules 11)
     best = Math.max(best, enemyWorth(b, e) * Math.min(dmg, e.hp) / maxHpOf(e));
   }
@@ -125,7 +126,7 @@ export type DangerMap = Record<HexKey, number>;
 export function dangerMap(b: MatchState, me: PlayerId): DangerMap {
   const out: DangerMap = {};
   for (const e of b.units) {
-    if (e.owner === me || UNITS[e.type].atk === 0 || UNITS[e.type].range === 0) continue;
+    if (!foe(b, e.owner, me) || UNITS[e.type].atk === 0 || UNITS[e.type].range === 0) continue;   // an ally is no danger
     const atk = attackOf(b, e);
     for (const h of range(parseKey(e.pos), threatReach(b, e))) {
       const k = key(h);
@@ -150,7 +151,7 @@ export function hiddenDanger(b: MatchState, me: PlayerId, at: HexKey): number {
   const there = parseKey(at);
   let out = 0;
   for (const e of b.units) {
-    if (e.owner === me || UNITS[e.type].atk === 0 || UNITS[e.type].range === 0) continue;
+    if (!foe(b, e.owner, me) || UNITS[e.type].atk === 0 || UNITS[e.type].range === 0) continue;
     // a deliberate rough reach, as threatReach: full movement ignoring terrain, then a strike from no farther than it sees
     const reach = Math.floor(maxMp(b, e) / 2) + Math.min(UNITS[e.type].range, CONFIG.hiddenRevealRange);
     if (distance(parseKey(e.pos), there) > reach) continue;
@@ -185,13 +186,14 @@ export interface Risk { forests: ReadonlySet<HexKey>; tiles: ReadonlySet<HexKey>
 export function riskOf(b: MatchState, me: PlayerId): Risk {
   const forests = new Set<HexKey>();
   const tiles = new Set<HexKey>();
-  const rivals = b.players.filter((p) => p !== undefined && p.id !== me && p.alive && FACTIONS[p.faction].forestHidden);
+  const rivals = b.players.filter((p) => p !== undefined && liveFoe(b, p.id, me) && FACTIONS[p.faction].forestHidden);
   if (rivals.length === 0) return { forests, tiles };
   const visible = visibleTiles(b, me);
   const occupied = new Set(b.units.map((u) => u.pos));
   const spotters = [
-    ...b.units.filter((u) => u.owner === me && !u.blinded).map((u) => parseKey(u.pos)),
-    ...b.cities.filter((c) => c.owner === me).map((c) => parseKey(c.pos)),
+    // its own and its living allies' (who share its sight, so their spotting reveals a hidden unit too)
+    ...b.units.filter((u) => !foe(b, u.owner, me) && !u.blinded).map((u) => parseKey(u.pos)),
+    ...b.cities.filter((c) => c.owner === me || (!foe(b, c.owner, me) && b.players[c.owner]?.alive === true)).map((c) => parseKey(c.pos)),
   ];
   const near: Hex[] = [];            // rival territory tiles and seen rival units
   const ids = new Set(rivals.map((p) => p.id));
@@ -257,34 +259,38 @@ export function objectives(b: MatchState, me: PlayerId, persona: Persona): Objec
   };
   // A rival's capital: a seen city of theirs that is one, or their starting tile while it is unexplored. Since rules 7 a
   // taken capital is an ordinary city and the loser's capital moves, so a seen start tile counts only while it is one.
+  // Only a living foe's: an ally's capital is no target.
   const capitals = new Set<HexKey>();
+  const starts = startCapitals(b.players.length);
   for (const p of b.players) {
-    if (p === undefined || p.id === me || !p.alive) continue;
-    const at = CONFIG.capitals[p.id];
+    if (p === undefined || !liveFoe(b, p.id, me)) continue;
+    const at = starts[p.id];
     if (at !== undefined && b.tiles[at] !== undefined && !explored.has(at)) capitals.add(at);
   }
-  for (const c of b.cities) if (c.owner !== me && c.capital && b.players[c.owner]?.alive === true) capitals.add(c.pos);
+  for (const c of b.cities) if (c.capital && liveFoe(b, c.owner, me)) capitals.add(c.pos);
 
   for (const k of explored) {
     const tile = b.tiles[k];
     if (tile === undefined) continue;
     if (tile.village && !cityAtKey.has(k)) {
       add({ at: k, kind: 'village', value: VILLAGE_VALUE * (1 + persona.spread / 6) });
-      const m = key(mirror(parseKey(k)));
-      if (b.tiles[m] !== undefined && !explored.has(m)) add({ at: m, kind: 'explore', value: EXPLORE_VALUE });
+      for (const h of imagesOf(b.players.length, parseKey(k))) {   // the map's symmetry puts a village there too
+        const m = key(h);
+        if (b.tiles[m] !== undefined && !explored.has(m)) add({ at: m, kind: 'explore', value: EXPLORE_VALUE });
+      }
     }
     if (tile.treasure) add({ at: k, kind: 'treasure', value: TREASURE_VALUE });
   }
   for (const c of b.cities) {
-    if (c.owner === me || capitals.has(c.pos)) continue;
+    if (!takeable(b, c, me) || capitals.has(c.pos)) continue;   // never an ally's
     add({ at: c.pos, kind: 'enemyCity', value: cityWorth(c) });
   }
   for (const at of capitals) {
     const c = cityAtKey.get(at);
     if (!explored.has(at)) add({ at, kind: 'enemyCapital', value: CAPITAL_VALUE });
-    else if (c !== undefined && c.owner !== me) add({ at, kind: 'enemyCapital', value: Math.max(CAPITAL_VALUE, cityWorth(c)) });
+    else if (c !== undefined && takeable(b, c, me)) add({ at, kind: 'enemyCapital', value: Math.max(CAPITAL_VALUE, cityWorth(c)) });
   }
-  const enemies = b.units.filter((u) => u.owner !== me).map((u) => parseKey(u.pos));
+  const enemies = b.units.filter((u) => foe(b, u.owner, me)).map((u) => parseKey(u.pos));
   const unexplored = Object.keys(b.tiles).filter((k) => !explored.has(k));
   for (const c of b.cities) {
     if (c.owner !== me) continue;
@@ -315,7 +321,7 @@ export interface Ctx {
 function exposed(b: MatchState, c: City): boolean {
   if (b.units.some((u) => u.pos === c.pos)) return false;
   const at = parseKey(c.pos);
-  return b.units.some((e) => e.owner !== c.owner && UNITS[e.type].move > 0 && !UNITS[e.type].traits.includes('noCityCapture') && distance(at, parseKey(e.pos)) <= maxMp(b, e) / 2);
+  return b.units.some((e) => foe(b, e.owner, c.owner) && UNITS[e.type].move > 0 && !UNITS[e.type].traits.includes('noCityCapture') && distance(at, parseKey(e.pos)) <= maxMp(b, e) / 2);
 }
 
 // What valueOf takes off for this own city while it stands exposed, or 0 when it does not.
@@ -359,7 +365,7 @@ function lazyVisible(b: MatchState, me: PlayerId): Visible {
 // A steady unit (the Piper) keeps the units beside it from being lured: worth this much for each own unit beside it
 // that a seen luring enemy could reach next turn, up to STEADY_CAP of them.
 function steadyCredit(b: MatchState, u: Unit): number {
-  const lurers = b.units.filter((e) => e.owner !== u.owner && has(e, 'retreat')
+  const lurers = b.units.filter((e) => foe(b, e.owner, u.owner) && has(e, 'retreat')
     && FACTIONS[b.players[e.owner]?.faction ?? 'spartans'].canLure);
   if (lurers.length === 0) return 0;
   const at = parseKey(u.pos);
@@ -372,7 +378,7 @@ function steadyCredit(b: MatchState, u: Unit): number {
 // TAUNT_VALUE when an own phalanx unit and another own unit are both within its reach next turn, so the taunt turns
 // its blow from the weaker unit onto the Hoplite; 0 otherwise. valueOf has no term for it, so the planner adds it.
 export function tauntCredit(b: MatchState, me: PlayerId, at: HexKey): number {
-  const e = b.units.find((x) => x.pos === at && x.owner !== me);
+  const e = b.units.find((x) => x.pos === at && foe(b, x.owner, me));
   if (e === undefined || e.taunted) return 0;
   const reach = threatReach(b, e);
   const near = b.units.filter((o) => o.owner === me && distance(parseKey(o.pos), parseKey(at)) <= reach);
@@ -390,7 +396,7 @@ function unitTerms(b: MatchState, ctx: Ctx, u: Unit, visible: Visible): number {
   const hpShare = u.hp / maxHp;
   let v = worth * hpShare;
 
-  if ((city !== undefined && city.owner !== me && !UNITS[u.type].traits.includes('noCityCapture')) || (city === undefined && tile?.village === true)) {
+  if ((city !== undefined && takeable(b, city, me) && !UNITS[u.type].traits.includes('noCityCapture')) || (city === undefined && tile?.village === true)) {
     v += STANDING_ON_PRIZE * (1 + persona.spread / 6);
   }
   if (tile?.treasure === true) v += STANDING_ON_PRIZE;
@@ -428,7 +434,7 @@ function unitTerms(b: MatchState, ctx: Ctx, u: Unit, visible: Visible): number {
   // The pull of the most attractive objective, its value less its distance. While a seen enemy is in
   // reach only cities (to take or to defend) still pull, so a fight never makes the army forget them.
   const reach = threatReach(b, u);
-  const engaged = b.units.some((e) => e.owner !== me && distance(at, parseKey(e.pos)) <= reach);
+  const engaged = b.units.some((e) => foe(b, e.owner, me) && distance(at, parseKey(e.pos)) <= reach);
   const noCapture = UNITS[u.type].traits.includes('noCityCapture');
   let pull = -Infinity;
   for (const g of goals) {
@@ -448,8 +454,8 @@ function unitTerms(b: MatchState, ctx: Ctx, u: Unit, visible: Visible): number {
 // each round, which breaks the even deadlocks (four cities each, armies at home) that made most of the other stalls.
 export function pressOf(b: MatchState, me: PlayerId): number {
   let own = 0; let theirs = 0;
-  for (const c of b.cities) if (c.owner === me) own += 1; else theirs += 1;
-  const late = 1 + LATE_PRESS * Math.max(0, Math.floor(b.stamp / 2) - LATE_ROUND);
+  for (const c of b.cities) if (c.owner === me) own += 1; else if (takeable(b, c, me)) theirs += 1;
+  const late = 1 + LATE_PRESS * Math.max(0, Math.floor(b.stamp / b.players.length) - LATE_ROUND);   // rounds: a turn per seat
   return Math.max(late, theirs > 0 && own >= PRESS_SHARE * theirs ? PRESS_PULL : 1);
 }
 
@@ -465,17 +471,18 @@ export function valueOf(b: MatchState, ctx: Ctx): number {
     if (c.owner === me) {
       v += worth; growth += c.growth + LEVEL_WORTH * (c.level + c.growth / growthNeeded(b, c));
       v -= exposureCost(b, ctx, c);
-    } else v -= worth;
+    } else if (takeable(b, c, me)) v -= worth;   // an ally's city counts for neither side
   }
   // rules 8: income is counted after the blockades of own cities, and every blockaded enemy city is worth its cut
   let cut = 0;
-  for (const p of b.players) if (p.id !== me) cut += blockadeLoss(b, p.id);
+  for (const p of b.players) if (foe(b, p.id, me)) cut += blockadeLoss(b, p.id);
   v += skill.economy * (3 * (playerIncome(b, me) - blockadeLoss(b, me)) + BLOCKADE_WEIGHT * cut + GOLD_WEIGHT * self.gold + 3 * self.techs.length + growth);
   v += EXPLORED_WEIGHT * self.explored.length;
 
   const visible = lazyVisible(b, me);
   for (const u of b.units) {
-    if (u.owner !== me) { v -= enemyWorth(b, u) * u.hp / maxHpOf(u); continue; }
+    if (foe(b, u.owner, me)) { v -= enemyWorth(b, u) * u.hp / maxHpOf(u); continue; }
+    if (u.owner !== me) continue;   // an ally's unit counts for neither side
     v += unitTerms(b, ctx, u, visible);
   }
   v += persona.formation * formationTotal(b, b.units, me);

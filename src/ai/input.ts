@@ -1,5 +1,6 @@
-import { FACTIONS, RULES_VERSION, startTech, key, mirror, parseKey, playerView, range } from '../engine';
+import { FACTIONS, RULES_VERSION, areFoes, startTech, key, parseKey, playerView, range } from '../engine';
 import type { HexKey, MatchState, Player, PlayerId, TechId, Tile } from '../engine';
+import { imagesOf } from './seats';
 import type { AiInput, Rival } from './types';
 
 const ARCHERY_BELIEF_TURNS = 4;    // rules 11: a Woodland rival this many turns in is believed to know Archery
@@ -10,17 +11,25 @@ export function aiInputFor(state: MatchState, player: PlayerId): AiInput {
   if (self === undefined) throw new Error(`no player ${player}`);
   const rivals: Rival[] = state.players
     .filter((p) => p.id !== player)
-    .map((p) => ({ id: p.id, faction: p.faction, alive: p.alive, turnsTaken: p.turnsTaken }));
+    .map((p) => ({
+      id: p.id, faction: p.faction, alive: p.alive, turnsTaken: p.turnsTaken,
+      ...(state.teams === undefined ? {} : { team: state.teams[p.id]! }),
+    }));
   return {
     me: player, self: structuredClone(self), rivals, stamp: state.stamp, radius: state.radius,
-    view: playerView(state, player),
+    view: playerView(state, player),          // carries the teams when the match has them
+    ...(state.teams === undefined ? {} : { team: state.teams[player]! }),
   };
 }
 
+// An unseen tile is guessed from the first seen tile the map's symmetry makes alike (its mirror, or with three seats
+// one of its rotations), else a field.
 function guessTile(input: AiInput, k: HexKey): Tile {
   const seen = input.view.tiles[k];
   if (seen !== undefined) return structuredClone(seen);
-  const terrain = input.view.tiles[key(mirror(parseKey(k)))]?.terrain ?? 'field';
+  const seats = input.rivals.length + 1;
+  const like = imagesOf(seats, parseKey(k)).map((h) => input.view.tiles[key(h)]).find((t) => t !== undefined);
+  const terrain = like?.terrain ?? 'field';
   return { terrain, resource: null, building: null, harvested: false, road: false, village: false, treasure: false, cityId: null };
 }
 
@@ -52,7 +61,9 @@ export function believedState(input: AiInput, opts: { guess?: boolean } = {}): M
     nextCityId: cities.reduce((m, c) => Math.max(m, c.id + 1), 0),
     winner: null,
   };
-  const snares = (input.view.snares ?? []).filter((n) => n.owner === input.me);
+  if (input.view.teams !== undefined) b.teams = [...input.view.teams];   // so areFoes works on the believed state
+  // the player's own snares and its allies' (the view holds no foe's); an ally's never springs on the player
+  const snares = (input.view.snares ?? []).filter((n) => !areFoes(b, n.owner, input.me));
   if (snares.length > 0) b.snares = structuredClone(snares);
   return b;
 }

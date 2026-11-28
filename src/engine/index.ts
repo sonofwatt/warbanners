@@ -19,7 +19,7 @@ export { blockadeOf, blockadeLoss, cityIncome, playerIncome, growthNeeded, addGr
 export type { Blockade } from './economy';
 export { bowShot, chargeTile, forestEyeReach, isHidden, isVeiled, normalRange, snareAt } from './woodland';
 export { isConnected } from './connect';
-export { areFoes, teamOf, winners } from './teams';
+export { areFoes, teamOf, turnsPerRound, winners } from './teams';
 export { UNITS } from './data/units';
 export { TECHS, TECH_TREE, BRANCHES } from './data/techs';
 export type { BranchId, TechDef } from './data/techs';
@@ -27,7 +27,7 @@ export { FACTIONS } from './data/factions';
 export { CONFIG } from './data/config';
 export { ABILITIES, RULES_VERSION, DEEDS, HERO_TRAITS } from './types';
 export type * from './types';
-export { key, parseKey, distance, neighbors, range, mirror } from './hex';
+export { key, parseKey, distance, neighbors, range, mirror, rotate } from './hex';
 export type { Hex, HexKey } from './hex';
 export type { PlayerView } from './vision';
 export { trainRefusal, campTrainRefusal, unitsOf } from './training';

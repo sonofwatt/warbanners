@@ -69,6 +69,7 @@ export function canSeeUnit(
 export interface PlayerView {
   player: PlayerId; tiles: Record<HexKey, Tile>; cities: City[]; units: Unit[]; visible: HexKey[];
   snares?: Snare[];          // rules 11: the viewer's own snares (and its teammates'), oldest first; absent when none
+  teams?: number[];          // the match's teams, public; absent when the match has none (every two player match)
 }
 
 // The view is a copy that shares nothing with the match. It is made field by field rather than with structuredClone,
@@ -93,5 +94,6 @@ export function playerView(s: MatchState, player: PlayerId): PlayerView {
   // says the enemy has any
   const snares = (s.snares ?? []).filter((n) => !areFoes(s, n.owner, player)).map((n) => ({ ...n }));
   if (snares.length > 0) view.snares = snares;
+  if (s.teams !== undefined) view.teams = [...s.teams];
   return view;
 }

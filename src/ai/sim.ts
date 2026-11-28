@@ -1,14 +1,17 @@
 // Bulk AI-against-AI matches for tuning: plays whole matches with the real turn driver and measures each side.
-import { CONFIG, FACTIONS, UNITS, createMatch, distance, factionUnits, isHero, parseKey, reachable, startTech, unitTech } from '../engine';
+import { CONFIG, FACTIONS, UNITS, areFoes, createMatch, distance, factionUnits, isHero, parseKey, reachable, startTech, unitTech } from '../engine';
 import type { Action, FactionId, HeroTraitId, MatchState, PlayerId, RewardId, TechId, Trait, TreasureOutcome, Unit, UnitTypeId } from '../engine';
 import { adaptStep, betweenMatches, gapOf, standingOf } from './adapt';
 import type { AdaptState } from './adapt';
 import { runAiTurn } from './driver';
+import { takeable } from './seats';
 import { LEVEL_DIAL } from './types';
 import type { AiLevel } from './types';
 
 export type SeatSpec = { level: Exclude<AiLevel, 'adaptive'> } | { dial: number } | { adaptive: number };   // adaptive: its starting dial
-export interface SimOpts { seed: number; factions: [FactionId, FactionId]; seats: [SeatSpec, SeatSpec]; maxRounds: number }
+// Two seats, or three (factions and seats of length 3); teams as MatchSettings.teams, absent for every seat its own.
+export type Seats<T> = [T, T, ...T[]];
+export interface SimOpts { seed: number; factions: Seats<FactionId>; seats: Seats<SeatSpec>; maxRounds: number; teams?: number[] }
 export interface SideMetrics {
   cities: number; citiesAtRound10: number; unitsTrained: Partial<Record<UnitTypeId, number>>;
   attacks: number; kills: number; lures: number; lureOntoCapturable: number; luredCaptures: number;
@@ -49,16 +52,18 @@ const TACTIC_TRAIT: Partial<Record<Tactic, Trait>> = {
   pathfinder: 'pathfinder', campTrain: 'camp',
 };
 export interface SimResult {
-  seed: number; factions: [FactionId, FactionId]; winner: PlayerId | null; stalled: boolean; adjudged: PlayerId | null;
-  rounds: number; refusals: number; nonMoveRefusals: number; replans: number; dials: number[]; sides: [SideMetrics, SideMetrics];
+  seed: number; factions: Seats<FactionId>; winner: PlayerId | null; stalled: boolean; adjudged: PlayerId | null;
+  rounds: number; refusals: number; nonMoveRefusals: number; replans: number; dials: number[]; sides: Seats<SideMetrics>;
   firstHero: PlayerId | null; firstHeroRound: number | null;   // the owner of the first unit to reach hero status, and the round
   actions: Action[];                                           // every action played, in order
+  // three seats only (absent with two): the teams played, and the winning team's seats (or, stalled, the adjudged team's)
+  teams?: number[]; winners?: PlayerId[];
 }
 
 const ROUND_FOR_CITIES = 10;
 export const CHAIN_SWEEP_KILLS = 3;
 
-const roundsOf = (s: MatchState): number => Math.floor(s.stamp / 2);
+const roundsOf = (s: MatchState): number => Math.floor(s.stamp / s.players.length);   // a turn per seat
 const isMounted = (t: UnitTypeId): boolean => (UNITS[t].traits as readonly string[]).includes('mounted');
 const isChain = (t: UnitTypeId): boolean => (UNITS[t].traits as readonly string[]).includes('chain');
 const citiesOf = (s: MatchState, p: PlayerId): number => s.cities.filter((c) => c.owner === p).length;
@@ -87,14 +92,14 @@ const tally = (side: SideMetrics, t: Tactic): void => { side.tactics[t] = (side.
 // Which tactics the side could use this turn, from the units it has as the turn starts.
 function markPossible(s: MatchState, me: PlayerId, side: SideMetrics): void {
   const faction = s.players[me]!.faction;
-  const rival = s.players.find((p) => p.id !== me);
+  const luringFoe = s.players.some((p) => areFoes(s, p.id, me) && FACTIONS[p.faction].canLure);
   const explored = new Set(s.players[me]!.explored);
   for (const u of s.units) {
     if (u.owner !== me) continue;
     for (const [t, trait] of Object.entries(TACTIC_TRAIT) as [Tactic, Trait][]) {
       if (!hasT(u, trait)) continue;
       if (t === 'lure' && !FACTIONS[faction].canLure) continue;
-      if (t === 'steady' && (rival === undefined || !FACTIONS[rival.faction].canLure)) continue;
+      if (t === 'steady' && !luringFoe) continue;
       // a pathfinder step needs an unexplored tile within the move; since rules 8 no unit has the trait (the Scout lost it)
       if (t === 'pathfinder' && !Object.keys(reachable(s, u.id)).some((k) => !explored.has(k))) continue;
       side.possible[t] = true;
@@ -114,7 +119,7 @@ function adjacentShareOf(s: MatchState, p: PlayerId): number | null {
 // A tile a unit of `p` could capture: a village with no city on it, or a city p does not own.
 function capturableFor(s: MatchState, p: PlayerId, k: string): boolean {
   const city = s.cities.find((c) => c.pos === k);
-  if (city !== undefined) return city.owner !== p;
+  if (city !== undefined) return takeable(s, city, p);
   return s.tiles[k]?.village === true;
 }
 
@@ -125,14 +130,15 @@ function seatDial(spec: SeatSpec): number {
 }
 
 export function runMatch(o: SimOpts): SimResult {
-  let s = createMatch({ seed: o.seed, factions: o.factions });
-  const sides: [SideMetrics, SideMetrics] = [emptySide(), emptySide()];
+  let s = createMatch({ seed: o.seed, factions: o.factions, ...(o.teams === undefined ? {} : { teams: o.teams }) });
+  const n = o.factions.length;
+  const sides = Array.from({ length: n }, emptySide) as Seats<SideMetrics>;
   const adapt: (AdaptState | null)[] = o.seats.map((spec) => ('adaptive' in spec ? { dial: spec.adaptive, trend: 0 } : null));
-  const shares: number[][] = [[], []];
+  const shares: number[][] = Array.from({ length: n }, () => []);
   const lured = new Map<number, string>();       // unit id -> the capturable tile a lure pulled it onto
   const dials: number[] = [];
   let refusals = 0; let nonMoveRefusals = 0; let replans = 0;
-  let citiesAt10: [number, number] | null = null;
+  let citiesAt10: number[] | null = null;
   const actions: Action[] = [];
   let firstHero: PlayerId | null = null; let firstHeroRound: number | null = null;
 
@@ -202,7 +208,7 @@ export function runMatch(o: SimOpts): SimResult {
       for (const e of events) {
         if (e.type === 'died') {
           const dead = before.units.find((x) => x.id === e.unit);
-          if (dead !== undefined && dead.owner !== me) {
+          if (dead !== undefined && areFoes(before, dead.owner, me)) {
             side.kills += 1;
             if (attacker !== undefined) {
               killsBy.set(attacker.id, (killsBy.get(attacker.id) ?? 0) + 1);
@@ -244,26 +250,41 @@ export function runMatch(o: SimOpts): SimResult {
       if (n >= 2) side.doubleKills += 1;
     }
     s = log.state;
-    if (citiesAt10 === null && roundsOf(s) >= ROUND_FOR_CITIES) citiesAt10 = [citiesOf(s, 0), citiesOf(s, 1)];
+    if (citiesAt10 === null && roundsOf(s) >= ROUND_FOR_CITIES) citiesAt10 = s.players.map((p) => citiesOf(s, p.id));
   }
 
   const stalled = s.winner === null;
   let adjudged: PlayerId | null = null;
-  if (stalled) {
+  let winners: PlayerId[] | undefined;
+  if (n === 2 && stalled) {
     const a0 = standingOf(s, 0); const a1 = standingOf(s, 1);
     adjudged = a0 > a1 ? 0 : a1 > a0 ? 1 : null;
+  } else if (n !== 2) {
+    // three seats: a stall goes to the team with the best total standing among its living players (none on a tie)
+    const team = (p: PlayerId): number => s.teams?.[p] ?? p;
+    if (stalled) {
+      const totals = new Map<number, number>();
+      for (const p of s.players) if (p.alive) totals.set(team(p.id), (totals.get(team(p.id)) ?? 0) + standingOf(s, p.id));
+      const ranked = [...totals.entries()].sort((x, y) => y[1] - x[1]);
+      if (ranked.length > 0 && (ranked.length === 1 || ranked[0]![1] > ranked[1]![1])) {
+        adjudged = s.players.find((p) => team(p.id) === ranked[0]![0])!.id;
+      }
+    }
+    const top = s.winner ?? adjudged;
+    winners = top === null ? [] : s.players.filter((p) => team(p.id) === team(top)).map((p) => p.id);
   }
-  const at10 = citiesAt10 ?? [citiesOf(s, 0), citiesOf(s, 1)];
-  for (const p of [0, 1] as const) {
-    sides[p].cities = citiesOf(s, p);
-    sides[p].citiesAtRound10 = at10[p];
-    sides[p].techs = [...s.players[p]!.techs];
+  const at10 = citiesAt10 ?? s.players.map((p) => citiesOf(s, p.id));
+  sides.forEach((side, p) => {
+    side.cities = citiesOf(s, p);
+    side.citiesAtRound10 = at10[p]!;
+    side.techs = [...s.players[p]!.techs];
     const sh = shares[p]!;
-    sides[p].adjacentShare = sh.length === 0 ? 0 : sh.reduce((x, y) => x + y, 0) / sh.length;
-  }
+    side.adjacentShare = sh.length === 0 ? 0 : sh.reduce((x, y) => x + y, 0) / sh.length;
+  });
   return {
     seed: o.seed, factions: o.factions, winner: s.winner, stalled, adjudged, rounds: roundsOf(s),
     refusals, nonMoveRefusals, replans, dials, sides, firstHero, firstHeroRound, actions,
+    ...(n === 2 ? {} : { teams: o.teams ?? s.players.map((p) => p.id), winners }),
   };
 }
 

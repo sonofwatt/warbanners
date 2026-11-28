@@ -26,8 +26,11 @@ export function canCapture(s: MatchState, unitId: number): boolean {
   const u = settled(s, unitId);
   if (u === undefined) return false;
   const city = cityAt(s, u.pos);
-  // never a city of its own or an ally's
-  if (city !== undefined) return areFoes(s, city.owner, u.owner) && !UNITS[u.type].traits.includes('noCityCapture');
+  // never a city of its own or a living ally's; a city left by a player who is out (resigned) is anyone's to take
+  if (city !== undefined) {
+    const open = areFoes(s, city.owner, u.owner) || (city.owner !== u.owner && s.players[city.owner]?.alive !== true);
+    return open && !UNITS[u.type].traits.includes('noCityCapture');
+  }
   return tileAt(s, u.pos)?.village === true;
 }
 

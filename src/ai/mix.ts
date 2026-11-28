@@ -4,6 +4,7 @@ import {
   harvestTech, maxHpOf, parseKey, playerIncome, rewardOptions, roadTech, unitCapacity, unitCost, unitTech, unitsOf, wallsTech,
 } from '../engine';
 import type { BuildingId, City, FactionId, MatchState, PlayerId, Resource, RewardId, TechId, UnitTypeId } from '../engine';
+import { foe, takeable } from './seats';
 import type { Persona } from './types';
 
 const DEFICIT_WEIGHT = 10;     // per share point the army is short of the persona's target mix
@@ -57,13 +58,13 @@ export function availableTypes(b: MatchState, me: PlayerId): UnitTypeId[] {
 // plus how well it answers the enemy units and cities the player sees. Higher is more wanted.
 export function unitScores(b: MatchState, me: PlayerId, persona: Persona, types: readonly UnitTypeId[]): Map<UnitTypeId, number> {
   const own = b.units.filter((u) => u.owner === me);
-  const enemies = b.units.filter((u) => u.owner !== me);
+  const enemies = b.units.filter((u) => foe(b, u.owner, me));   // an ally's units need no answer
   const weight = (t: UnitTypeId): number => persona.mix[t] ?? 0;
   const totalWeight = types.reduce((a, t) => a + weight(t), 0) || 1;
   const n = enemies.length || 1;
   const share = (f: (t: UnitTypeId) => boolean): number => enemies.filter((e) => f(e.type)).length / n;
   const seen = { mounted: share(isMounted), ranged: share(isRanged), heavy: share(isHeavy) };
-  const enemyCity = b.cities.some((c) => c.owner !== me) ? CITY_COUNTER : 0;
+  const enemyCity = b.cities.some((c) => takeable(b, c, me)) ? CITY_COUNTER : 0;
   const out = new Map<UnitTypeId, number>();
   for (const t of types) {
     if (weight(t) <= 0) { out.set(t, -Infinity); continue; }
@@ -183,7 +184,7 @@ function preferredReward(b: MatchState, me: PlayerId, city: City, [first, second
   const strong = own.filter((u) => UNITS[u.type].atk >= STRONG_ATK).length;
   if (strong < CHAMPION_STRONG) return 'champion';
   if (own.length >= BIG_ARMY) return 'support';
-  const attacking = b.cities.some((c) => c.owner !== me
+  const attacking = b.cities.some((c) => takeable(b, c, me)
     && own.some((u) => distance(parseKey(u.pos), parseKey(c.pos)) <= ATTACK_RANGE));
   if (attacking) return 'champion';
   return own.length >= SUPPORT_ARMY ? 'support' : 'champion';

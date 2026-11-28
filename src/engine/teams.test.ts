@@ -344,6 +344,45 @@ describe('teams: turns and victory', () => {
     expect(r.state.cities.find((c) => c.pos === '4,0')!.owner).toBe(0);
     expect(r.state.winner).toBeNull();
   });
+
+  test('a resigned ally city may be taken by its teammate, and by the foe', () => {
+    let s = cities3([0, 1, 1]);
+    s = must(applyAction(s, { type: 'resign', player: 2 }));
+    expect(s.winner).toBeNull();
+    const mate = capture(structuredClone(s), 1, '0,4');
+    expect(mate.state.cities.find((c) => c.pos === '0,4')!.owner).toBe(1);
+    expect(mate.events.filter((e) => e.type === 'eliminated')).toEqual([]);
+    const foe = capture(structuredClone(s), 0, '0,4');
+    expect(foe.state.cities.find((c) => c.pos === '0,4')!.owner).toBe(0);
+    // a living ally's city stays closed
+    const t = cities3([0, 1, 1]);
+    t.current = 1;
+    const u = addUnit(t, 'warrior', 1, 0, 4);
+    expect(canCapture(t, u.id)).toBe(false);
+  });
+});
+
+describe('teams: the view and stamp durations', () => {
+  test('the view carries the teams only when the match has them', () => {
+    expect('teams' in playerView(blankMatch({ factions: ['spartans', 'mongols'] }), 0)).toBe(false);
+    expect('teams' in playerView(tri(null), 0)).toBe(false);
+    const v = playerView(tri([0, 1, 1]), 0);
+    expect(v.teams).toEqual([0, 1, 1]);
+    expect(areFoes(v, 1, 2)).toBe(false);
+    expect(areFoes(v, 0, 2)).toBe(true);
+  });
+
+  test('a smoke veil lasts to the end of the owner next turn with three seats, and with one of them out', () => {
+    const veil = (out: boolean): number | undefined => {
+      const s = blankMatch({ factions: ['woodland', 'mongols', 'spartans'] });
+      if (out) s.players[2]!.alive = false;
+      const keeper = addUnit(s, 'smokeKeeper', 0, 0, 0);
+      const { state } = run(s, { type: 'ability', unit: keeper.id, ability: 'smoke', target: '0,0' });
+      return state.units.find((u) => u.id === keeper.id)!.veilUntil;
+    };
+    expect(veil(false)).toBe(5 + 3);   // blankMatch starts at stamp 5
+    expect(veil(true)).toBe(5 + 2);
+  });
 });
 
 // A seeded picker that plays to a finish: a capture first, then an attack, then a move that brings the unit nearer a

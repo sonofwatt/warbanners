@@ -3,7 +3,8 @@ import type { FactionId, Player, PlayerId, PlayerView, TechId, UnitTypeId } from
 export type AiLevel = 'easy' | 'normal' | 'hard' | 'adaptive';
 
 // Public facts about another player: nothing a person could not read off the scoreboard.
-export interface Rival { id: PlayerId; faction: FactionId; alive: boolean; turnsTaken: number }
+// team: its team, present only when the match has teams (three seats); the view carries the same list.
+export interface Rival { id: PlayerId; faction: FactionId; alive: boolean; turnsTaken: number; team?: number }
 
 // Everything the AI may know when it plays. Built only by aiInputFor.
 export interface AiInput {
@@ -13,6 +14,7 @@ export interface AiInput {
   stamp: number;             // public: the turn counter both players see
   radius: number;
   view: PlayerView;
+  team?: number;             // its own team, present only when the match has teams
 }
 
 // The three fixed difficulty levels as positions on the skill dial.

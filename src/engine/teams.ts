@@ -26,3 +26,9 @@ export function sightMates(s: Pick<MatchState, 'teams' | 'players'>, player: Pla
   for (const p of s.players) if (p.alive && !areFoes(s, p.id, player)) out.add(p.id);
   return out;
 }
+
+// The turns in one round: one per living player (2 in every two player match). A duration counted in stamps that
+// means "until the owner's next turn" or "for N rounds" is scaled by it, so it lasts as many rounds with three seats.
+export function turnsPerRound(s: Pick<MatchState, 'players'>): number {
+  return s.players.filter((p) => p.alive).length;
+}

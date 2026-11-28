@@ -15,6 +15,7 @@ import { aiInputFor, believedState, viewKey } from './input';
 import { availableTypes, chooseReward, chooseTech, chooseUnit, techGivesSomething } from './mix';
 import { PERSONAS } from './persona';
 import { connectingChains } from './roads';
+import { foe } from './seats';
 import { skillFor } from './skill';
 import { LEVEL_DIAL } from './types';
 import type { AiInput, Persona } from './types';
@@ -85,7 +86,7 @@ function canKillThisTurn(b: MatchState, u: Unit): boolean {
   const reach = canMove(u) && !perched ? u.mp / 2 + UNITS[u.type].range : attackReach(b, u);
   const at = parseKey(u.pos);
   const atk = attackOf(b, u) * healthFactor(u);
-  return b.units.some((e) => e.owner !== u.owner && distance(at, parseKey(e.pos)) <= reach
+  return b.units.some((e) => foe(b, e.owner, u.owner) && distance(at, parseKey(e.pos)) <= reach
     && strikeEstimate(b, e, u, atk) >= e.hp);
 }
 
@@ -112,7 +113,7 @@ export function snareScore(b: MatchState, me: PlayerId, at: HexKey): number {
   if (!inLand(at) && !neighbors(t).some((n) => inLand(key(n)))) return 0;
   const cities = b.cities.filter((c) => c.owner === me).map((c) => parseKey(c.pos));
   const onWay = b.units.some((e) => {
-    if (e.owner === me) return false;
+    if (!foe(b, e.owner, me)) return false;
     const from = parseKey(e.pos);
     const d = distance(from, t);
     return d <= SNARE_REACH && cities.some((c) => d + distance(t, c) <= distance(from, c) + SNARE_SLACK);
@@ -164,7 +165,7 @@ class TurnPlanner {
   constructor(input: AiInput, private readonly opts: PlanOpts) {
     this.b = believedState(input);
     this.me = input.me;
-    this.hidingRival = input.rivals.some((r) => r.alive && FACTIONS[r.faction].forestHidden);
+    this.hidingRival = input.rivals.some((r) => r.alive && foe(input.view, r.id, input.me) && FACTIONS[r.faction].forestHidden);
     const persona = PERSONAS[input.self.faction];
     this.ctx = {
       me: this.me, skill: skillFor(opts.dial), persona,
@@ -467,7 +468,7 @@ class TurnPlanner {
     if (c !== null && UNITS[u.type].atk > 0 && u.attacks > 0) {
       const from = [u.pos, ...(canMove(u) ? Object.keys(reachable(this.b, id)) : [])].map(parseKey);
       const survivable = (e: Unit, f: Hex): boolean => UNITS[e.type].range === 0 || counterEstimate(this.b, e, u, f) < u.hp;
-      const strikes = this.b.units.filter((e) => e.owner !== this.me);
+      const strikes = this.b.units.filter((e) => foe(this.b, e.owner, this.me));
       if (strikes.some((e) => from.some((f) => distance(f, parseKey(e.pos)) <= UNITS[u.type].range && survivable(e, f)))) return false;
     }
     // rules 8: a hunkered unit heals as its owner's turn ends, so the enemy's coming turn meets it with that heal in
@@ -516,7 +517,7 @@ class TurnPlanner {
   }
 
   private scoreAfter(s: MatchState, base: number, r: Applied, targetId: number | null): number {
-    const killed = r.events.some((e) => e.type === 'died' && unitIn(s, e.unit)?.owner !== this.me);
+    const killed = r.events.some((e) => { const d = e.type === 'died' ? unitIn(s, e.unit) : undefined; return e.type === 'died' && (d === undefined || foe(s, d.owner, this.me)); });
     const ctx = killed ? { ...this.ctx, danger: dangerMap(r.state, this.me) } : this.ctx;
     const focus = targetId !== null && this.ctx.hurt.has(targetId) ? this.ctx.skill.focus * 2 : 0;
     // A kill is preferred over chip damage, more so the stronger the victim: a habit that grows with the skill.
@@ -524,7 +525,7 @@ class TurnPlanner {
     for (const e of r.events) {
       if (e.type !== 'died') continue;
       const dead = unitIn(s, e.unit);
-      if (dead !== undefined && dead.owner !== this.me) kill += this.ctx.skill.focus * (KILL_FLAT + KILL_SHARE * unitValue(dead));
+      if (dead !== undefined && foe(s, dead.owner, this.me)) kill += this.ctx.skill.focus * (KILL_FLAT + KILL_SHARE * unitValue(dead));
     }
     return valueOf(r.state, ctx) - base + focus + kill;
   }
@@ -633,7 +634,7 @@ class TurnPlanner {
           continue;
         }
         const r = this.probe(s, a);
-        const targetId = s.units.find((t) => t.pos === target && t.owner !== this.me)?.id ?? null;
+        const targetId = s.units.find((t) => t.pos === target && foe(s, t.owner, this.me))?.id ?? null;
         const score = this.scoreAfter(s, base, r, targetId) + (ability === 'taunt' ? tauntCredit(s, this.me, target) : 0);
         push({ action: a, base: score, score, result: r });
       }

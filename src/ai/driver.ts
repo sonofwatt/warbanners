@@ -1,6 +1,6 @@
 // The AI turn driver: applies a plan's actions one by one, notices when the real view differs from what
 // the plan expected, and replans. The app runs the same three step functions with the worker in between.
-import { applyAction } from '../engine';
+import { applyAction, areFoes } from '../engine';
 import type { Action, GameEvent, MatchState, PlayerId } from '../engine';
 import { aiInputFor, viewKey } from './input';
 import { planTurn } from './plan';
@@ -36,13 +36,15 @@ const firstThink = (cur: Cursor): boolean => cur.plan === null && cur.refused.le
 
 // Did the plan believe its last applied action won the match? Only a capture can end a match (the planner
 // never resigns), and the believed state counts only seen cities, so it believes it has won exactly when
-// the view it expected after the capture shows no rival city. The planner then pushes endTurn without
-// applying it, and the real view after the capture differs from that belief whenever the win is not real.
-function believedWin(plan: Plan, next: number, me: PlayerId): boolean {
+// the view it expected after the capture shows no city of a living foe. The planner then pushes endTurn without
+// applying it, and the real view after the capture differs from that belief whenever the win is not real. Teams and
+// who is still in are public, so they are read from the real match (in a two player match: no rival city at all).
+function believedWin(plan: Plan, next: number, me: PlayerId, real: MatchState): boolean {
   if (plan.actions[next - 1]?.type !== 'capture') return false;
   try {
     const view = JSON.parse(plan.expect[next - 1] ?? '') as { cities?: { owner: PlayerId }[] };
-    return Array.isArray(view.cities) && view.cities.every((c) => c.owner === me);
+    return Array.isArray(view.cities)
+      && view.cities.every((c) => c.owner === me || !areFoes(real, c.owner, me) || real.players[c.owner]?.alive !== true);
   } catch {
     return false;
   }
@@ -52,7 +54,7 @@ export function aiStep(cur: Cursor, real: MatchState, seat: AiSeat): Step {
   const { plan, next } = cur;
   if (plan !== null) {
     const action = plan.actions[next] ?? END_TURN;   // a plan always ends with endTurn; this is a guard
-    if (action.type === 'endTurn' && believedWin(plan, next, seat.player)) return { kind: 'act', action };
+    if (action.type === 'endTurn' && believedWin(plan, next, seat.player, real)) return { kind: 'act', action };
     if (next === 0 || viewKey(aiInputFor(real, seat.player)) === plan.expect[next - 1]) return { kind: 'act', action };
   }
   const index = firstThink(cur) ? 0 : cur.replans + 1;
