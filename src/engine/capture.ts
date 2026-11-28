@@ -8,6 +8,7 @@ import { rngInt } from './rng';
 import { treasureUnitFor } from './economy';
 import { cityAt, firstFreeNeighbor, foundCity, removeUnit, spawnUnit, tileAt, unitById } from './state';
 import { passTurn } from './turn';
+import { areFoes, teamOf } from './teams';
 import { HERO_TRAITS } from './types';
 import type { Action, GameEvent, Handler, MatchState, PlayerId, Unit } from './types';
 
@@ -25,19 +26,29 @@ export function canCapture(s: MatchState, unitId: number): boolean {
   const u = settled(s, unitId);
   if (u === undefined) return false;
   const city = cityAt(s, u.pos);
-  if (city !== undefined) return city.owner !== u.owner && !UNITS[u.type].traits.includes('noCityCapture');
+  // never a city of its own or an ally's
+  if (city !== undefined) return areFoes(s, city.owner, u.owner) && !UNITS[u.type].traits.includes('noCityCapture');
   return tileAt(s, u.pos)?.village === true;
 }
 
-// rules 12: no player is left with cities, or a player resigns
+// rules 12: no player is left with cities, or a player resigns. The match is over when every living player is on one
+// team (in a two player match: one player is left); the winner is the lowest id on that team, alive or not.
 export function eliminate(s: MatchState, p: PlayerId, ev: GameEvent[]): void {
   s.players[p]!.alive = false;
   for (const u of s.units.filter((x) => x.owner === p)) removeUnit(s, u.id);
   ev.push({ type: 'eliminated', player: p });
   const alive = s.players.filter((x) => x.alive);
-  if (alive.length === 1) {
-    s.winner = alive[0]!.id;
-    ev.push({ type: 'matchOver', winner: alive[0]!.id });
+  const team = alive.length === 0 ? null : teamOf(s, alive[0]!.id);
+  if (team !== null && alive.every((x) => teamOf(s, x.id) === team)) {
+    const winner = s.players.find((x) => teamOf(s, x.id) === team)!.id;
+    s.winner = winner;
+    ev.push({ type: 'matchOver', winner });
+    return;
+  }
+  // The match goes on (three players only): the fallen player's snares go with its units.
+  if (s.snares !== undefined) {
+    s.snares = s.snares.filter((n) => n.owner !== p);
+    if (s.snares.length === 0) delete s.snares;
   }
 }
 
@@ -78,8 +89,10 @@ export const captureHandler: Handler<Extract<Action, { type: 'capture' }>> = (s,
     cityId = existing.id;
     u.mp = 0; u.attacks = 0; u.acted = true; u.itemTurn = s.stamp;
     ev.push({ type: 'captured', city: cityId, by: u.owner });
-    if (!s.cities.some((c) => c.owner === previous)) eliminate(s, previous, ev);
-    else if (lostCapital) moveCapital(s, previous, existing.pos, ev);
+    // a resigned player's cities stay theirs and may still be taken (three players): they are out already
+    const fallen = s.players[previous]?.alive !== true;
+    if (!fallen && !s.cities.some((c) => c.owner === previous)) eliminate(s, previous, ev);
+    else if (!fallen && lostCapital) moveCapital(s, previous, existing.pos, ev);
     return null;
   }
   u.mp = 0; u.attacks = 0; u.acted = true; u.itemTurn = s.stamp;

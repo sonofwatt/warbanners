@@ -4,6 +4,7 @@ import { FACTIONS } from './data/factions';
 import { UNITS } from './data/units';
 import { DIRS, add, distance, key, parseKey } from './hex';
 import type { HexKey } from './hex';
+import { areFoes } from './teams';
 import type { MatchState, PlayerId, Unit } from './types';
 
 // A unit veiled by a Smoke Keeper stays hidden through the stamp in `veilUntil`, whatever it stands on.
@@ -59,9 +60,10 @@ export function chargeTile(s: Pick<MatchState, 'tiles' | 'units' | 'players'>, a
   return null;
 }
 
-// rules 11, snare: is there a snare on `at` that a unit of `notOwner` would spring (one of another player's)?
-export function snareAt(s: Pick<MatchState, 'snares'>, at: HexKey, notOwner: PlayerId): boolean {
-  return s.snares?.some((n) => n.at === at && n.owner !== notOwner) === true;
+// rules 11, snare: is there a snare on `at` that a unit of `notOwner` would spring (one of a foe's: never its own or an
+// ally's)?
+export function snareAt(s: Pick<MatchState, 'snares'> & Partial<Pick<MatchState, 'teams'>>, at: HexKey, notOwner: PlayerId): boolean {
+  return s.snares?.some((n) => n.at === at && areFoes(s, n.owner, notOwner)) === true;
 }
 
 // rules 11, snare: add a snare of `owner` on `at`; past snareMax the owner's oldest simply disappears.

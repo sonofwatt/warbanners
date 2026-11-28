@@ -12,7 +12,7 @@ import type { MatchRecord } from '../src/app/record';
 import { writeSave } from '../src/app/saves';
 import { runMatch } from '../src/ai/sim';
 import { hashState, replay } from '../src/engine';
-import type { Action, HexKey, MatchSettings } from '../src/engine';
+import type { Action, FactionId, HexKey, MatchSettings } from '../src/engine';
 import { frames, openApp } from '../src/browser/harness';
 import { roadWearOf } from '../src/ui/board/roadWear';
 
@@ -109,7 +109,7 @@ function saveOf(settings: MatchSettings, actions: Action[], title: string): [str
 
 if (what === 'match') {
   const seed = Number(process.env.SEED ?? 5);
-  const settings: MatchSettings = { seed, factions: ['spartans', 'mongols'] };
+  const settings: MatchSettings & { factions: [FactionId, FactionId] } = { seed, factions: ['spartans', 'mongols'] };
   const played = runMatch({ seed, factions: settings.factions, seats: [{ level: 'normal' }, { level: 'normal' }], maxRounds: 45 });
   if (played.winner !== null) throw new Error(`seed ${seed} ended early`);
   const actions = played.actions;

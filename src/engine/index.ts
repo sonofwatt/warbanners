@@ -19,6 +19,7 @@ export { blockadeOf, blockadeLoss, cityIncome, playerIncome, growthNeeded, addGr
 export type { Blockade } from './economy';
 export { bowShot, chargeTile, forestEyeReach, isHidden, isVeiled, normalRange, snareAt } from './woodland';
 export { isConnected } from './connect';
+export { areFoes, teamOf, winners } from './teams';
 export { UNITS } from './data/units';
 export { TECHS, TECH_TREE, BRANCHES } from './data/techs';
 export type { BranchId, TechDef } from './data/techs';

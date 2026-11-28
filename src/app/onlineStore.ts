@@ -1,5 +1,5 @@
 import { hashState, playerView, RULES_VERSION } from '../engine';
-import type { Action, MatchState, PlayerId } from '../engine';
+import type { Action, FactionId, MatchState, PlayerId } from '../engine';
 import { afterAction, isOffered, NONE, offered } from '../ui/interaction';
 import type { Selection } from '../ui/interaction';
 import { BUILD } from '../version';
@@ -138,7 +138,8 @@ export function createOnlineSide(ctx: OnlineCtx): OnlineSide {
     if (room === null || seat === null) return null;
     const state = v.followed?.state ?? null;
     const names: [string, string] = [room.seats[0]?.name ?? '', room.seats[1]?.name ?? ''];
-    const factions = v.followed?.settings.factions ?? factionsFor(room.meta.hostFaction, room.meta.guestFaction);
+    // online matches are two players only
+    const factions = (v.followed?.settings.factions as [FactionId, FactionId] | undefined) ?? factionsFor(room.meta.hostFaction, room.meta.guestFaction);
     const round = state !== null ? roundOf(state) : 1;
     const current = state?.current ?? 0;
     // Over only once the server holds it: a winning move or a resign still on its way may never land, and an entry

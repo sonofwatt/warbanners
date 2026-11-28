@@ -7,6 +7,7 @@ import type { HexKey } from './hex';
 import { addDeed } from './heroes';
 import { cityAt, cityById, hasOwn, hasTrait, isEnterable, removeUnit, tileAt, unitAt, unitById } from './state';
 import { snareAt } from './woodland';
+import { areFoes } from './teams';
 import type { Action, GameEvent, Handler, MatchState, Unit } from './types';
 
 // rules 13: half-points of movement a unit starts its turn with
@@ -19,7 +20,7 @@ export function maxMp(s: MatchState, u: Unit): number {
 
 function isEnemyAt(s: MatchState, owner: number, k: HexKey): boolean {
   const o = unitAt(s, k);
-  return o !== undefined && o.owner !== owner;
+  return o !== undefined && areFoes(s, o.owner, owner);
 }
 
 function nextToEnemy(s: MatchState, owner: number, k: HexKey): boolean {
@@ -31,12 +32,13 @@ function hasRoadOrCity(s: MatchState, k: HexKey): boolean {
   return tileAt(s, k)?.road === true || cityAt(s, k) !== undefined;
 }
 
-// rules 13 and 6: the territory a tile lies in, for a unit of `owner`
+// rules 13 and 6: the territory a tile lies in, for a unit of `owner` (an ally's land is neutral to it)
 function territoryOf(s: MatchState, owner: number, k: HexKey): 'own' | 'neutral' | 'enemy' {
   const cityId = tileAt(s, k)?.cityId ?? null;
   const city = cityId === null ? undefined : cityById(s, cityId);
   if (city === undefined) return 'neutral';
-  return city.owner === owner ? 'own' : 'enemy';
+  if (city.owner === owner) return 'own';
+  return areFoes(s, city.owner, owner) ? 'enemy' : 'neutral';
 }
 
 // rules 6: the half-points of a unit's maxMp that are its faction's riding bonus, for a mounted unit of a faction that
@@ -214,7 +216,7 @@ export function mountainStep(s: Pick<MatchState, 'tiles'>, from: HexKey, to: Hex
 // used up and `u` takes snareDamage and has no movement left this turn; a unit it kills earns nobody a deed. True when
 // it sprang (the unit may then be dead). The last snare used up takes the key with it, so the state hashes tidy.
 export function springSnare(s: MatchState, u: Unit, ev: GameEvent[]): boolean {
-  const i = s.snares?.findIndex((n) => n.at === u.pos && n.owner !== u.owner) ?? -1;
+  const i = s.snares?.findIndex((n) => n.at === u.pos && areFoes(s, n.owner, u.owner)) ?? -1;
   if (i < 0) return false;
   s.snares!.splice(i, 1);
   if (s.snares!.length === 0) delete s.snares;

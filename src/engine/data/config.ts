@@ -12,6 +12,10 @@ export const CONFIG = deepFreeze({
   techTree: 'rules8' as TechTreeId,
   capitals: ['-2,5', '2,-5'],
   startGold: [10, 12],
+  // Three player matches: the map radius, the capitals (seats 0, 1, 2) and the start gold
+  mapRadius3: 7,
+  capitals3: ['-2,6', '6,-4', '-4,-2'],
+  startGold3: [10, 12, 13],
   terrain: {
     field: { enterCost: 2, cover: 1 },
     forest: { enterCost: 4, cover: 1.25 },
@@ -155,6 +159,7 @@ export const CONFIG = deepFreeze({
   },
 } as const satisfies {
   mapRadius: number; techTree: TechTreeId; capitals: readonly [HexKey, HexKey]; startGold: readonly [number, number];
+  mapRadius3: number; capitals3: readonly [HexKey, HexKey, HexKey]; startGold3: readonly [number, number, number];
   terrain: Record<Terrain, { enterCost: number | null; cover: number }>;
   roadCost: number; relayCost: number; relayFirstFull: boolean; wallsCover: number; mountainSightBonus: number;
   mountain: { rangeBonus: number; longShotScale: number; endsTurn: boolean; tech: TechId | null };

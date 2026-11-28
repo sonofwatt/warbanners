@@ -90,7 +90,7 @@ export function writeSave(kv: KeyValue, rec: MatchRecord, state: MatchState): Sa
     const summary: SaveSummary = {
       id: rec.id,
       names: [rec.players[0]?.name ?? '', rec.players[1]?.name ?? ''],
-      factions: rec.settings.factions,
+      factions: rec.settings.factions as [FactionId, FactionId],   // Task 4 widens saves to three seats
       round: roundOf(state),
       current: state.current,
       over: state.winner !== null,

@@ -193,3 +193,36 @@ export function generateMap(seed: number, radius: number, perHalf: number = CONF
   const out = assemble(radius, half, placed?.villages ?? [], placed?.treasures ?? []);
   return { ...out, rng: placed?.rng ?? attemptSeed(seed, last), attempts: CONFIG.mapgen.maxAttempts };
 }
+
+// Three player matches (a stub until the rotational three seat map lands): the two seat map drawn at
+// CONFIG.mapRadius3, then each of CONFIG.capitals3 made a plain field with no water beside it, and a land way of
+// fields walked from each capital to the next, so every capital reaches the others.
+export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treasuresPerHalf): GeneratedMap {
+  const out = generateMap(seed, CONFIG.mapRadius3, perHalf);
+  const tiles = out.tiles;
+  const plain = (k: HexKey): void => {
+    const t = tiles[k];
+    if (t === undefined || t.terrain === 'field' || t.terrain === 'forest') return;
+    t.terrain = 'field';
+    t.resource = null;
+  };
+  const capitals = CONFIG.capitals3.map(parseKey);
+  for (const c of capitals) {
+    const t = tiles[key(c)]!;
+    t.terrain = 'field'; t.resource = null; t.village = false; t.treasure = false;
+    for (const n of neighbors(c)) if (tiles[key(n)]?.terrain === 'water') plain(key(n));
+  }
+  capitals.forEach((from, i) => {
+    const to = capitals[(i + 1) % capitals.length]!;
+    let at = from;
+    while (distance(at, to) > 0) {
+      at = neighbors(at).reduce((best, n) => (distance(n, to) < distance(best, to) ? n : best));
+      plain(key(at));
+    }
+  });
+  const keys = range(CENTER, CONFIG.mapRadius3).map(key);
+  return {
+    ...out, tiles,
+    villages: keys.filter((k) => tiles[k]!.village), treasures: keys.filter((k) => tiles[k]!.treasure),
+  };
+}

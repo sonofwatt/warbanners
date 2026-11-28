@@ -10,9 +10,10 @@ import type {
   Action, City, FactionId, MatchState, PlayerId, Result, TechId, Tile, TreasureOutcome, Unit, UnitTypeId,
 } from './types';
 
-// Every tile starts explored by both players (rules 9: a move may not pass through an unexplored tile), unless
-// `unexplored` is set, which leaves both explored sets empty.
-export function blankMatch(opts?: { radius?: number; factions?: [FactionId, FactionId]; unexplored?: boolean }): MatchState {
+// Every tile starts explored by every player (rules 9: a move may not pass through an unexplored tile), unless
+// `unexplored` is set, which leaves the explored sets empty. Two seats unless `factions` names three; `teams` sets the
+// state's teams (absent: every seat its own team, as in a two player match).
+export function blankMatch(opts?: { radius?: number; factions?: FactionId[]; teams?: number[]; unexplored?: boolean }): MatchState {
   const radius = opts?.radius ?? 4;
   const factions = opts?.factions ?? ['spartans', 'mongols'];
   const tiles: Record<string, Tile> = {};
@@ -23,13 +24,15 @@ export function blankMatch(opts?: { radius?: number; factions?: [FactionId, Fact
     };
   }
   const explored = (): string[] => (opts?.unexplored === true ? [] : Object.keys(tiles).sort());
-  return {
+  const s: MatchState = {
     rulesVersion: RULES_VERSION, seed: 0, rng: 1, radius, tiles, cities: [], units: [],
     players: factions.map((faction, i) => ({
       id: i, faction, gold: 20, techs: [], explored: explored(), alive: true, turnsTaken: 0,
     })),
     current: 0, stamp: 5, nextUnitId: 0, nextCityId: 0, winner: null,
   };
+  if (opts?.teams !== undefined) s.teams = [...opts.teams];
+  return s;
 }
 
 export function addUnit(

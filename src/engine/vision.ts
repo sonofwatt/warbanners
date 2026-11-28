@@ -5,6 +5,7 @@ import type { HexKey } from './hex';
 import { freshDeeds } from './heroes';
 import { tileAt } from './state';
 import { isHidden } from './woodland';
+import { areFoes, sightMates } from './teams';
 import type { City, MatchState, PlayerId, Snare, Tile, Unit } from './types';
 
 function addAround(s: MatchState, out: Set<HexKey>, center: HexKey, radius: number): void {
@@ -19,14 +20,16 @@ export function unitSight(s: MatchState, u: Unit): number {
   return UNITS[u.type].sight + (u.heroTraits.includes('watchful') ? CONFIG.heroes.watchfulSight : 0) + bonus;
 }
 
+// What `player` sees: the sight of its own units and cities, and (three player matches) of every living teammate's.
 export function visibleTiles(s: MatchState, player: PlayerId): Set<HexKey> {
   const out = new Set<HexKey>();
+  const mates = sightMates(s, player);
   for (const u of s.units) {
-    if (u.owner !== player || u.blinded) continue;
+    if (!mates.has(u.owner) || u.blinded) continue;
     addAround(s, out, u.pos, unitSight(s, u));
   }
   for (const c of s.cities) {
-    if (c.owner === player) addAround(s, out, c.pos, c.radius + CONFIG.citySightExtra);
+    if (mates.has(c.owner)) addAround(s, out, c.pos, c.radius + CONFIG.citySightExtra);
   }
   return out;
 }
@@ -39,14 +42,16 @@ export function refreshExplored(s: MatchState, player: PlayerId): void {
   p.explored = [...all].sort();
 }
 
-// A unit or city of `player` close enough to reveal a hidden unit on `pos`: a city also sees one on its own tile.
+// A unit or city of `player` (or of a living teammate, who shares its sight) close enough to reveal a hidden unit on
+// `pos`: a city also sees one on its own tile.
 function hasSpotterNextTo(s: MatchState, player: PlayerId, pos: HexKey): boolean {
   const at = parseKey(pos);
+  const mates = sightMates(s, player);
   for (const u of s.units) {
-    if (u.owner === player && !u.blinded && distance(parseKey(u.pos), at) <= CONFIG.hiddenRevealRange) return true;
+    if (mates.has(u.owner) && !u.blinded && distance(parseKey(u.pos), at) <= CONFIG.hiddenRevealRange) return true;
   }
   for (const c of s.cities) {
-    if (c.owner === player && distance(parseKey(c.pos), at) <= CONFIG.hiddenRevealRange) return true;
+    if (mates.has(c.owner) && distance(parseKey(c.pos), at) <= CONFIG.hiddenRevealRange) return true;
   }
   return false;
 }
@@ -55,7 +60,7 @@ function hasSpotterNextTo(s: MatchState, player: PlayerId, pos: HexKey): boolean
 export function canSeeUnit(
   s: MatchState, player: PlayerId, u: Unit, visible: ReadonlySet<HexKey> = visibleTiles(s, player),
 ): boolean {
-  if (u.owner === player) return true;
+  if (!areFoes(s, u.owner, player)) return true;     // its own units, and an ally's (who shares its sight)
   if (!visible.has(u.pos)) return false;
   if (isHidden(s, u)) return hasSpotterNextTo(s, player, u.pos);
   return true;
@@ -63,7 +68,7 @@ export function canSeeUnit(
 
 export interface PlayerView {
   player: PlayerId; tiles: Record<HexKey, Tile>; cities: City[]; units: Unit[]; visible: HexKey[];
-  snares?: Snare[];          // rules 11: the viewer's own snares only, oldest first; absent when it has none
+  snares?: Snare[];          // rules 11: the viewer's own snares (and its teammates'), oldest first; absent when none
 }
 
 // The view is a copy that shares nothing with the match. It is made field by field rather than with structuredClone,
@@ -77,15 +82,16 @@ export function playerView(s: MatchState, player: PlayerId): PlayerView {
   }
   const visible = visibleTiles(s, player);
   const units = s.units
-    .filter((u) => u.owner === player || (visible.has(u.pos) && canSeeUnit(s, player, u, visible)))
+    .filter((u) => !areFoes(s, u.owner, player) || (visible.has(u.pos) && canSeeUnit(s, player, u, visible)))
     .map((u) => ({
       ...u, lure: u.lure === null ? null : { ...u.lure }, heroTraits: [...u.heroTraits],
       deeds: u.owner === player ? { ...u.deeds } : freshDeeds(),   // deeds are private; traits and items are public
     }));
   const cities = s.cities.filter((c) => tiles[c.pos] !== undefined).map((c) => ({ ...c, pendingRewards: [...c.pendingRewards] }));
   const view: PlayerView = { player, tiles, cities, units, visible: [...visible].sort() };
-  // rules 11: a snare is seen only by its owner; a viewer with none gets no key, so nothing says the enemy has any
-  const snares = (s.snares ?? []).filter((n) => n.owner === player).map((n) => ({ ...n }));
+  // rules 11: a snare is seen only by its owner (and the owner's teammates); a viewer with none gets no key, so nothing
+  // says the enemy has any
+  const snares = (s.snares ?? []).filter((n) => !areFoes(s, n.owner, player)).map((n) => ({ ...n }));
   if (snares.length > 0) view.snares = snares;
   return view;
 }

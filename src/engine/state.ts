@@ -4,7 +4,7 @@ import { TECH_TREE } from './data/techs';
 import { UNITS } from './data/units';
 import { DIRS, add, key, parseKey, range } from './hex';
 import type { HexKey } from './hex';
-import { generateMap } from './mapgen';
+import { generateMap, generateMap3 } from './mapgen';
 import { ABILITIES, RULES_VERSION } from './types';
 import { maxMp, ridingBonus } from './movement';
 import { freshDeeds } from './heroes';
@@ -115,19 +115,37 @@ export function treasuresPerHalf(chests: MatchSettings['chests']): number {
   return chests === 'few' ? m.treasuresFew! : chests === 'many' ? m.treasuresMany! : m.treasuresPerHalf!;
 }
 
+// Throws unless the settings name two or three factions and, when given, one team per seat (each 0, 1 or 2) making at
+// least two distinct teams.
+function checkSeats(settings: MatchSettings): void {
+  const n = settings.factions.length;
+  if (n !== 2 && n !== 3) throw new Error(`a match has 2 or 3 players, not ${n}`);
+  const teams = settings.teams;
+  if (teams === undefined) return;
+  if (!Array.isArray(teams) || teams.length !== n) throw new Error('teams must give one team per player');
+  if (teams.some((t) => !Number.isInteger(t) || t < 0 || t > 2)) throw new Error('a team is 0, 1 or 2');
+  if (new Set(teams).size < 2) throw new Error('a match needs at least two teams');
+}
+
 export function createMatch(settings: MatchSettings): MatchState {
+  checkSeats(settings);
   const seed = settings.seed >>> 0;                    // -1 and 4294967295 are the same match
-  const map = generateMap(seed, CONFIG.mapRadius, treasuresPerHalf(settings.chests));
+  const three = settings.factions.length === 3;
+  const radius = three ? CONFIG.mapRadius3 : CONFIG.mapRadius;
+  const capitals: readonly string[] = three ? CONFIG.capitals3 : CONFIG.capitals;
+  const startGold: readonly number[] = three ? CONFIG.startGold3 : CONFIG.startGold;
+  const map = three ? generateMap3(seed, treasuresPerHalf(settings.chests)) : generateMap(seed, CONFIG.mapRadius, treasuresPerHalf(settings.chests));
   const s: MatchState = {
-    rulesVersion: RULES_VERSION, seed, rng: map.rng, radius: CONFIG.mapRadius,
+    rulesVersion: RULES_VERSION, seed, rng: map.rng, radius,
     tiles: map.tiles, cities: [], units: [],
     players: settings.factions.map((faction, i) => ({
-      id: i, faction, gold: CONFIG.startGold[i]!, techs: [TECH_TREE.start[faction]],
+      id: i, faction, gold: startGold[i]!, techs: [TECH_TREE.start[faction]],
       explored: [], alive: true, turnsTaken: 0,
     })),
     current: 0, stamp: 0, nextUnitId: 0, nextCityId: 0, winner: null,
   };
-  for (const p of s.players) foundCity(s, p.id, CONFIG.capitals[p.id]!, true);
+  if (settings.teams !== undefined) s.teams = [...settings.teams];
+  for (const p of s.players) foundCity(s, p.id, capitals[p.id]!, true);
   // rules 9: a capital may start above level 1 (the Spartans' at 2), set directly: no level-up, so no reward
   for (const p of s.players) s.cities[p.id]!.level = FACTIONS[p.faction].capitalStartLevel;
   for (const p of s.players) {

@@ -3,6 +3,7 @@ import { FACTIONS } from './data/factions';
 import { TECH_TREE } from './data/techs';
 import { DIRS, add, key, parseKey, range } from './hex';
 import { harvestTech } from './tech';
+import { areFoes } from './teams';
 import {
   cityAt, cityById, claimTerritory, firstFreeNeighbor, hasOwn, spawnUnit, tileAt, unitAt,
 } from './state';
@@ -26,7 +27,7 @@ export function blockadeOf(s: MatchState, c: City): Blockade {
   let enemies = 0;
   for (const d of DIRS) {
     const u = unitAt(s, key(add(at, d)));
-    if (u !== undefined && u.owner !== c.owner) enemies += 1;
+    if (u !== undefined && areFoes(s, u.owner, c.owner)) enemies += 1;   // never an ally's unit
   }
   if (enemies < B.minTiles) return { enemies, blockaded: false, cut: 0 };
   const owner = s.players[c.owner]!;

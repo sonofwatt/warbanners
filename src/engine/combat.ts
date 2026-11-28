@@ -11,6 +11,7 @@ import { cityAt, hasTrait, isEnterable, removeUnit, tileAt, unitAt, unitById } f
 import { canClimb, maxMp, mountainStep, springSnare } from './movement';
 import { canSeeUnit, unitSight, visibleTiles } from './vision';
 import { bowShot, chargeTile, forestEyeReach, isHidden, normalRange } from './woodland';
+import { areFoes } from './teams';
 import type { Action, GameEvent, Handler, MatchState, Unit } from './types';
 
 // rules 2: terrain cover, or the city value when the unit stands in its owner's city
@@ -153,7 +154,7 @@ export function lureApplies(s: MatchState, attacker: Unit, target: Unit): boolea
     && !isSteadied(s, target) && cityAt(s, target.pos) === undefined;
 }
 
-// rules 10: tiles holding an enemy this unit may attack now
+// rules 10: tiles holding an enemy (a foe: never an ally) this unit may attack now
 export function attackTargets(s: MatchState, unitId: number): HexKey[] {
   const u = unitById(s, unitId);
   if (u === undefined || u.owner !== s.current || u.fresh || u.attacks <= 0) return [];
@@ -164,7 +165,7 @@ export function attackTargets(s: MatchState, unitId: number): HexKey[] {
   const from = parseKey(u.pos);
   const visible = visibleTiles(s, u.owner);
   const legal = s.units
-    .filter((t) => t.owner !== u.owner && canSeeUnit(s, u.owner, t, visible) && distance(from, parseKey(t.pos)) <= reach);
+    .filter((t) => areFoes(s, t.owner, u.owner) && canSeeUnit(s, u.owner, t, visible) && distance(from, parseKey(t.pos)) <= reach);
   // A taunted unit must pick a phalanx unit when one is in reach.
   const phalanx = u.taunted ? legal.filter((t) => hasTrait(t, 'phalanx')) : [];
   return (phalanx.length > 0 ? phalanx : legal).map((t) => t.pos).sort();
@@ -316,7 +317,7 @@ const attackInner: Handler<Extract<Action, { type: 'attack' }>> = (s, a, ev) => 
     const splash = Math.max(1, Math.round(damage / CONFIG.splashDivisor));
     const centre = parseKey(tileKey);
     for (const n of s.units) {
-      if (n.owner === attacker.owner || distance(centre, parseKey(n.pos)) !== 1) continue;
+      if (!areFoes(s, n.owner, attacker.owner) || distance(centre, parseKey(n.pos)) !== 1) continue;   // never an ally
       n.hp -= splash;
       ev.push({ type: 'splashed', target: n.id, damage: splash });
       if (n.hp <= 0) { removeUnit(s, n.id); ev.push({ type: 'died', unit: n.id }); kills += 1; } else splashed.push(n);

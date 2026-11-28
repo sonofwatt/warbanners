@@ -6,6 +6,7 @@ import { drankThisTurn } from './items';
 import { cityAt, hasOwn, hasTrait, tileAt, unitAt, unitById } from './state';
 import { canSeeUnit, visibleTiles } from './vision';
 import { setSnare } from './woodland';
+import { areFoes } from './teams';
 import { ABILITIES } from './types';
 import type { AbilityId, Action, Handler, MatchState, Unit } from './types';
 
@@ -26,11 +27,12 @@ export function abilityTargets(s: MatchState, unitId: number, ability: AbilityId
   const here = parseKey(u.pos);
   let found: Unit[] = [];
   if (ability === 'heal') {
-    found = s.units.filter((t) => t.id !== u.id && t.owner === u.owner && distance(here, parseKey(t.pos)) === 1
+    // a unit of its own or an ally's (three player matches)
+    found = s.units.filter((t) => t.id !== u.id && !areFoes(s, t.owner, u.owner) && distance(here, parseKey(t.pos)) === 1
       && t.hp < maxHpOf(t));
   } else if (ability === 'taunt') {
     const visible = visibleTiles(s, u.owner);
-    found = s.units.filter((t) => t.owner !== u.owner && distance(here, parseKey(t.pos)) <= CONFIG.tauntRange
+    found = s.units.filter((t) => areFoes(s, t.owner, u.owner) && distance(here, parseKey(t.pos)) <= CONFIG.tauntRange
       && canSeeUnit(s, u.owner, t, visible));
   } else if (ability === 'hasten') {
     found = s.units.filter((t) => t.id !== u.id && t.owner === u.owner && distance(here, parseKey(t.pos)) === 1
@@ -52,7 +54,7 @@ export function abilityTargets(s: MatchState, unitId: number, ability: AbilityId
 }
 
 // rules 11: a snare may be set on an explored field or forest next to the Trapper with no unit, city, village or
-// treasure on it, and no snare of its owner's own (an enemy snare there is not known, so it does not count).
+// treasure on it, and no snare of its owner's own or an ally's (an enemy snare there is not known, so it does not count).
 function snareTiles(s: MatchState, u: Unit): HexKey[] {
   const explored = new Set(s.players[u.owner]?.explored ?? []);
   const out: HexKey[] = [];
@@ -61,7 +63,7 @@ function snareTiles(s: MatchState, u: Unit): HexKey[] {
     const t = tileAt(s, k);
     if (t === undefined || (t.terrain !== 'field' && t.terrain !== 'forest') || !explored.has(k)) continue;
     if (t.village || t.treasure || unitAt(s, k) !== undefined || cityAt(s, k) !== undefined) continue;
-    if (s.snares?.some((n) => n.at === k && n.owner === u.owner) === true) continue;
+    if (s.snares?.some((n) => n.at === k && !areFoes(s, n.owner, u.owner)) === true) continue;
     out.push(k);
   }
   return out.sort();
@@ -83,10 +85,10 @@ function smokeTiles(s: MatchState, u: Unit): HexKey[] {
   return out.sort();
 }
 
-// Enemy units a dust storm on this tile would blind: on it or next to it, seen or not.
+// Enemy units (foes, never an ally's) a dust storm on this tile would blind: on it or next to it, seen or not.
 function stormVictims(s: MatchState, owner: number, k: HexKey): Unit[] {
   const centre = parseKey(k);
-  return s.units.filter((t) => t.owner !== owner && distance(centre, parseKey(t.pos)) <= 1);
+  return s.units.filter((t) => areFoes(s, t.owner, owner) && distance(centre, parseKey(t.pos)) <= 1);
 }
 
 // A dust storm may be aimed at a tile in range with a unit the caster's owner can see on or beside it.

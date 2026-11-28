@@ -93,6 +93,9 @@ export interface MatchState {
   // rules 11: the Trapper's snares on the map, oldest first (absent until the first is set, so older states hash as
   // before; deleted again when the last is used up). Each is seen only by its owner (playerView).
   snares?: Snare[];
+  // Three player matches: the team of each seat, copied from MatchSettings.teams (absent when the settings have none,
+  // so every two player state hashes as before; absent means each seat is its own team).
+  teams?: number[];
 }
 export interface Snare { owner: PlayerId; at: HexKey }
 // The advanced match options. Each is optional and its absence means the default (today's game), so older records,
@@ -102,7 +105,9 @@ export type ChestSetting = 'few' | 'normal' | 'many';
 export type WeatherSetting = 'clear' | 'cloudy' | 'rain' | 'snow' | 'random';
 export type TimeSetting = 'day' | 'dawn' | 'dusk' | 'night' | 'random';
 export interface MatchSettings {
-  seed: number; factions: [FactionId, FactionId];
+  // Two or three seats, in turn order. `teams` (optional) gives each seat a team number 0, 1 or 2, with at least two
+  // distinct teams; absent, every seat is its own team.
+  seed: number; factions: FactionId[]; teams?: number[];
   chests?: ChestSetting; weather?: WeatherSetting; time?: TimeSetting;
 }
 

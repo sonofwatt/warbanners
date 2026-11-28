@@ -6,6 +6,7 @@ import { DIRS, add, key, parseKey } from './hex';
 import type { HexKey } from './hex';
 import { cityById, freshAttacks, momentumStart, tileAt, unitAt } from './state';
 import { canSeeUnit, visibleTiles } from './vision';
+import { areFoes } from './teams';
 import type { Action, GameEvent, Handler, MatchState, PlayerId, Unit } from './types';
 
 // rules 11: what resting would heal the unit where it stands (before the cap at full health): by whose land it
@@ -16,7 +17,7 @@ export function restHealAt(s: MatchState, u: Unit, visible: ReadonlySet<HexKey> 
   const at = parseKey(u.pos);
   const seenEnemy = (k: HexKey): boolean => {
     const o = unitAt(s, k);
-    return o !== undefined && o.owner !== u.owner && canSeeUnit(s, u.owner, o, visible);
+    return o !== undefined && areFoes(s, o.owner, u.owner) && canSeeUnit(s, u.owner, o, visible);
   };
   const regular = regularRestHeal(s, u);
   if (DIRS.some((d) => seenEnemy(key(add(at, d))))) {
@@ -32,7 +33,8 @@ function regularRestHeal(s: MatchState, u: Unit): number {
   if (cityId === null) return CONFIG.restHeal.neutral;
   const owner = cityById(s, cityId)?.owner;
   if (owner === undefined) return CONFIG.restHeal.neutral;
-  return owner === u.owner ? CONFIG.restHeal.home : CONFIG.restHeal.enemy;
+  if (owner === u.owner) return CONFIG.restHeal.home;
+  return areFoes(s, owner, u.owner) ? CONFIG.restHeal.enemy : CONFIG.restHeal.neutral;   // an ally's land heals as neutral
 }
 
 // rules 5
