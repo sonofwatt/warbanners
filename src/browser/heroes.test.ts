@@ -86,9 +86,9 @@ describe.runIf(process.env.BROWSER === '1')('heroes in the browser', () => {
     const { page, close } = await openApp();
     try {
       await page.getByTestId('new-match').waitFor();
-      expect(APP_VERSION).toBe('0.10.1');
+      expect(APP_VERSION).toBe('0.10.2');
       expect(await page.locator('.whats-new p').textContent()).toBe(T.ui.whatsNew);
-      expect(await page.locator('.version').textContent()).toContain('0.10.1');
+      expect(await page.locator('.version').textContent()).toContain('0.10.2');
     } finally {
       await close();
     }
