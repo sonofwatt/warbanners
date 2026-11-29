@@ -7,6 +7,8 @@ import { playerView } from './vision';
 
 const digest = (v: unknown) => hashState(v as MatchState);
 test.each([
+  // re-pinned for rules 13 (the Hoplite costs 4: seeds 7 and 1 play differently once a Hoplite is bought, 66 to 53 and
+  // 180 to 120 legal actions; seed 3's state digest moved and its legal actions did not; none has ended); before that
   // re-pinned for rules 12 (the Boats tech and the Fishery: a new legal research the random playouts pick, so every
   // playout plays differently, 58 to 66, 95 to 180 and 278 to 120 legal actions; none has ended); before that
   // re-pinned for rules 10 (the first relay tile of each turn costs a mounted Mongol unit the normal cost: every
@@ -44,9 +46,9 @@ test.each([
   // (a relic, a draught, a map or a sellsword), so every digest and the legal counts moved; seed 1 now ends before turn 200,
   // so its row is the position after 140 turns, still unfinished; earlier, for rules version 3: Defender def 9 hp 20, scouts cannot capture cities; earlier: treasure claims, melee advance, home on capture, healing by place, the Mongol forest cost,
   // one unexplored tile per move, the Task 12 tuning numbers)
-  [7, 130, 66, '7ba4f52dc944818c', '296816ab86732708', 'b45d9622ab4d288d'],
-  [1, 75, 180, 'f661bbe184690f06', 'db26eeeabbb31b0f', '3bfec693d05a55a2'],
-  [3, 90, 120, 'c8b4e6c9937c55ea', 'd36e706563a97934', 'c1bdb6055d92efae'],
+  [7, 130, 53, '5c6205ae7ccf0a81', '341d6334cc74e7d9', 'd3fd6f2cd131daef'],
+  [1, 75, 120, 'e6b6d63ff163c344', '4e031c72480d8629', 'd26165959905ff6c'],
+  [3, 90, 120, 'c8b4e6c9937c55ea', 'd36e706563a97934', '230429689ef9dbdb'],
 ])('seed %i after %i turns: same legal actions and views', (seed, turns, count, legal, views, state) => {
   const s = randomPlayout(seed, turns);
   expect(hashState(s)).toBe(state);

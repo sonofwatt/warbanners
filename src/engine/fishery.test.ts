@@ -9,7 +9,7 @@ import { addCity, blankMatch, give, must, setTile } from './testkit';
 import { RULES_VERSION } from './types';
 
 test('rules 12', () => {
-  expect(RULES_VERSION).toBe(12);
+  expect(RULES_VERSION).toBeGreaterThanOrEqual(12);   // rules 13 raised the Hoplite's cost
   expect(TECHS.boats).toEqual({ tier: 2, requires: 'fishing', branch: 'waters', row: 'bottom' });
 });
 

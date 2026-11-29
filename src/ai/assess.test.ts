@@ -47,7 +47,7 @@ test('the enemy capital is always an objective until it is taken', () => {
 
 test('a unit is worth its gold cost, or 8 when it has none', () => {
   expect(unitWorth('warrior')).toBe(2);
-  expect(unitWorth('hoplite')).toBe(3);
+  expect(unitWorth('hoplite')).toBe(4);   // rules 13
   expect(unitWorth('kingsGuard')).toBe(8);
   expect(unitWorth('skyCaller')).toBe(8);
 });

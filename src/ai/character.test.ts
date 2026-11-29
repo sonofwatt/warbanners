@@ -240,8 +240,9 @@ describe('matches between two AIs end', () => {
   // gets 39, the last measure plus the same four rounds of margin, and Spartans first keeps 41. Rules 8's tuning pass
   // (blockade, Mongol growth at the common pace, tribute 4, the AI pressing on): Mongols first ends in round 40 and
   // Spartans first in 30 (the Mongols win both), so Mongols first gets 44, the same four rounds of margin, and
-  // Spartans first keeps 41.
-  test.each([['mongols', 'spartans', 44], ['spartans', 'mongols', 41]] as [FactionId, FactionId, number][])(
+  // Spartans first keeps 41. Rules 13 (the Hoplite costs 4): Mongols first ends in round 43 and Spartans first in 47
+  // (the Spartans win both), so they get 47 and 51, the same four rounds of margin.
+  test.each([['mongols', 'spartans', 47], ['spartans', 'mongols', 51]] as [FactionId, FactionId, number][])(
     'at hard on a seeded map, %s first against %s, the match reaches a winner within %i rounds', (first, second, bound) => {
       expect(aiMatch(3, [first, second], LEVEL_DIAL.hard, bound).winner).not.toBeNull();
     }, 120_000);

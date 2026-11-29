@@ -207,7 +207,7 @@ only comes from a city reward.
 | Horseman | any | 4 | 2 | 1 | 2 | 10 | 2 | 3 | riding | retreat, mounted |
 | Knight | any | 6 | 3 | 1 | 3 | 15 | 2 | 6 | chivalry | chain, mounted |
 | Catapult | any | 6 | 1 | 3 | 1 | 10 | 1 | 6 | siege | splash, siege |
-| Hoplite | Spartans | 4 | 5 | 1 | 1 | 15 | 1 | 3 | spears | steadfast, phalanx |
+| Hoplite | Spartans | 4 | 5 | 1 | 1 | 15 | 1 | 4 | spears | steadfast, phalanx |
 | King's Guard | Spartans | 6 | 6 | 1 | 1 | 20 | 2 | - | reward | unbowed |
 | Piper | Spartans | 2 | 3 | 1 | 1 | 10 | 2 | - | reward | heal, steady, taunt |
 | Krypteia Scout | Spartans | 2 | 1 | 1 | 2 | 5 | 2 | 2 | | hidden, noCityCapture |
@@ -788,3 +788,11 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
 - The AI researches Boats right after Fishing in each faction's order, when a fish tile in
   its territory makes it worth something, and builds Fisheries as it builds the other
   improvements.
+
+## Rules 13 changes
+
+- The Hoplite costs 4 gold (was 3). Its stats and traits are unchanged. In 2 player AI sims
+  (60 matches per pairing, seeds 200 to 229 with seats swapped) Spartans won 75% against
+  Mongols and 67% against Woodland at cost 3, and 52% and 48% at cost 4. Lower health,
+  lower defence and a phalanx cap of 1 were tried and left Spartans ahead
+  (`docs/balance/2026-11-28-three-player-sims.md`).

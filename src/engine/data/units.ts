@@ -17,7 +17,7 @@ export const UNITS: Record<UnitTypeId, UnitDef> = deepFreeze({
   horseman: { atk: 4, def: 2, range: 1, move: 2, hp: 10, sight: 2, cost: 3, faction: null, traits: ['retreat', 'mounted'] },
   knight: { atk: 6, def: 3, range: 1, move: 3, hp: 15, sight: 2, cost: 6, faction: null, traits: ['chain', 'mounted'] },
   catapult: { atk: 6, def: 1, range: 3, move: 1, hp: 10, sight: 1, cost: 6, faction: null, traits: ['splash', 'siege'] },
-  hoplite: { atk: 4, def: 5, range: 1, move: 1, hp: 15, sight: 1, cost: 3, faction: 'spartans', traits: ['steadfast', 'phalanx'] },
+  hoplite: { atk: 4, def: 5, range: 1, move: 1, hp: 15, sight: 1, cost: 4, faction: 'spartans', traits: ['steadfast', 'phalanx'] },
   kingsGuard: { atk: 6, def: 6, range: 1, move: 1, hp: 20, sight: 2, cost: null, faction: 'spartans', traits: ['unbowed'] },
   piper: { atk: 2, def: 3, range: 1, move: 1, hp: 10, sight: 2, cost: null, faction: 'spartans', traits: ['heal', 'steady', 'taunt'] },
   scout: { atk: 2, def: 1, range: 1, move: 2, hp: 5, sight: 2, cost: 2, faction: 'spartans', traits: ['hidden', 'noCityCapture'] },
