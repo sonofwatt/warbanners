@@ -28,7 +28,7 @@ import type { AiClient } from './aiClient';
 import { readDial, writeDial } from './aiMemory';
 import { digestFor } from './digest';
 import type { DigestLine, TurnStep } from './digest';
-import { append, newRecord, overForPeople, restore, setAdapt } from './record';
+import { append, isPerson, newRecord, overForPeople, resignToAi, restore, setAdapt } from './record';
 import type { MatchRecord, Seat } from './record';
 import { listOnline, takePendingRoom } from './onlineList';
 import type { OnlineEntry } from './onlineList';
@@ -152,13 +152,14 @@ export interface AppState {
 type AiSeat = Extract<Seat, { kind: 'ai' }>;
 const END_TURN: Action = { type: 'endTurn' };
 
-// The one person's seat in a match against the AI, or null in a match between two people.
+// The one person's seat in a match against the AI, or null in a match between people. A seat a person resigned to the
+// AI still counts, so a match between people keeps its curtain when one of them resigns.
 export function soloSeat(record: MatchRecord): PlayerId | null {
-  const people = record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : []));
+  const people = record.players.flatMap((p, i) => (isPerson(p) ? [i] : []));
   return people.length === 1 ? people[0]! : null;
 }
 
-// The people's seats in a match, in seat order.
+// The seats people still play, in seat order (a seat resigned to the AI is not among them).
 export const peopleOf = (record: MatchRecord): PlayerId[] => record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : []));
 
 // The next person to move from the seat whose turn it is, in turn order (skipping AI seats and players who are out):
@@ -270,6 +271,8 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       const { record, state, viewer, selection, aiBusy } = get();
       if (get().screen !== 'match' || record === null || state === null || viewer === null || viewer !== state.current || aiBusy) return;
       if (isOnline()) { acceptOnline(action); return; }
+      // Three seats here: a resign hands the seat to the AI, with no action for the engine.
+      if (action.type === 'resign' && state.players.length > 2) { resignHere(record, state, viewer); return; }
       const res = applyAction(state, action);
       if (!res.ok) {
         // The screen offered this from what the person knows, so something they cannot see is in the way.
@@ -288,6 +291,27 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       } else {
         set({ ...patch, selection: afterAction(selection, playerView(res.state, viewer), offered(res.state, viewer)) });
       }
+    };
+
+    // A person resigns in a three seat local match: their seat becomes a Normal AI under their name, marked resigned,
+    // and they are out. With every person out the match is over for the people here; otherwise the AI finishes this
+    // turn of the seat (between people, behind the curtain) and plays it from then on.
+    const resignHere = (record: MatchRecord, state: MatchState, seat: PlayerId): void => {
+      if (record.players[seat]?.kind !== 'human') return;
+      const next = resignToAi(record, seat, deps.newSeed() >>> 0, deps.now());
+      const saved = writeSave(kv, next, state);
+      logs.delete(seat);
+      const patch: Partial<AppState> = { record: next, saves: withSave(get().saves, saved) };
+      const notice = get().notice;
+      if (!saved.saved) patch.notice = 'saveFailed';
+      else if (saved.droppedUnfinished) patch.notice = 'saveDropped';
+      else if (notice === 'saveFailed' || notice === 'blockedUnseen') patch.notice = null;
+      if (overForPeople(next, state)) {
+        remember(next, state);
+        set({ ...patch, screen: 'result', viewer: null, selection: NONE, aiBusy: false });
+        return;
+      }
+      handOver(patch, next, state);
     };
 
     // The AI's whole turn, played one saved action at a time: on the person's screen in a solo match, behind the

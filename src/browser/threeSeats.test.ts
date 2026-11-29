@@ -179,19 +179,23 @@ describe.runIf(process.env.BROWSER === '1')('three seats in the browser', () => 
     }
   }, 90_000);
 
-  test('1v1v1 against two AIs: the person resigns and is out at once, with a loss in the stats', async () => {
+  test('1v1v1 against two AIs: the person resigns to the AI and is out at once, with a loss in the stats', async () => {
     const settings: MatchSettings = { seed: 7, factions: ['spartans', 'mongols', 'woodland'] };
     const { page, close } = await open(savedMatch(createMatch(settings), settings, [SEATS[0]!, SEATS[1]!, { ...SEATS[2]!, name: `${T.ai.name.easy} 3` }]));
     try {
       await intoMatch(page);
       await page.getByTestId('open-menu').tap();
       await page.getByTestId('resign').tap();
+      // Three seats: the AI plays the person's cities from now on, and the confirm says so.
+      expect(await page.getByTestId('resign-ask').textContent()).toBe(T.ui.resignAskAi);
       await page.getByTestId('resign-yes').tap();
       await page.getByTestId('result').waitFor();
       expect(await page.getByTestId('winner').textContent()).toBe(fill(T.ui.isOut, { name: 'Person' }));
+      expect(await page.locator('.result-card').textContent()).toContain(fill(T.ui.outResigned, { name: 'Person' }));
       expect(await page.locator('.confetti').count()).toBe(0);
-      // The AI seats did not play on: the save holds the resignation alone.
-      expect(await savedActions(page)).toEqual([{ type: 'resign' }]);
+      // No engine action, and the AI seats did not play on: the save holds no actions.
+      expect(await savedActions(page)).toEqual([]);
+      expect((await savedRecords(page))[0]?.players[0]).toMatchObject({ name: 'Person', kind: 'ai', level: 'normal', resigned: true });
       const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('warbanners.stats.v1') ?? '{}') as { lines?: { name: string; won: boolean }[] });
       expect(stats.lines?.map((l) => [l.name, l.won])).toEqual([['Person', false]]);
       await page.getByTestId('result-home').tap();

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
-import { winners } from '../../engine';
+import { replay, winners } from '../../engine';
 import type { AppState } from '../../app/store';
-import { peopleOut, roundOf } from '../../app/record';
+import { isPerson, peopleOut, roundOf } from '../../app/record';
 import type { MatchRecord } from '../../app/record';
 import { cachedTallies } from '../../app/tally';
 import type { Tally } from '../../app/tally';
@@ -29,6 +29,24 @@ const ROWS: readonly [keyof Tally, string][] = [
   ['dealt', T.stats.tallyDealt], ['kills', T.stats.tallyKills], ['deaths', T.stats.tallyDeaths],
   ['cities', T.stats.tallyCities], ['heroes', T.stats.tallyHeroes], ['treasures', T.stats.tallyTreasures],
 ];
+
+// Whether the match ended for the people here on a resignation. The engine's resign is the last action (two seats, or
+// a 0.10.0 save). With three seats every person is out and a seat resigned to the AI adds no action: the last person
+// out resigned unless the last action took the last city of a person who had not resigned.
+export function endedByResign(record: MatchRecord, out: boolean): boolean {
+  const last = record.actions[record.actions.length - 1];
+  if (last?.type === 'resign') return true;
+  if (!out || !record.players.some((p) => p.kind === 'ai' && p.resigned === true)) return false;
+  const fell = record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : []));
+  if (fell.length === 0) return true;
+  try {
+    const before = replay(record.settings, record.actions.slice(0, -1));
+    const after = replay(record.settings, record.actions);
+    return !fell.some((p) => before.players[p]?.alive !== false && after.players[p]?.alive === false);
+  } catch {
+    return true;
+  }
+}
 
 // Every seat's numbers for this match, counted from its actions: a column each.
 function TallyTable({ record }: { record: MatchRecord }): ReactElement {
@@ -64,9 +82,9 @@ export function Result(): ReactElement | null {
   // Three seats: every person here is out while AI seats play on. The screen says so, without a winner or confetti.
   const out = peopleOut(record, state);
   if (state.winner === null && !out) return null;
-  const resigned = record.actions[record.actions.length - 1]?.type === 'resign';
+  const resigned = endedByResign(record, out);
   // The winning side: one player, or a team ("Ann and Ben win"), each with their people; or the people who are out.
-  const side = out ? record.players.flatMap((p, i) => (p.kind === 'human' ? [i] : [])) : winners(state);
+  const side = out ? record.players.flatMap((p, i) => (isPerson(p) ? [i] : [])) : winners(state);
   const names = side.map((p) => record.players[p]?.name ?? '');
   const heading = out
     ? (names.length <= 1 ? fill(T.ui.isOut, { name: names[0] ?? '' }) : fill(T.ui.areOut, { a: names.slice(0, -1).join(', '), b: names[names.length - 1]! }))

@@ -430,6 +430,7 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
         <Menu
           soundOn={soundOn} onToggleSound={toggleSound} terrain3d={terrain3d} onToggleTerrain3d={toggleTerrain3d} onResign={isOnline ? resignOnline : () => run({ type: 'resign' })}
           resignDisabled={isOnline ? resignDisabled : aiBusy || !myTurn}
+          resignAsk={!isOnline && state.players.length > 2 ? T.ui.resignAskAi : undefined}
           onHome={goHome} onClose={() => setSheet('none')} onlineNote={isOnline ? T.ui.homeWaits : undefined}
         />
       ) : null}

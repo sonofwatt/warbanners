@@ -4,9 +4,10 @@ import { runMatch } from '../ai/sim';
 import type { Action, MatchSettings, MatchState } from '../engine';
 import { planTurn } from '../ai/plan';
 import type { AiClient } from './aiClient';
-import { roundOf, newRecord, restore } from './record';
+import { roundOf, newRecord, resignToAi, restore } from './record';
+import { LEVEL_DIAL } from '../ai/types';
 import type { MatchRecord, Seat } from './record';
-import { listSaves, readSave } from './saves';
+import { listSaves, readSave, writeSave } from './saves';
 import type { KeyValue } from './saves';
 import { linesFor, readLines } from './stats';
 import { matchTallies } from './tally';
@@ -174,7 +175,7 @@ describe('saves and stats', () => {
     expect(linesFor(solo, 'local', null, 5)!.map(l => [l.name, l.kind, l.won, l.ai])).toEqual([['Ann', 'computer', true, 'hard']]);
   });
 
-  test('1v1v1 between people: one resigns, the match goes on behind the curtain, and the next round skips them', () => {
+  test('1v1v1 between people: one resigns, the AI finishes their turn behind the curtain, and the next round skips them', async () => {
     const x = deps(); const store = createAppStore(x.d); const get = store.getState;
     get().startMatch({ seats: [
       { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
@@ -183,13 +184,24 @@ describe('saves and stats', () => {
     ] });
     get().ready(); get().run({ type: 'resign' });
     expect(get()).toMatchObject({ screen: 'pass', viewer: null });
+    // No engine action: the seat is the AI's now, under Ann's name, and Ann is still in the state with her cities.
+    expect(get().record!.players[0]).toMatchObject({ name: 'Ann', kind: 'ai', level: 'normal', resigned: true, adapt: { dial: LEVEL_DIAL.normal, trend: 0 } });
+    expect(get().state!.players[0]!.alive).toBe(true);
+    await settle(() => !get().aiBusy && get().state!.current === 1);
     expect(get().state!.winner).toBeNull();
-    expect(get().state!.current).toBe(1);
+    expect(get().record!.actions.at(-1)).toEqual({ type: 'endTurn' });
+    expect(get().record!.actions).not.toContainEqual({ type: 'resign' });
+    expect(nextPerson(get().record!, get().state!)).toBe(1);
     get().ready(); get().run({ type: 'endTurn' });
     get().ready(); get().run({ type: 'endTurn' });
+    await settle(() => !get().aiBusy && get().state!.current === 1);
     expect(get().state!.current).toBe(1);
     expect(nextPerson(get().record!, get().state!)).toBe(1);
-  });
+    // The save keeps the seat the AI's.
+    const back = restore(readSave(x.kv, get().record!.id));
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.record.players[0]).toMatchObject({ kind: 'ai', resigned: true });
+  }, 60_000);
 
   test('solo 1v1v1 against two AIs: the person resigns, and the match is over for them at once with a loss', () => {
     const x = deps(); const store = createAppStore(x.d); const get = store.getState;
@@ -201,7 +213,8 @@ describe('saves and stats', () => {
     get().run({ type: 'resign' });
     expect(get()).toMatchObject({ screen: 'result', viewer: null, aiBusy: false });
     expect(get().state!.winner).toBeNull();
-    expect(get().record!.actions).toEqual([{ type: 'resign' }]);   // the AI seats do not play on
+    expect(get().record!.actions).toEqual([]);   // no engine action, and the AI seats do not play on
+    expect(get().record!.players[0]).toMatchObject({ name: 'Ann', kind: 'ai', level: 'normal', resigned: true });
     expect(readLines(x.kv, 5).map(l => [l.name, l.won, l.kind])).toEqual([['Ann', false, 'computer']]);
     expect(listSaves(x.kv)[0]).toMatchObject({ over: true });
     // Reopened from Home it is the result again; Home from the result clears the save, as for a won match.
@@ -212,44 +225,89 @@ describe('saves and stats', () => {
     expect(listSaves(x.kv)).toEqual([]);
   });
 
+  test('2v1 between people: one resigns mid-turn, the AI finishes it, the other person plays on, and the AI plays the seat next round', async () => {
+    const x = deps(); const store = createAppStore(x.d); const get = store.getState;
+    get().startMatch({ seats: [
+      { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
+      { name: 'Ben', faction: 'woodland', team: 0, kind: 'human' },
+      { name: 'Cat', faction: 'mongols', team: 1, kind: 'human' },
+    ] });
+    get().ready(); get().run({ type: 'endTurn' });
+    get().ready(); get().run({ type: 'resign' });
+    expect(get().record!.players[1]).toMatchObject({ name: 'Ben', kind: 'ai', resigned: true });
+    await settle(() => !get().aiBusy && get().state!.current === 2);
+    expect(get()).toMatchObject({ screen: 'pass', viewer: null });
+    expect(nextPerson(get().record!, get().state!)).toBe(2);
+    get().ready(); expect(get().viewer).toBe(2); get().run({ type: 'endTurn' });
+    get().ready(); expect(get().viewer).toBe(0);
+    const before = get().record!.actions.length;
+    get().run({ type: 'endTurn' });
+    // Ben's seat is the AI's: it plays behind the curtain, and the curtain names Cat.
+    await settle(() => !get().aiBusy && get().state!.current === 2);
+    expect(get().record!.actions.length).toBeGreaterThan(before + 1);
+    expect(nextPerson(get().record!, get().state!)).toBe(2);
+    expect(get().state!.winner).toBeNull();
+    expect(get().screen).toBe('pass');
+    expect(readLines(x.kv, 5)).toEqual([]);   // not over yet: nothing counted
+  }, 60_000);
+
   test('2v1 with an AI ally: the person resigns and is out, even though the ally plays on', () => {
     const x = deps(); const store = createAppStore(x.d); const get = store.getState;
     get().startMatch(ALLY_AND_FOE);
     get().run({ type: 'resign' });
     expect(get()).toMatchObject({ screen: 'result', aiBusy: false });
+    expect(get().record!.actions).toEqual([]);
     expect(readLines(x.kv, 5).map(l => [l.name, l.won])).toEqual([['Ann', false]]);
   });
 
-  test('between people: one resigns, is skipped, and loses even when their team wins later', () => {
-    const x = deps(); const store = createAppStore(x.d); const get = store.getState;
-    get().startMatch({ seats: [
-      { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
-      { name: 'Ben', faction: 'woodland', team: 0, kind: 'human' },
-      { name: 'Cat', faction: 'mongols', team: 1, kind: 'human' },
-    ] });
-    get().ready(); get().run({ type: 'resign' });
-    expect(get()).toMatchObject({ screen: 'pass' });
-    expect(nextPerson(get().record!, get().state!)).toBe(1);
-    get().ready(); get().run({ type: 'endTurn' });
-    expect(nextPerson(get().record!, get().state!)).toBe(2);
-    get().ready(); get().run({ type: 'resign' });
-    expect(get().screen).toBe('result');
-    expect(winners(get().state!)).toEqual([0, 1]);
-    expect(readLines(x.kv, 5).map(l => [l.name, l.won]).sort()).toEqual([['Ann', false], ['Ben', true], ['Cat', false]]);
+  test('stats: a seat resigned to the AI is a loss even when its team wins, and a resigned foe is a person', () => {
+    const { settings, actions } = teamWin();
+    const ann: Seat = { name: 'Ann', kind: 'ai', level: 'normal', salt: 4, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true };
+    const rec: MatchRecord = { ...newRecord('r2', settings, [ann, 'Ben', 'Cat'], 1), actions };
+    expect(linesFor(rec, 'local', null, 5)!.map(l => [l.name, l.kind, l.won, l.ai, l.opponent?.name])).toEqual([
+      ['Ann', 'pass', false, null, 'Cat'], ['Ben', 'pass', true, null, 'Cat'], ['Cat', 'pass', false, null, 'Ann'],
+    ]);
+    // Not over while a person who has not resigned is still in and nobody has won.
+    const going: MatchRecord = { ...rec, id: 'r3', actions: actions.slice(0, 2) };
+    expect(linesFor(going, 'local', null, 5)).toBeNull();
+    // Every person out, one by resigning to the AI: over for the people, a loss for each.
+    const allOut: MatchRecord = { ...newRecord('r4', settings, [ann, 'Ben', { ...ann, name: 'Hard AI', level: 'hard', resigned: undefined } as Seat], 1),
+      actions: [{ type: 'endTurn' }, { type: 'resign' }] };
+    expect(linesFor(allOut, 'local', null, 5)!.map(l => [l.name, l.won])).toEqual([['Ann', false], ['Ben', false]]);
   });
 
-  test('the store records the team win in the stats when the match ends', () => {
-    const x = deps(); const store = createAppStore(x.d); const get = store.getState;
-    get().startMatch({ seats: [
-      { name: 'Ann', faction: 'spartans', team: 0, kind: 'human' },
-      { name: 'Ben', faction: 'woodland', team: 0, kind: 'human' },
-      { name: 'Cat', faction: 'mongols', team: 1, kind: 'human' },
-    ] });
-    get().ready(); get().run({ type: 'endTurn' });
-    get().ready(); get().run({ type: 'endTurn' });
-    get().ready(); get().run({ type: 'resign' });
-    expect(get().screen).toBe('result');
+  test('a 0.10.0 save with an engine resign in a three seat match reads and replays as before, and counts the team win', () => {
+    const x = deps();
+    const { settings, actions, state } = teamWin();
+    const rec: MatchRecord = { ...newRecord('old', settings, ['Ann', 'Ben', 'Cat'], 1), actions, snapshot: { count: actions.length, hash: hashState(state), state } };
+    expect(writeSave(x.kv, rec, state).saved).toBe(true);
+    const back = restore(readSave(x.kv, 'old'));
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.record.players.map(p => p.kind)).toEqual(['human', 'human', 'human']);
+    expect(hashState(replay(settings, back.record.actions))).toBe(hashState(state));
+    const store = createAppStore(x.d);
+    store.getState().resume('old');
+    expect(store.getState().screen).toBe('result');
     expect(readLines(x.kv, 5).map(l => [l.name, l.won]).sort()).toEqual([['Ann', true], ['Ben', true], ['Cat', false]]);
+  });
+
+  test('a record with a resigned seat round trips, and one with no person at all is corrupt', () => {
+    const { settings } = teamWin();
+    const ann: Seat = { name: 'Ann', kind: 'ai', level: 'normal', salt: 4, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true };
+    const foe: Seat = { name: 'Easy AI', kind: 'ai', level: 'easy', salt: 2, adapt: { dial: 0.2, trend: 0 } };
+    const rec = newRecord('rt', settings, [ann, foe, foe], 1);
+    const back = restore(JSON.parse(JSON.stringify(rec)));
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.record.players[0]).toEqual(ann);
+    expect(restore({ ...rec, players: [{ ...ann, resigned: false }, foe, foe] })).toEqual({ ok: false, reason: 'corrupt' });
+    expect(restore({ ...rec, players: [foe, foe, foe] })).toEqual({ ok: false, reason: 'corrupt' });
+    // resignToAi: a person's seat only, keeping the name, and the actions as they were.
+    const people = newRecord('rp', settings, ['Ann', 'Ben', 'Cat'], 1);
+    const handed = resignToAi(people, 1, 9, 50);
+    expect(handed.players[1]).toEqual({ name: 'Ben', kind: 'ai', level: 'normal', salt: 9, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true });
+    expect(handed.actions).toBe(people.actions);
+    expect(handed.updatedAt).toBe(50);
+    expect(resignToAi(handed, 1, 3, 60)).toBe(handed);
   });
 
   test('three seat tallies: every point of damage dealt is taken by someone, and kills never outnumber deaths', () => {

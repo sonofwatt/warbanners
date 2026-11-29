@@ -8,7 +8,8 @@ export interface MenuProps {
   soundOn: boolean; onToggleSound: () => void;
   // The 3D terrain look, remembered per device; left out, the menu has no such line.
   terrain3d?: boolean; onToggleTerrain3d?: () => void;
-  onResign: () => void; resignDisabled?: boolean; onHome: () => void; onClose: () => void; onlineNote?: string }
+  // resignAsk: the confirm's question, when it says more than the plain one (three seats: the AI plays on).
+  onResign: () => void; resignDisabled?: boolean; resignAsk?: string; onHome: () => void; onClose: () => void; onlineNote?: string }
 
 export function Menu(p: MenuProps): ReactElement {
   const [asking, setAsking] = useState(false);
@@ -27,7 +28,7 @@ export function Menu(p: MenuProps): ReactElement {
       ) : null}
       {asking ? (
         <div className="confirm">
-          <p>{T.ui.resignAsk}</p>
+          <p data-testid="resign-ask">{p.resignAsk ?? T.ui.resignAsk}</p>
           <button type="button" className="danger" data-testid="resign-yes" onClick={p.onResign}>{T.ui.resignYes}</button>
           <button type="button" data-testid="resign-no" onClick={() => setAsking(false)}>{T.ui.resignNo}</button>
         </div>

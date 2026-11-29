@@ -1,10 +1,16 @@
 import { createMatch, FACTIONS, hashState, legalActions, playerView, replay, RULES_VERSION } from '../engine';
 import type { Action, MatchSettings, MatchState, PlayerId } from '../engine';
 import type { AdaptState } from '../ai/adapt';
+import { LEVEL_DIAL } from '../ai/types';
 import type { AiLevel } from '../ai/types';
 
-// Who sits in each seat: a person, or the AI at a level with its own random salt and adaptive dial.
-export type Seat = { name: string; kind: 'human' } | { name: string; kind: 'ai'; level: AiLevel; salt: number; adapt: AdaptState };
+// Who sits in each seat: a person, or the AI at a level with its own random salt and adaptive dial. `resigned`: a
+// person resigned this seat in a three seat match and the AI plays it on under their name; it is never a person's again.
+export type Seat = { name: string; kind: 'human' }
+  | { name: string; kind: 'ai'; level: AiLevel; salt: number; adapt: AdaptState; resigned?: true };
+
+// A seat a person sat in: a person's, or one a person resigned to the AI. These are the people of a match.
+export const isPerson = (seat: Seat | undefined): boolean => seat !== undefined && (seat.kind === 'human' || seat.resigned === true);
 
 // The same shape online play will store in plan 4.
 export interface MatchRecord {
@@ -47,6 +53,16 @@ export function setAdapt(rec: MatchRecord, seat: PlayerId, adapt: AdaptState): M
   return { ...rec, players: rec.players.map((p, i) => (i === seat && p.kind === 'ai' ? { ...p, adapt: { ...adapt } } : p)) };
 }
 
+// A new record whose person's seat `seat` is handed to the AI, as a resign in a three seat local match does: a Normal
+// AI with a fresh salt, under the person's name, marked resigned. Nothing is added to the actions, so the state, the
+// replay and the seat's cities and units are as they were. Any other seat, or a seat that is not a person's, is left.
+export function resignToAi(rec: MatchRecord, seat: PlayerId, salt: number, now: number): MatchRecord {
+  const p = rec.players[seat];
+  if (p === undefined || p.kind !== 'human') return rec;
+  const ai: Seat = { name: p.name, kind: 'ai', level: 'normal', salt, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true };
+  return { ...rec, players: rec.players.map((x, i) => (i === seat ? ai : x)), updatedAt: now };
+}
+
 export type Restored =
   | { ok: true; record: MatchRecord; state: MatchState; repaired: boolean }
   | { ok: false; reason: 'version' | 'corrupt' };
@@ -60,6 +76,7 @@ function seatWellFormed(p: unknown): boolean {
   if (!isObject(p) || typeof p.name !== 'string') return false;
   if (p.kind === 'human') return true;
   if (p.kind !== 'ai' || !LEVELS.includes(p.level as AiLevel) || !finite(p.salt)) return false;
+  if (p.resigned !== undefined && p.resigned !== true) return false;
   return isObject(p.adapt) && finite(p.adapt.dial) && finite(p.adapt.trend);
 }
 
@@ -67,7 +84,7 @@ function seatWellFormed(p: unknown): boolean {
 function wellFormed(v: Record<string, unknown>): boolean {
   const { players, settings } = v;
   if (!Array.isArray(players) || (players.length !== 2 && players.length !== 3)) return false;
-  if (!players.every(seatWellFormed) || !players.some(p => (p as Seat).kind === 'human')) return false;
+  if (!players.every(seatWellFormed) || !players.some(p => isPerson(p as Seat))) return false;
   if (!isObject(settings) || typeof settings.seed !== 'number') return false;
   const f = settings.factions;
   if (!Array.isArray(f) || f.length !== players.length || !f.every(x => typeof x === 'string' && Object.hasOwn(FACTIONS, x))) return false;
@@ -135,11 +152,18 @@ function rebuilt(rec: MatchRecord, repaired: boolean): Restored {
   return { ok: true, record, state, repaired };
 }
 
+// Whether the person of seat `i` is out: they resigned (to the AI, or by the engine's resign in a 0.10.0 save) or lost
+// their last city.
+export const personOut = (record: Pick<MatchRecord, 'players'>, state: { players: readonly { alive: boolean }[] }, i: number): boolean => {
+  const seat = record.players[i];
+  return (seat?.kind === 'ai' && seat.resigned === true) || state.players[i]?.alive === false;
+};
+
 // Every person's seat is out (resigned or lost its last city) while AI seats play on: with three seats the match
 // is then over for the people on this phone, though no side has won yet.
 export function peopleOut(record: Pick<MatchRecord, 'players'>, state: Pick<MatchState, 'winner' | 'players'>): boolean {
-  return state.winner === null && record.players.some(p => p.kind === 'human')
-    && record.players.every((p, i) => p.kind !== 'human' || state.players[i]?.alive === false);
+  return state.winner === null && record.players.some(isPerson)
+    && record.players.every((p, i) => !isPerson(p) || personOut(record, state, i));
 }
 
 // The match is over for the people here: a side has won, or every person is out.
