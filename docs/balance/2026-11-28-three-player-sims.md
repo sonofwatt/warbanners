@@ -18,3 +18,27 @@ All seats Normal AI, seeds 100 to 129 (2v1: 100 to 119), each with --swap, max 8
 
 - Spartans 60.8% against Mongols, 76.7% against Woodland; Woodland 59.2% against Mongols.
 - So the Spartan lead is not a three player effect: it is the faction (or how the AI plays it) in rules 12.
+
+## 2026-11-29: Spartan levers and rules 13
+
+2 player, Normal against Normal, seeds 200 to 229 with seats swapped, 60 matches per pairing.
+Spartans' win share (adjudged stalls count half):
+
+| Version | vs Mongols | vs Woodland |
+|---|---|---|
+| rules 12 (Hoplite cost 3) | 75.0% | 66.7% |
+| Hoplite cost 4 | 51.7% | 48.3% |
+| Hoplite hp 12 | 54.2% | 60.8% |
+| Hoplite def 4 | 60.0% | 55.0% |
+| phalanx cap 1 | 68.3% | 65.0% |
+
+David chose cost 4 (rules 13, 0.11.0). The 1v1v1 set rerun on rules 13 (the same 180 matches
+as above, seed 100, 80 rounds, every faction in every seat):
+
+| Faction | rules 12 | rules 13 |
+|---|---|---|
+| Spartans | 50.6% | 32.2% |
+| Mongols | 25.6% | 27.5% |
+| Woodland | 20.6% | 37.2% |
+
+Stalls: 11 of 180 (was 12). Woodland now lead the 3 player set by a little; worth watching.
