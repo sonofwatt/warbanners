@@ -2,7 +2,8 @@
 // Spartans against Mongols): a fish tile beside the player's capital with a Fishery on it, and an unbuilt fish tile
 // beside it to compare, then the built app is opened from it at 412 x 915 with WebGL. Shots: the board at the default
 // zoom, the boat close up (and a crop of it), the boat a moment later (it bobs), and the same tiles in the 2D look.
-// Run (after a build with GITHUB_PAGES_BASE=/warbanners/): GITHUB_PAGES_BASE=/warbanners/ npx tsx scripts/fishery-shots.ts [out dir]
+// With --2d it stays in the 2D look and shoots the board at the default zoom, the boat close up and a crop of it.
+// Run (after a build with GITHUB_PAGES_BASE=/warbanners/): GITHUB_PAGES_BASE=/warbanners/ npx tsx scripts/fishery-shots.ts [--2d] [out dir]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +15,8 @@ import { createMatch, hashState, key, neighbors, parseKey, range } from '../src/
 import type { HexKey } from '../src/engine';
 import { cameraStill, frames, openApp } from '../src/browser/harness';
 
-const out = process.argv[2] ?? 'docs/superpowers/plans/shots/fishery';
+const flat = process.argv.includes('--2d');
+const out = process.argv.slice(2).find((a) => a !== '--2d') ?? (flat ? 'docs/superpowers/plans/shots/boat2d' : 'docs/superpowers/plans/shots/fishery');
 mkdirSync(out, { recursive: true });
 
 const s = createMatch({ seed: 7, factions: ['spartans', 'mongols'] });
@@ -74,7 +76,7 @@ function crop(src: string, dst: string, box: { x: number; y: number; w: number; 
 }
 
 const { page, close } = await openApp('', {
-  width: 412, height: 915, webgl: true,
+  width: 412, height: 915, webgl: !flat,
   beforeOpen: (c) => {
     void c.addInitScript((items: [string, string][]) => {
       try { for (const [k, v] of items) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch { /* none */ }
@@ -87,6 +89,28 @@ try {
   await page.getByTestId('ready').tap();
   await page.getByTestId('match').waitFor();
   await page.locator('[data-unit]').first().waitFor({ state: 'attached' });
+  if (flat) {
+    await frames(page);
+    await cameraStill(page);
+    const dpr = await page.evaluate(() => window.devicePixelRatio);
+    const shot = async (name: string): Promise<string> => { const path = join(out, name); await page.screenshot({ path }); console.log(path); return path; };
+    await bring(page, boatAt, 206, 430);
+    await cameraStill(page);
+    await shot('boat2d-board.png');
+    await zoom(page, 9);
+    await bring(page, boatAt, 206, 430);
+    await cameraStill(page);
+    await frames(page);
+    const close1 = await shot('boat2d-close.png');
+    const c = (await centreOf(page, boatAt))!;
+    const near = (await centreOf(page, fishAt))!;
+    const step = Math.hypot(near.x - c.x, near.y - c.y);
+    const box = { x: Math.max(0, c.x - step * 1.1), y: Math.max(0, c.y - step * 1.0), w: step * 2.2, h: step * 1.6 };
+    crop(close1, join(out, 'boat2d-crop.png'), box, dpr);
+    console.log(join(out, 'boat2d-crop.png'));
+    await close();
+    process.exit(0);
+  }
   await page.getByTestId('open-menu').tap();
   await page.getByTestId('toggle-terrain3d').tap();
   await page.getByTestId('close-sheet').tap();
@@ -114,7 +138,7 @@ try {
   const close2 = await shot('fishery-close-later.png');
   crop(close2, join(out, 'fishery-boat-crop-later.png'), box, dpr);
   console.log(join(out, 'fishery-boat-crop-later.png'));
-  // The 2D look: no art of its own (David's rule), so the tile shows plain water.
+  // The 2D look: the same tiles with the 2D boat.
   await page.getByTestId('open-menu').tap();
   await page.getByTestId('toggle-terrain3d').tap();
   await page.getByTestId('close-sheet').tap();

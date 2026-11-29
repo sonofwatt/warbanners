@@ -154,7 +154,7 @@ test('rules 8: jewels, fish and harvested resources go to the 3D look, never dra
       expect(svgLayers(t, true).resource).toBe(false);
     }
   }
-  const terrains = { farm: 'field', lumberCamp: 'forest', mine: 'mountain', market: 'field', orchard: 'field', plantation: 'field', lumberMill: 'forest', foundry: 'mountain', granary: 'field' } as const;
+  const terrains = { farm: 'field', lumberCamp: 'forest', mine: 'mountain', market: 'field', orchard: 'field', plantation: 'field', lumberMill: 'forest', foundry: 'mountain', granary: 'field', fishery: 'water' } as const;
   for (const [building, terrain] of Object.entries(terrains) as [keyof typeof terrains, Terrain][]) {
     const on = html(scene('2,1', tile({ terrain, building })), true);
     const off = html(scene('2,1', tile({ terrain, building })), false);

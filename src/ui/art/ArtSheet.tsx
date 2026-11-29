@@ -298,6 +298,7 @@ export function ArtSheet(): ReactElement {
         <Cell label="foundry" ground="rock"><BuildingMark building="foundry" /></Cell>
         <Cell label="granary" ground="grass"><BuildingMark building="granary" /></Cell>
         <Cell label="fish on water" ground="water"><TileArt k="0,0" tile={tile('water', { resource: 'fish' })} /></Cell>
+        <Cell label="fishing boat" ground="water"><TileArt k="0,0" tile={tile('water', { resource: 'fish', building: 'fishery' })} /></Cell>
         <Cell label="jewels on mountain" ground="rock"><TileArt k="0,0" tile={tile('mountain', { resource: 'jewels' })} /></Cell>
       </Section>
       <Section title="Roads">

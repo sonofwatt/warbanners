@@ -34,8 +34,8 @@ test('forest variants differ', () => {
 
 test('every resource and building has its own drawing', () => {
   const r = (['orchard', 'cropland', 'game', 'ore', 'jewels', 'fish'] as const).map((x) => html(<ResourceMark resource={x} />));
-  const b = (['farm', 'lumberCamp', 'mine', 'market', 'orchard', 'plantation', 'lumberMill', 'foundry', 'granary'] as const).map((x) => html(<BuildingMark building={x} />));
-  expect(new Set([...r, ...b]).size).toBe(15);
+  const b = (['farm', 'lumberCamp', 'mine', 'market', 'orchard', 'plantation', 'lumberMill', 'foundry', 'granary', 'fishery'] as const).map((x) => html(<BuildingMark building={x} />));
+  expect(new Set([...r, ...b]).size).toBe(16);
 });
 
 test('a city carries its owner colour, grows with level, and shows capital, walls and pending', () => {
@@ -56,7 +56,7 @@ test('a road reaches toward each linked neighbour', () => {
 test('art stays inside its tile footprint', () => {
   const terrains: Terrain[] = ['field', 'forest', 'mountain', 'water'];
   const resources: Resource[] = ['orchard', 'cropland', 'game', 'ore', 'jewels', 'fish'];
-  const buildings: BuildingId[] = ['farm', 'lumberCamp', 'mine', 'market', 'orchard', 'plantation', 'lumberMill', 'foundry', 'granary'];
+  const buildings: BuildingId[] = ['farm', 'lumberCamp', 'mine', 'market', 'orchard', 'plantation', 'lumberMill', 'foundry', 'granary', 'fishery'];
   const marks: Mark[] = ['move', 'moveEnds', 'attack', 'ability', 'selected'];
   const factions: FactionId[] = ['spartans', 'mongols', 'woodland'];
   const all: ReactElement[] = [

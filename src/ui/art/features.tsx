@@ -503,6 +503,35 @@ function granary(): ReactElement {
   return ink.done();
 }
 
+// rules 12: the Fishery's fishing boat, as the 3D one (terrain3d/boats.ts and its colours): a little wooden rowboat,
+// bow to the right, its top strake cream, a fishing rod out over the stern and its line down to a red and white float,
+// with a ring of ripples round the hull and the float.
+function fishingBoat(): ReactElement {
+  const ink = new Ink(1.18);
+  // The water's rings.
+  ink.ellipse(1, 3.6, 13.5, 2.8, '#FFFFFF', 0.28);
+  ink.ellipse(-13, 4.4, 3.4, 1.2, '#FFFFFF', 0.4);
+  ink.stroke('M -11 5.6 Q -6 3.6 -1 5.6 T 9 5.6', '#FFFFFF', 1.2);
+  // The inside, seen over the near gunwale, with two thwarts; the far gunwale's dark rim.
+  ink.shape('M -9.5 -2.6 Q -9 -5.6 -4 -5.8 L 5 -5.8 Q 9.4 -5.8 12 -6.6 L 8 -2.6 Z', '#8A5A33');
+  ink.stroke('M -9.5 -2.8 Q -9 -5.6 -4 -5.8 L 5 -5.8 Q 9.4 -5.8 12 -6.6', '#6E4A33', 0.9);
+  ink.poly([-3.4, -2.8, -2, -2.8, -1.6, -5.5, -2.8, -5.5], '#D9AE73');
+  ink.poly([3.2, -2.8, 4.6, -2.8, 4.8, -5.5, 3.6, -5.5], '#D9AE73');
+  // The hull: a flat transom at the stern, the keel curving up to a pointed bow; a plank seam and the cream top strake.
+  ink.shape('M -10 -2.6 L 7.6 -2.6 Q 10.4 -3.4 12 -6.6 Q 10.6 0.8 4.6 3.4 L -6 3.4 Q -9.2 3 -10 -2.6 Z', '#B07A48');
+  ink.shape('M -10 -2.6 L -8.8 -2.6 Q -8 2.4 -6 3.4 Q -9.2 3 -10 -2.6 Z', '#BD8550');
+  ink.stroke('M -9.4 0.6 L 6.4 0.6 Q 9.4 -0.4 11 -3', '#8F6038', 0.6);
+  ink.stroke('M -10 -1.9 L 7.6 -1.9 Q 10.4 -2.6 11.8 -5.4', '#F1E3C2', 1.2);
+  ink.stroke('M -10 -2.6 L 7.6 -2.6 Q 10.4 -3.4 12 -6.6', '#6E4A33', 0.8);
+  // The rod, from its holder in the stern up and back over the water, a reel by its butt, and the line to the float.
+  ink.line(-7.4, -3.4, -14.4, -15.4, '#4A3324', 1.1);
+  ink.circle(-8.6, -6.2, 1.1, '#9AA2AC');
+  ink.line(-14.4, -15.4, -13.2, 3.2, '#F6F1E4', 0.5);
+  ink.circle(-13.2, 3.6, 1.3, '#FFF6E0');
+  ink.shape('M -14.5 3.6 Q -14.5 2.3 -13.2 2.3 Q -11.9 2.3 -11.9 3.6 Z', '#E2402F');
+  return <g data-boat="fishing">{ink.done()}</g>;
+}
+
 export function BuildingMark(p: { building: BuildingId }): ReactElement {
   switch (p.building) {
     case 'farm':
@@ -524,8 +553,7 @@ export function BuildingMark(p: { building: BuildingId }): ReactElement {
     case 'granary':
       return granary();
     case 'fishery':
-      // rules 12: no 2D art (David's rule since 2026-11-27: art changes are 3D only); the 2D look shows plain water
-      return <g />;
+      return fishingBoat();
   }
 }
 

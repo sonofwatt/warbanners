@@ -207,6 +207,18 @@ test('a treasure under a unit is drawn beside the figure, so the unit never hide
   expect(under).not.toContain('data-treasure="centre"');
 });
 
+test('rules 12: a Fishery\'s water tile draws the fishing boat in place of its fish', () => {
+  const view = structuredClone(playerView(s, 0));
+  const k = '-1,4';                                         // explored, not a city
+  view.tiles[k] = { ...view.tiles[k]!, terrain: 'water', resource: 'fish', building: null, village: false, treasure: false, road: false };
+  const fish = tileMarkup(draw({ view }), k);
+  expect(fish).not.toContain('data-boat');
+  view.tiles[k] = { ...view.tiles[k]!, building: 'fishery' };
+  const boat = tileMarkup(draw({ view }), k);
+  expect(boat).toContain('data-boat="fishing"');
+  expect(boat).not.toContain('#D98A3D');                    // the fish mark's body
+});
+
 test('a shut chest twinkles where it is drawn, over the grade; a claimed chest is gone and twinkles no more', () => {
   const view = structuredClone(playerView(s, 0));
   const k = '-1,4';                                         // explored, not a city, field
