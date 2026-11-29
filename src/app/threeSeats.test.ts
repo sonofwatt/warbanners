@@ -234,7 +234,7 @@ describe('saves and stats', () => {
     ] });
     get().ready(); get().run({ type: 'endTurn' });
     get().ready(); get().run({ type: 'resign' });
-    expect(get().record!.players[1]).toMatchObject({ name: 'Ben', kind: 'ai', resigned: true });
+    expect(get().record!.players[1]).toMatchObject({ name: 'Ben', kind: 'ai', resigned: true, resignedAt: 1 });
     await settle(() => !get().aiBusy && get().state!.current === 2);
     expect(get()).toMatchObject({ screen: 'pass', viewer: null });
     expect(nextPerson(get().record!, get().state!)).toBe(2);
@@ -262,7 +262,7 @@ describe('saves and stats', () => {
 
   test('stats: a seat resigned to the AI is a loss even when its team wins, and a resigned foe is a person', () => {
     const { settings, actions } = teamWin();
-    const ann: Seat = { name: 'Ann', kind: 'ai', level: 'normal', salt: 4, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true };
+    const ann: Seat = { name: 'Ann', kind: 'ai', level: 'normal', salt: 4, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true, resignedAt: 0 };
     const rec: MatchRecord = { ...newRecord('r2', settings, [ann, 'Ben', 'Cat'], 1), actions };
     expect(linesFor(rec, 'local', null, 5)!.map(l => [l.name, l.kind, l.won, l.ai, l.opponent?.name])).toEqual([
       ['Ann', 'pass', false, null, 'Cat'], ['Ben', 'pass', true, null, 'Cat'], ['Cat', 'pass', false, null, 'Ann'],
@@ -293,7 +293,7 @@ describe('saves and stats', () => {
 
   test('a record with a resigned seat round trips, and one with no person at all is corrupt', () => {
     const { settings } = teamWin();
-    const ann: Seat = { name: 'Ann', kind: 'ai', level: 'normal', salt: 4, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true };
+    const ann: Seat = { name: 'Ann', kind: 'ai', level: 'normal', salt: 4, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true, resignedAt: 0 };
     const foe: Seat = { name: 'Easy AI', kind: 'ai', level: 'easy', salt: 2, adapt: { dial: 0.2, trend: 0 } };
     const rec = newRecord('rt', settings, [ann, foe, foe], 1);
     const back = restore(JSON.parse(JSON.stringify(rec)));
@@ -301,11 +301,14 @@ describe('saves and stats', () => {
     expect(back.record.players[0]).toEqual(ann);
     expect(restore({ ...rec, players: [{ ...ann, resigned: false }, foe, foe] })).toEqual({ ok: false, reason: 'corrupt' });
     expect(restore({ ...rec, players: [foe, foe, foe] })).toEqual({ ok: false, reason: 'corrupt' });
+    for (const resignedAt of [undefined, -1, 1.5, '0']) {
+      expect(restore({ ...rec, players: [{ ...ann, resignedAt }, foe, foe] })).toEqual({ ok: false, reason: 'corrupt' });
+    }
     // resignToAi: a person's seat only, keeping the name, and the actions as they were.
     const people = newRecord('rp', settings, ['Ann', 'Ben', 'Cat'], 1);
-    const handed = resignToAi(people, 1, 9, 50);
-    expect(handed.players[1]).toEqual({ name: 'Ben', kind: 'ai', level: 'normal', salt: 9, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true });
-    expect(handed.actions).toBe(people.actions);
+    const handed = resignToAi({ ...people, actions: [{ type: 'endTurn' }] }, 1, 9, 50);
+    expect(handed.players[1]).toEqual({ name: 'Ben', kind: 'ai', level: 'normal', salt: 9, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true, resignedAt: 1 });
+    expect(handed.actions).toEqual([{ type: 'endTurn' }]);
     expect(handed.updatedAt).toBe(50);
     expect(resignToAi(handed, 1, 3, 60)).toBe(handed);
   });

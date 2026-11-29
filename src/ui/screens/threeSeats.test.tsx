@@ -7,7 +7,7 @@ import type { AiClient } from '../../app/aiClient';
 import { planTurn } from '../../ai/plan';
 import type { KeyValue } from '../../app/saves';
 import { StoreContext } from '../../app/useApp';
-import { T } from '../text';
+import { T, fill } from '../text';
 import { Home } from './Home';
 import { Match } from './Match';
 import { Pass } from './Pass';
@@ -15,7 +15,7 @@ import { endedByResign, Result } from './Result';
 import { hashState, replay } from '../../engine';
 import type { Action, MatchSettings } from '../../engine';
 import { newRecord } from '../../app/record';
-import type { MatchRecord } from '../../app/record';
+import type { MatchRecord, Seat } from '../../app/record';
 import { writeSave } from '../../app/saves';
 
 // The screens with three seats: the curtain, the match, the result and Home's save row.
@@ -86,6 +86,8 @@ test('pass-the-phone with an AI seat: both people resign, the AI takes each seat
     { name: '', faction: 'woodland', team: 2, kind: 'easy' },
   ] });
   get().ready(); get().run({ type: 'resign' });
+  // While the AI plays Ann's seat behind the curtain, the curtain names it as the AI's.
+  expect(render(store, <Pass />)).toContain(fill(T.ui.aiPlaying, { name: fill(T.ui.asAi, { name: 'Ann' }) }));
   await settle(() => !get().aiBusy && get().state!.current === 1);
   // The curtain names Ben, never Ann again.
   expect(render(store, <Pass />)).toContain("I&#x27;m Ben");
@@ -97,18 +99,47 @@ test('pass-the-phone with an AI seat: both people resign, the AI takes each seat
   expect(html).not.toContain('confetti');
 }, 60_000);
 
-test('endedByResign: the engine resign last, or every person out with the last of them resigned to the AI', () => {
+// A save the store reads: `actions` from the start of `settings`, with the snapshot after them.
+function saved(store: ReturnType<typeof fakeStore>, id: string, settings: MatchSettings, seats: (string | Seat)[], actions: Action[]): void {
+  const state = replay(settings, actions);
+  const rec: MatchRecord = { ...newRecord(id, settings, seats, 1), actions, snapshot: { count: actions.length, hash: hashState(state), state } };
+  expect(writeSave(kvOf(store), rec, state).saved).toBe(true);
+}
+const resignedAi = (name: string, at: number): Seat => ({ name, kind: 'ai', level: 'normal', salt: 1, adapt: { dial: 0.5, trend: 0 }, resigned: true, resignedAt: at });
+
+test('endedByResign: the engine resign last, or a seat handed to the AI after the last action', () => {
   const settings: MatchSettings = { seed: 1, factions: ['spartans', 'mongols', 'woodland'] };
-  const annAi = { name: 'Ann', kind: 'ai', level: 'normal', salt: 1, adapt: { dial: 0.5, trend: 0 }, resigned: true } as const;
-  expect(endedByResign({ ...newRecord('x', settings, ['Ann', 'Ben', 'Cat'], 1), actions: [{ type: 'endTurn' }, { type: 'resign' }] }, true)).toBe(true);
+  const rec = (seats: (string | Seat)[], actions: Action[]): MatchRecord => ({ ...newRecord('x', settings, seats, 1), actions });
+  expect(endedByResign(rec(['Ann', 'Ben', 'Cat'], [{ type: 'endTurn' }, { type: 'resign' }]), true)).toBe(true);
   // No seat resigned to the AI and no engine resign last: not a resignation.
-  expect(endedByResign({ ...newRecord('y', settings, ['Ann', 'Ben', 'Cat'], 1), actions: [{ type: 'endTurn' }] }, true)).toBe(false);
-  // Ben was out before the last action (a 0.10.0 engine resign); Ann resigned to the AI after it: a resignation.
-  expect(endedByResign({ ...newRecord('z', settings, [annAi, 'Ben', 'Cat'], 1), actions: [{ type: 'endTurn' }, { type: 'resign' }, { type: 'endTurn' }] }, true)).toBe(true);
-  // Every person resigned to the AI: a resignation, with no replay needed.
-  expect(endedByResign({ ...newRecord('w', settings, [annAi, { ...annAi, name: 'Ben' }, 'Cat'], 1), actions: [] }, true)).toBe(true);
+  expect(endedByResign(rec(['Ann', 'Ben', 'Cat'], [{ type: 'endTurn' }]), true)).toBe(false);
+  // Ann took Ben's last city with the last action, then resigned: her resignation came after it.
+  expect(endedByResign(rec([resignedAi('Ann', 2), 'Ben', 'Cat'], [{ type: 'endTurn' }, { type: 'endTurn' }]), true)).toBe(true);
+  // Ann resigned earlier, and the last action took the last city of Ben, who had not: the last city.
+  expect(endedByResign(rec([resignedAi('Ann', 1), 'Ben', 'Cat'], [{ type: 'endTurn' }, { type: 'endTurn' }]), true)).toBe(false);
   // Not over for the people: never a resignation without the engine's.
-  expect(endedByResign({ ...newRecord('v', settings, [annAi, 'Ben', 'Cat'], 1), actions: [] }, false)).toBe(false);
+  expect(endedByResign(rec([resignedAi('Ann', 0), 'Ben', 'Cat'], []), false)).toBe(false);
+});
+
+test("2v1 pass-the-phone: Ann resigns and Ben's team wins: the heading names Ben alone", () => {
+  const store = fakeStore();
+  const settings: MatchSettings = { seed: 7, factions: ['spartans', 'spartans', 'mongols'], teams: [0, 0, 1] };
+  // Cat's side ends by an engine resign, the quick way to a team win.
+  saved(store, 'won', settings, [resignedAi('Ann', 0), 'Ben', 'Cat'], [{ type: 'endTurn' }, { type: 'endTurn' }, { type: 'resign' }]);
+  store.getState().resume('won');
+  expect(store.getState().screen).toBe('result');
+  const html = render(store, <Result />);
+  expect(html).toContain('>Ben wins<');
+  expect(html).not.toContain('Ann and Ben win');
+});
+
+test("the winning side with no person left in it: named whole, as the engine has it", () => {
+  const store = fakeStore();
+  const settings: MatchSettings = { seed: 7, factions: ['spartans', 'spartans', 'mongols'], teams: [0, 0, 1] };
+  const ally: Seat = { name: 'Easy AI', kind: 'ai', level: 'easy', salt: 2, adapt: { dial: 0.2, trend: 0 } };
+  saved(store, 'ally', settings, [resignedAi('Ann', 0), ally, 'Cat'], [{ type: 'endTurn' }, { type: 'endTurn' }, { type: 'resign' }]);
+  store.getState().resume('ally');
+  expect(render(store, <Result />)).toContain('Ann and Easy AI win');
 });
 
 test("Home's save row shows three banners and the sides", () => {

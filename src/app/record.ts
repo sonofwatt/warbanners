@@ -6,8 +6,9 @@ import type { AiLevel } from '../ai/types';
 
 // Who sits in each seat: a person, or the AI at a level with its own random salt and adaptive dial. `resigned`: a
 // person resigned this seat in a three seat match and the AI plays it on under their name; it is never a person's again.
+// `resignedAt`, always there with `resigned`: how many actions the record held when the seat was handed over.
 export type Seat = { name: string; kind: 'human' }
-  | { name: string; kind: 'ai'; level: AiLevel; salt: number; adapt: AdaptState; resigned?: true };
+  | { name: string; kind: 'ai'; level: AiLevel; salt: number; adapt: AdaptState; resigned?: true; resignedAt?: number };
 
 // A seat a person sat in: a person's, or one a person resigned to the AI. These are the people of a match.
 export const isPerson = (seat: Seat | undefined): boolean => seat !== undefined && (seat.kind === 'human' || seat.resigned === true);
@@ -59,7 +60,9 @@ export function setAdapt(rec: MatchRecord, seat: PlayerId, adapt: AdaptState): M
 export function resignToAi(rec: MatchRecord, seat: PlayerId, salt: number, now: number): MatchRecord {
   const p = rec.players[seat];
   if (p === undefined || p.kind !== 'human') return rec;
-  const ai: Seat = { name: p.name, kind: 'ai', level: 'normal', salt, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true };
+  const ai: Seat = {
+    name: p.name, kind: 'ai', level: 'normal', salt, adapt: { dial: LEVEL_DIAL.normal, trend: 0 }, resigned: true, resignedAt: rec.actions.length,
+  };
   return { ...rec, players: rec.players.map((x, i) => (i === seat ? ai : x)), updatedAt: now };
 }
 
@@ -77,6 +80,7 @@ function seatWellFormed(p: unknown): boolean {
   if (p.kind === 'human') return true;
   if (p.kind !== 'ai' || !LEVELS.includes(p.level as AiLevel) || !finite(p.salt)) return false;
   if (p.resigned !== undefined && p.resigned !== true) return false;
+  if (p.resigned === true && !(Number.isInteger(p.resignedAt) && (p.resignedAt as number) >= 0)) return false;
   return isObject(p.adapt) && finite(p.adapt.dial) && finite(p.adapt.trend);
 }
 

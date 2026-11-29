@@ -218,7 +218,7 @@ const ui = {
   setupLine: '{first} moves first and {second} starts with {n} more gold.', firstMoves: '{first} moves first.', start: 'Start',
   turnOf: "{name}'s turn", passTo: 'Pass the phone to {name}', imName: "I'm {name}",
   wins: '{name} wins', teamWins: '{a} and {b} win', bothOf: '{a} and {b}', sideOf: '{name} ({faction})', against: ' against ',
-  aiPlaying: '{name} is playing.', endedOn: 'The match ended on turn {n}.',
+  aiPlaying: '{name} is playing.', asAi: '{name} (AI)', endedOn: 'The match ended on turn {n}.',
   byResignation: 'The other player resigned.', byResignationOf: 'The last of the other side resigned.', byLastCity: 'The last city was taken.', homeButton: 'Home',
   tagline: 'Face a friend or the AI, here or online.',
   installHint: 'Keep {name} on your home screen.',

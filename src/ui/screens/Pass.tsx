@@ -17,9 +17,14 @@ export function Pass(): ReactElement | null {
   const current = useApp((s) => (s.state === null || s.record === null ? null : nextPerson(s.record, s.state)));
   const name = useApp((s) => (s.record === null || current === null ? null : s.record.players[current]?.name ?? null));
   const faction = useApp((s) => (s.state === null || current === null ? null : s.state.players[current]?.faction ?? null));
-  // The AI seat playing now, if one is: the button waits for it.
-  const playing = useApp((s) => (s.state === null || s.record === null || s.state.current === current ? null
-    : s.record.players[s.state.current]?.name ?? null));
+  // The AI seat playing now, if one is: the button waits for it. A seat a person resigned to the AI is named as the AI's,
+  // so nobody at the table takes it for that person playing.
+  const playing = useApp((s) => {
+    if (s.state === null || s.record === null || s.state.current === current) return null;
+    const seat = s.record.players[s.state.current];
+    if (seat === undefined) return null;
+    return seat.kind === 'ai' && seat.resigned === true ? fill(T.ui.asAi, { name: seat.name }) : seat.name;
+  });
   // The player's own colours: a later seat leading the same faction has its own (seatColour).
   const seatsKey = useApp((s) => s.state?.players.map((p) => p.faction).join(',') ?? '');
   const seats = seatsKey === '' ? null : seatsKey.split(',') as FactionId[];
