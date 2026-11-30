@@ -9,8 +9,8 @@
 //
 // Wear: scuffed, dirt on the linen and the boots, a scratch on the helm; dented, a dent in the helm, a nick in the
 // javelin and a scuff on the linen; battered, a crack in the helm, the linen torn, two strips gone from the pteruges
-// and the cloak's hem ragged; broken (and since), the helmet is gone for good (short dark curls bound with a fillet in
-// the owner's colour), the javelin snapped and its pair thrown.
+// and the cloak's hem ragged; broken (and since), the helmet is gone for good (short dark curls),
+// the javelin snapped and its pair thrown.
 import { BufferGeometry, Euler, Float32BufferAttribute, Vector3 } from 'three';
 import { H, mix } from './kit';
 import type { Kit, Surface, V3 } from './kit';
