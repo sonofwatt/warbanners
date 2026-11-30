@@ -21,8 +21,8 @@ import type { Coat } from './grittyHorse';
 
 type Shadow = { rx: number; rz: number; x: number };
 
-/** The red silk cords (zalaa) and knot on top of a Mongol hat. */
-export const ZALAA = '#9A3426';
+/** The silk cords (zalaa) and knot on top of a Mongol hat, in the owner's colour (David, 2026-11-30). */
+export const zalaa = (c: Look): string => vivid(c.main);
 /** Brass fittings. */
 export const BRASS = '#B89148';
 /** The dark velvet edging of a deel. */
@@ -31,7 +31,7 @@ export const deelEdge = (c: Look): string => mix(c.dark, '#000000', 0.45);
 // ---- the archer: a Mongol bowman on foot ----
 //
 // A steppe bowman: a grim steppe face with a drooping moustache and braided loops, a felt hat in the owner's dark
-// colour with a fur brim turned up and notched at the front, a red silk knot and cords on its crown; a deel in the
+// colour with a fur brim turned up and notched at the front, a silk knot and cords in the owner's colour on its crown; a deel in the
 // owner's colour to mid-calf, fastened at the right side with a dark velvet edge and brass toggles, a gold sash with
 // its ends at the left hip; tall felt boots with turned-up toes; a composite recurved bow drawn to the chest, a
 // leather bow case at the left hip with the owner's colour on its face, a quiver at the right hip. Its wear: dirt and
@@ -82,7 +82,7 @@ function deelSleeve(k: Kit, elbow: V3, wrist: V3, own: string, edge: string, r: 
 }
 
 /**
- * The archer's hat: a rounded crown of felt in the owner's dark colour, faceted in gores, a red silk knot on top with
+ * The archer's hat: a rounded crown of felt in the owner's dark colour, faceted in gores, a silk knot in the owner's colour on top with
  * cords falling back from it; a brim of sable turned up all round and notched at the front. Battered, the brim is torn
  * at the near side and the cords are gone.
  */
@@ -97,14 +97,14 @@ export function archerHat(k: Kit, c: Look, w: Wear, h: V3, r: number): void {
   const top: V3 = [h[0], cy + R * SY, cz];
   const seam = mix(felt, '#000000', 0.35);
   for (const x of [-2.2, 0, 2.2]) k.line([h[0] + x * 0.18, top[1] - 0.5, h[0] + x * 0.75, cy + 2.6, h[0] + x, cy + 1.4], 0.2, seam, sv);
-  // The knot and, until battered, the red cords spread over the crown from it and two falling down the back.
-  k.ball([top[0], top[1] + 0.15, top[2]], 0.7, ZALAA, { detail: 0, gloss: 0.3, hull: 0.5 });
+  // The knot and, until battered, the cords spread over the crown from it and two falling down the back.
+  k.ball([top[0], top[1] + 0.15, top[2]], 0.7, zalaa(c), { detail: 0, gloss: 0.3, hull: 0.5 });
   if (!worn(w, 3)) {
-    for (const x of [-1.8, -0.9, 0, 0.9, 1.8]) k.line([h[0] + x * 0.12, top[1] - 0.3, h[0] + x, top[1] - 1.7 + Math.abs(x) * 0.15], 0.3, ZALAA, sv);
+    for (const x of [-1.8, -0.9, 0, 0.9, 1.8]) k.line([h[0] + x * 0.12, top[1] - 0.3, h[0] + x, top[1] - 1.7 + Math.abs(x) * 0.15], 0.3, zalaa(c), sv);
     for (const dx of [-0.5, 0.6]) {
       const mid: V3 = [h[0] + dx, top[1] - 1.2, cz - 3.4];
-      k.rod([top[0], top[1], top[2] - 0.4], mid, 0.22, ZALAA, { seg: 3, hull: 0.4 });
-      k.rod(mid, [h[0] + dx * 1.3, cy + 0.6, cz - 5.4], 0.22, ZALAA, { r1: 0.1, seg: 3, hull: 0.4 });
+      k.rod([top[0], top[1], top[2] - 0.4], mid, 0.22, zalaa(c), { seg: 3, hull: 0.4 });
+      k.rod(mid, [h[0] + dx * 1.3, cy + 0.6, cz - 5.4], 0.22, zalaa(c), { r1: 0.1, seg: 3, hull: 0.4 });
     }
   }
   // The sable brim: notched at the front; battered, a piece of the near side (his left, x negative) torn off.
@@ -252,7 +252,7 @@ export function mongolArcher(k: Kit, { look: c, wear: w }: SpecialOpts): Shadow 
 //
 // The Mongols' start unit, the rider players see most: a light horseman with no armour on a sturdy iron-grey steppe
 // pony, dappled pale. A steppe face under a big fox-fur hat (the loovuuz): a peaked crown of the owner's dark felt
-// with a red silk knot and tassel, a deep roll of fox fur round it and fur flaps over the ears and the nape, wide and
+// with a silk knot and tassel in the owner's colour, a deep roll of fox fur round it and fur flaps over the ears and the nape, wide and
 // warm at phone size, unlike the horse archer's tall cone; a deel in the owner's colour edged with fur, a gold sash; a
 // small round hide shield quartered in the owner's colour, brass-studded, on the left arm; a short spear with a black
 // horsetail tuft held high; a curved sabre at the saddle. Its wear: dirt, scratches, the near ear flap torn off and
@@ -276,7 +276,7 @@ export function dapples(k: Kit, hc: Coat): void {
 }
 
 /**
- * The fox-fur hat: a peaked crown of felt in the owner's dark colour, gored, a red silk knot and a short tassel on top;
+ * The fox-fur hat: a peaked crown of felt in the owner's dark colour, gored, a silk knot and a short tassel in the owner's colour on top;
  * a deep roll of fox fur round it, higher at the brow, tufted; fur flaps over the ears and a fur curtain over the
  * nape. Battered, the near flap (his left) is torn off and the tassel shorn.
  */
@@ -292,10 +292,10 @@ export function foxHat(k: Kit, c: Look, w: Wear): void {
   const top: V3 = [h[0], cy + CR * SY, cz];
   const seam = mix(felt, '#000000', 0.35);
   for (const x of [-1.9, 0, 1.9]) k.line([h[0] + x * 0.15, top[1] - 0.6, h[0] + x * 0.7, cy + 3.4, h[0] + x, cy + 1.8], 0.22, seam, sv);
-  k.ball([top[0], top[1] + 0.2, top[2]], 0.7, ZALAA, { detail: 0, gloss: 0.3, hull: 0.5 });
+  k.ball([top[0], top[1] + 0.2, top[2]], 0.7, zalaa(c), { detail: 0, gloss: 0.3, hull: 0.5 });
   const tl = torn ? 0.45 : 1;
-  k.rod([top[0], top[1] + 0.3, top[2]], [top[0] + 0.6 * tl, top[1] - 0.6 * tl, top[2] - 2.4 * tl], 0.45, ZALAA, { r1: 0.75, seg: 5, hull: 0.5 });
-  if (!torn) k.rod([top[0] + 0.6, top[1] - 0.6, top[2] - 2.4], [top[0] + 0.9, top[1] - 2.4, top[2] - 3.6], 0.75, ZALAA, { r1: 0.2, seg: 5, hull: 0.5 });
+  k.rod([top[0], top[1] + 0.3, top[2]], [top[0] + 0.6 * tl, top[1] - 0.6 * tl, top[2] - 2.4 * tl], 0.45, zalaa(c), { r1: 0.75, seg: 5, hull: 0.5 });
+  if (!torn) k.rod([top[0] + 0.6, top[1] - 0.6, top[2] - 2.4], [top[0] + 0.9, top[1] - 2.4, top[2] - 3.6], 0.75, zalaa(c), { r1: 0.2, seg: 5, hull: 0.5 });
   // The fox roll, tilted so it rides higher at the brow and lower at the nape.
   k.frame([h[0], h[1] + 2.6, h[2] - 0.6], [-0.2, 0, 0], () => {
     k.frustum([0, 0, 0], -1.4, 0.4, R * 1.36, R * 1.6, FOX, { seg: 12 });

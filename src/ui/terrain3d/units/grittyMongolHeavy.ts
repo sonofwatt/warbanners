@@ -9,7 +9,7 @@
 //   the sides and back, a leather neck flap and a tall finial flying a small pennon in the owner's colour. His steppe
 //   face: a drooping moustache and the braided loops behind the ears.
 // - Defender: the heaviest kit. A great shield of rawhide stretched and lashed on a frame of dark poles, brass studded,
-//   painted with a border and a tamga in the owner's colour. A tall segmented iron helm with a brass brow band, a mail
+//   painted solid in the owner's colour with a border and a tamga in the accent. A tall segmented iron helm with a brass brow band, a mail
 //   aventail and an iron face mask (eye slits, a brass moustache): the man is all iron. Heavy iron lamellar laced in
 //   the owner's colour, layered shoulder guards in three tiers, iron vambraces, felt boots with upturned toes.
 //
@@ -377,13 +377,13 @@ export function maskHelm(k: Kit, w: Wear): void {
 }
 
 /**
- * The great shield: rawhide stretched on a frame of dark poles and lashed to it, brass studs, a border and a tamga
- * painted in the owner's colour. Battered, the hide is torn at the top corner and a flap hangs; broken (and since),
+ * The great shield: rawhide stretched on a frame of dark poles and lashed to it, painted solid in the owner's colour
+ * (David, 2026-11-30), brass studs, a border and a tamga in the owner's accent over it. Battered, the hide is torn at the top corner and a flap hangs; broken (and since),
  * the lower corner is gone: the near pole snapped, the hide torn ragged, the paint clipped at the break.
  */
 export function hideShield(k: Kit, c: Look, w: Wear): void {
   const hw = 8.1, hh = 11.7, arch = 3.0;
-  const paint = vivid(c.main);
+  const field = mix(vivid(c.main), GM.HIDE, 0.18), paint = mix(c.accent, GM.HIDE, 0.25);
   const torn = worn(w, 3), broken = worn(w, 4);
   // The outline at an inset: straight sides and bottom, an arched top.
   const outline = (d: number): number[] => {
@@ -423,12 +423,12 @@ export function hideShield(k: Kit, c: Look, w: Wear): void {
     return p;
   };
   const hide = hidePoly(0.4);
-  k.slab(hide, 0.7, GM.HIDE, [0, 0, 0], [0, 0, 0], { hull: 0.6 });
+  k.slab(hide, 0.7, field, [0, 0, 0], [0, 0, 0], { hull: 0.6 });
   const s = flat(0.37);
   const keep = (x: number, y: number): boolean => inside(hidePoly(1.0), x, y);
-  // Mottling in the hide, and its stretch lines toward the lashings.
+  // Mottling where the paint has worn thin on the hide.
   for (const [x, y, rx, ry] of [[-3.6, 6.2, 1.6, 1.0], [4.4, -5.6, 1.4, 0.9], [-4.8, -7.2, 1.2, 0.8], [3.8, 4.4, 1.0, 0.7]] as const) {
-    if (keep(x, y)) k.decal(ell(x, y, rx, ry, 7, 0.4), GM.HIDE_DARK, s);
+    if (keep(x, y)) k.decal(ell(x, y, rx, ry, 7, 0.4), mix(field, '#000000', 0.22), s);
   }
   // The painted border, inside the frame, and the tamga: a ring over a stem, a fork rising from it.
   const bw = 1.3, b = outline(2.2);
