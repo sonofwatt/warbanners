@@ -4,7 +4,9 @@ import type { UnitType } from './figures';
 import { CLEAN } from './parts';
 import type { Look, Wear } from './parts';
 import * as R from './grittyRider';
-import { grittyMedievalKnight } from './grittyRiders';
+import { grittyFurCapHorseman, grittyMedievalKnight } from './grittyRiders';
+import { grittyGreekHorseman } from './grittyGreekHorseman';
+import { mongolHorseman } from './grittyMongolRanged';
 import { Kit } from './kit';
 
 // Gritty's mounted units (grittyRiders.ts): the shared Gritty horse and rider, dressed as each unit.
@@ -129,5 +131,41 @@ describe("the Knight by faction", () => {
     for (const w of LOOKS) expect(gritty('knight', w, look).triangles, JSON.stringify(w)).toBeLessThanOrEqual(BUDGET);
     expect(gritty('knight', CLEAN, look).triangles).toBeLessThanOrEqual(CLEAN_BUDGET);
     for (const w of LOOKS) expect(all(gritty('knight', w, look))).toEqual(all(gritty('knight', w, look)));
+  });
+});
+
+// The fur-cap steppe rider, saved for a later faction (the Greek horseman is the Horseman now): kept buildable,
+// inside the budget and the same twice.
+describe('the saved fur-cap horseman', () => {
+  const build = (w: Wear) => { const k = new Kit(); grittyFurCapHorseman(k, { look: RED, wear: w }); return k.build(); };
+  test('inside the triangle budget at every wear look, lighter when clean, and the same twice', () => {
+    for (const w of LOOKS) expect(build(w).triangles, JSON.stringify(w)).toBeLessThanOrEqual(BUDGET);
+    expect(build(CLEAN).triangles).toBeLessThanOrEqual(CLEAN_BUDGET);
+    for (const w of LOOKS) expect(Array.from(build(w).fill.attributes.position!.array)).toEqual(Array.from(build(w).fill.attributes.position!.array));
+  });
+});
+
+// The Horseman dresses by its faction: a Greek light cavalryman, or the Mongols' own rider when they build it.
+describe('the Horseman by faction', () => {
+  const SPARTAN = { ...RED, faction: 'spartans' as const }, MONGOL = { ...BLUE, faction: 'mongols' as const };
+  const direct = (f: (k: Kit, o: { look: Look; wear: Wear }) => unknown, look: Look, w: Wear): number[] => {
+    const k = new Kit(); f(k, { look, wear: w }); const b = k.build();
+    return [...Array.from(b.fill.attributes.position!.array), ...Object.values(b.pieces).flatMap((pc) => Array.from(pc.fill.attributes.position!.array))];
+  };
+  test('the Spartans, and an owner with no faction, get the Greek horseman', () => {
+    for (const w of [CLEAN, { stage: 4, blood: 2 } as Wear, { stage: 1, blood: 0, scarred: true } as Wear]) {
+      expect(all(gritty('horseman', w, SPARTAN))).toEqual(direct(grittyGreekHorseman, SPARTAN, w));
+      expect(all(gritty('horseman', w, BLUE))).toEqual(direct(grittyGreekHorseman, BLUE, w));
+      expect(all(gritty('horseman', w, RED))).not.toEqual(direct(grittyFurCapHorseman, RED, w));
+    }
+  });
+  test('the Mongol Horseman is unchanged: still their own rider', () => {
+    for (const w of [CLEAN, { stage: 4, blood: 2 } as Wear, { stage: 1, blood: 0, scarred: true } as Wear]) {
+      expect(all(gritty('horseman', w, MONGOL))).toEqual(direct(mongolHorseman, MONGOL, w));
+      expect(all(gritty('horseman', w, MONGOL))).not.toEqual(direct(grittyGreekHorseman, MONGOL, w));
+    }
+  });
+  test('Bright never reads the faction', () => {
+    expect(positions(buildFigure('horseman', { look: MONGOL, wear: CLEAN }))).toEqual(positions(buildFigure('horseman', { look: BLUE, wear: CLEAN })));
   });
 });
