@@ -17,6 +17,8 @@ import {
   ARROW, DRAW_BACK, fist, HEAD_C, HEAD_R, HUNCH, lapSkirt, MOUNT_YAW, neck, RIDER, RIDER_YAW, riderArm, riderLegs, SEAT,
   STEPPE_SKIN, steppeFace, TIP_RIGHT, torso, torsoFront, turned, WEAPON,
 } from './grittyRider';
+import { grittyGreekHorseman } from './grittyGreekHorseman';
+import { mongolHorseman } from './grittyMongolRanged';
 
 export interface RiderOpts { look: Look; wear: Wear }
 export type Shadow = { rx: number; rz: number; x: number };
@@ -41,7 +43,11 @@ export function coatWear(k: Kit, colour: string, w: Wear, under: string = '#CDBF
   if (w.blood >= 2) smear(k, s, 1.0, 25.4, -0.2, -1, 3.4, 1.2);
 }
 
-// ---- the horseman: light cavalry, either side's ----
+// ---- the fur-cap horseman: light cavalry of the steppe, saved ----
+//
+// Saved for a later faction (David, 2026-11-30: the shared Horseman should look Greek): built by
+// grittyFurCapHorseman, registered for no unit yet. The Greek horseman (grittyGreekHorseman.ts) is the Horseman now,
+// for every owner but the Mongols, who have their own (mongolHorseman in grittyMongolRanged.ts).
 //
 // A light rider of the open steppe, whoever's pay he takes: a quilted coat in the owner's colour, a sash, a felt cap
 // with a turned-up fur brim and ear flaps (rounded, not the horse archer's tall cone), a small round hide shield on the
@@ -100,7 +106,7 @@ export function buckler(k: Kit, c: Look, w: Wear, at: V3, rot: V3): void {
   });
 }
 
-export function grittyHorseman(k: Kit, { look: c, wear: w }: RiderOpts): Shadow {
+export function grittyFurCapHorseman(k: Kit, { look: c, wear: w }: RiderOpts): Shadow {
   turned(k, MOUNT_YAW, () => {
     grittyHorse(k, BAY, { cloth: c.dark, trim: c.accent }, w);
     riderLegs(k, { thigh: c.main, boot: BOOT, upturned: true }, w);
@@ -1268,4 +1274,12 @@ export function grittyMongolKnight(k: Kit, { look: c, wear: w }: RiderOpts): Sha
 /** The Knight: either side can build it, so it dresses by its faction (a Spartan in bronze unless the Mongols own it). */
 export function grittyKnight(k: Kit, o: RiderOpts): Shadow {
   return o.look.faction === 'mongols' ? grittyMongolKnight(k, o) : grittySpartanKnight(k, o);
+}
+
+/**
+ * The Horseman: either side can build it, so it dresses by its faction (a Greek light cavalryman unless the Mongols own
+ * it). figures.ts takes MONGOL_GRITTY_BUILDERS first, so the Mongols never reach here, but the choice is kept explicit.
+ */
+export function grittyHorseman(k: Kit, o: RiderOpts): Shadow {
+  return o.look.faction === 'mongols' ? mongolHorseman(k, o) : grittyGreekHorseman(k, o);
 }
