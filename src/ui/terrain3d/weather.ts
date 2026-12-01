@@ -8,7 +8,6 @@ import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, Shader
 import type { Weather } from '../../app/advanced';
 import type { GlMap } from './input';
 import { centre, COS_E, parse, R, SQUASH } from './layout';
-import { NOISE } from './shaders';
 
 export const RAIN_DROPS = 650;
 export const RAIN_SPLASHES = 140;
@@ -122,8 +121,21 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(c, 1.0);
 }`;
 
+// The clouds' own value noise, hashed with whole numbers only. The shared NOISE hash multiplies by 123.34 and 456.21,
+// and a GPU compiler may reorder that sum ((i + 1) * k as i * k + k), so the cell on each side of a lattice line can
+// hash the shared corner a little differently. On the board the clouds drift over that showed as a straight seam in the
+// shade (an iPhone, 2026-11-30). Here every step is an integer below 2^24, exact in a float in any order.
+const CLOUD_NOISE = /* glsl */ `
+float cPermute(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
+float cHash(vec2 i) { i = mod(i, 289.0); return cPermute(cPermute(i.x) + i.y) / 289.0; }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cHash(i), cHash(i + vec2(1, 0)), u.x), mix(cHash(i + vec2(0, 1)), cHash(i + vec2(1, 1)), u.x), u.y);
+}`;
+
 const cloudFrag = /* glsl */ `
-${NOISE}
+${CLOUD_NOISE}
 uniform float uClock; uniform vec4 uBox;
 varying vec2 vP;
 void main() {
