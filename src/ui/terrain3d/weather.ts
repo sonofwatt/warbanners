@@ -124,7 +124,7 @@ void main() {
 // The clouds' own value noise, hashed with whole numbers only. The shared NOISE hash multiplies by 123.34 and 456.21,
 // and a GPU compiler may reorder that sum ((i + 1) * k as i * k + k), so the cell on each side of a lattice line can
 // hash the shared corner a little differently. On the board the clouds drift over that showed as a straight seam in the
-// shade (an iPhone, 2026-11-30). Here every step is an integer below 2^24, exact in a float in any order.
+// shade (a Pixel 10 Pro, PowerVR GPU, 2026-11-30). Here every step is an integer below 2^24, exact in a float in any order.
 const CLOUD_NOISE = /* glsl */ `
 float cPermute(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
 float cHash(vec2 i) { i = mod(i, 289.0); return cPermute(cPermute(i.x) + i.y) / 289.0; }
