@@ -1,8 +1,8 @@
-import { GreaterDepth, LessEqualDepth } from 'three';
+import { LessEqualDepth } from 'three';
 import type { Mesh, ShaderMaterial } from 'three';
 import { expect, test } from 'vitest';
 import { BORDER_WIDTH, borderLines } from '../art/tiles';
-import { borderStrips, createBorders, HIDDEN_ALPHA, STRIP_WIDTH } from './borders';
+import { borderStrips, createBorders, STRIP_WIDTH } from './borders';
 import type { GlMap, GlTile } from './input';
 import { centre, heightFn, SQUASH, tileSetup } from './layout';
 
@@ -56,21 +56,16 @@ test('the strips lie just above the ground, mountains and hills included', () =>
   }
 });
 
-test('drawn twice with the depth test: full strength where nothing stands in front, a quarter where something does', () => {
+test('drawn once with the depth test, so anything standing in front hides it completely', () => {
   const b = createBorders();
-  const [front, hidden] = b.group.children as Mesh[];
-  const fm = front!.material as ShaderMaterial, hm = hidden!.material as ShaderMaterial;
+  expect(b.group.children).toHaveLength(1);
+  const [front] = b.group.children as Mesh[];
+  const fm = front!.material as ShaderMaterial;
   expect(fm.depthFunc).toBe(LessEqualDepth);
-  expect(hm.depthFunc).toBe(GreaterDepth);
-  expect(fm.uniforms.uAlpha!.value).toBe(1);
-  expect(hm.uniforms.uAlpha!.value).toBe(HIDDEN_ALPHA);
-  expect(HIDDEN_ALPHA).toBe(0.25);
   expect(fm.transparent).toBe(false);
-  expect(hm.transparent).toBe(true);
-  expect(fm.depthWrite || hm.depthWrite).toBe(false); // they never hide anything themselves
+  expect(fm.depthWrite).toBe(false); // it never hides anything itself
   // After the ground and props, so whatever stands in front is already in the depth buffer.
   expect(front!.renderOrder).toBeGreaterThan(0);
-  expect(hidden!.renderOrder).toBeGreaterThan(front!.renderOrder);
   b.dispose();
 });
 

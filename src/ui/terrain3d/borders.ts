@@ -1,18 +1,16 @@
 // Territory borders in the 3D scene. The svg draws each border as a 2.4 unit line just inside the tile's top face;
 // over the 3D terrain that line would run across the front of a mountain, a city or a tree standing in front of it.
 // Here the same lines lie on the ground as flat strips, built in board space (so on screen they have exactly the svg
-// line's width and round caps) and lifted onto the ground's height. They are drawn twice with the depth test: where
-// nothing stands in front, at full strength; where something does, faintly (HIDDEN_ALPHA), so the border reads as
-// passing behind it. One mesh for the whole map, rebuilt only when the borders change.
+// line's width and round caps) and lifted onto the ground's height. They are drawn with the depth test, so a mountain,
+// a city or a tree in front hides the border completely (David, 2026-12-02: a faint line showing through made those
+// objects look see-through). One mesh for the whole map, rebuilt only when the borders change.
 import {
-  BufferGeometry, DoubleSide, Float32BufferAttribute, GreaterDepth, Group, LessEqualDepth, Mesh, ShaderMaterial,
+  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LessEqualDepth, Mesh, ShaderMaterial,
 } from 'three';
 import { bordersKey, tileCode } from './codes';
 import type { GlMap } from './input';
 import { centre, COS_E, EDGE_NB, heightFn, parse, SQUASH, tileSetup } from './layout';
 
-/** How strongly the hidden part of a border shows through what stands in front of it. */
-export const HIDDEN_ALPHA = 0.25;
 /** How far above the ground the strip floats, in world units, so the ground never cuts into it. */
 const LIFT = 0.35;
 const STEPS = 8; // pieces per line, so the strip follows the ground's rise and fall
@@ -86,9 +84,8 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }`;
 const frag = /* glsl */ `
-uniform float uAlpha;
 varying vec3 vColour;
-void main() { gl_FragColor = vec4(vColour, uAlpha); }`;
+void main() { gl_FragColor = vec4(vColour, 1.0); }`;
 
 function geometryOf(strips: readonly BorderStrip[]): BufferGeometry {
   const pos: number[] = [], col: number[] = [];
@@ -116,24 +113,20 @@ export interface Borders {
 }
 
 export function createBorders(): Borders {
-  // Both passes leave the depth buffer alone; the front pass draws where the strip is the nearest thing, the hidden
-  // pass only where something already drawn stands in front of it. Overlapping caps never double up: the front pass
-  // is opaque, and the hidden pass is faint enough that a doubled corner does not show.
-  const mk = (alpha: number, front: boolean): ShaderMaterial => new ShaderMaterial({
-    uniforms: { uAlpha: { value: alpha } }, vertexShader: vert, fragmentShader: frag,
+  // The strip leaves the depth buffer alone and draws only where it is the nearest thing. Overlapping caps never
+  // double up, as it is opaque.
+  const mat = new ShaderMaterial({
+    vertexShader: vert, fragmentShader: frag,
     // The strips' triangles wind either way, so both sides are drawn.
-    transparent: !front, depthWrite: false, side: DoubleSide, depthFunc: front ? LessEqualDepth : GreaterDepth,
+    depthWrite: false, side: DoubleSide, depthFunc: LessEqualDepth,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   });
-  const frontMat = mk(1, true), hiddenMat = mk(HIDDEN_ALPHA, false);
   const group = new Group();
-  const front = new Mesh(new BufferGeometry(), frontMat);
-  const hidden = new Mesh(front.geometry, hiddenMat);
-  for (const m of [front, hidden]) m.frustumCulled = false;
+  const front = new Mesh(new BufferGeometry(), mat);
+  front.frustumCulled = false;
   // After the ground and the props, so the depth buffer already holds everything that can stand in front.
   front.renderOrder = 5;
-  hidden.renderOrder = 6;
-  group.add(front, hidden);
+  group.add(front);
   let sig: string | null = null;
   return {
     group,
@@ -148,13 +141,11 @@ export function createBorders(): Borders {
       sig = k;
       front.geometry.dispose();
       front.geometry = geometryOf(borderStrips(map));
-      hidden.geometry = front.geometry;
     },
     triangles: () => (front.geometry.attributes.position?.count ?? 0) / 3,
     dispose() {
       front.geometry.dispose();
-      frontMat.dispose();
-      hiddenMat.dispose();
+      mat.dispose();
       group.clear();
     },
   };
