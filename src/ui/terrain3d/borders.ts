@@ -9,11 +9,14 @@ import {
 } from 'three';
 import { bordersKey, tileCode } from './codes';
 import type { GlMap } from './input';
+import { FOOT_PAD, footprintsNear, inFootprint } from './footprints';
+import type { HexKey } from '../../engine';
+import type { Footprint } from './footprints';
 import { centre, COS_E, EDGE_NB, heightFn, parse, SQUASH, tileSetup } from './layout';
 
 /** How far above the ground the strip floats, in world units, so the ground never cuts into it. */
 const LIFT = 0.35;
-const STEPS = 8; // pieces per line, so the strip follows the ground's rise and fall
+const STEPS = 24; // pieces per line, so the strip follows the ground's rise and fall and stops close to a mountain's foot
 const CAP = 6; // sides of each round cap's half fan
 /** The border line's width on screen, in board units: art/tiles.tsx BORDER_WIDTH (a test keeps them equal). */
 export const STRIP_WIDTH = 2.4;
@@ -31,6 +34,7 @@ export interface BorderStrip {
 export function borderStrips(map: GlMap): BorderStrip[] {
   const out: BorderStrip[] = [];
   const half = STRIP_WIDTH / 2;
+  const cache = new Map<HexKey, Footprint[]>();
   for (const b of map.borders ?? []) {
     const t = map.tiles[b.key];
     if (t === undefined) continue;
@@ -48,6 +52,14 @@ export function borderStrips(map: GlMap): BorderStrip[] {
     };
     const tris: number[] = [];
     const push = (x: number, y: number): void => { tris.push(bx + x, by + y, hAt(x, y) + LIFT); };
+    // Not over a mountain's rock (footprints.ts): there the strip would lie on top of the low, shallow foot.
+    const feet = footprintsNear(map, b.key, cache);
+    const onRock = (x: number, y: number): boolean => {
+      if (feet.length === 0) return false;
+      const h = hAt(x, y) + LIFT;
+      const wx = bx + x, wz = (by + y + h * COS_E) / SQUASH;
+      return feet.some((f) => inFootprint(f, wx, wz, FOOT_PAD + half));
+    };
     for (const [ax, ay, bx, by] of b.lines) {
       const a = { x: ax, y: ay }, e = { x: bx, y: by };
       const dx = e.x - a.x, dy = e.y - a.y;
@@ -56,11 +68,13 @@ export function borderStrips(map: GlMap): BorderStrip[] {
       for (let i = 0; i < STEPS; i++) {
         const u0 = i / STEPS, u1 = (i + 1) / STEPS;
         const x0 = a.x + dx * u0, y0 = a.y + dy * u0, x1 = a.x + dx * u1, y1 = a.y + dy * u1;
+        if (onRock((x0 + x1) / 2, (y0 + y1) / 2)) continue;
         push(x0 + nx, y0 + ny); push(x0 - nx, y0 - ny); push(x1 + nx, y1 + ny);
         push(x1 + nx, y1 + ny); push(x0 - nx, y0 - ny); push(x1 - nx, y1 - ny);
       }
       // Round caps, as the svg line's.
       for (const [px, py, sx, sy] of [[a.x, a.y, -dx / len, -dy / len], [e.x, e.y, dx / len, dy / len]] as const) {
+        if (onRock(px, py)) continue;
         const a0 = Math.atan2(ny, nx);
         const turn = Math.atan2(sy, sx) - a0 > 0 ? 1 : -1;
         for (let k = 0; k < CAP; k++) {

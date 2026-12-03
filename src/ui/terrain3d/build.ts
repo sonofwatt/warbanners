@@ -349,7 +349,7 @@ function fade(parts: BufferGeometry[], terrain: string): BufferGeometry[] {
  * summit stands straight above the centre of the base. Snow covers the upper faces with a broken line (or only a
  * cap, or none, on the smaller peaks). Vertex coloured per face.
  */
-function matterhorn(cx: number, cz: number, y0: number, P: Peak, seed: number): BufferGeometry[] {
+export function matterhorn(cx: number, cz: number, y0: number, P: Peak, seed: number): BufferGeometry[] {
   const { h: H, b: B, rot, shoulder } = P;
   const RINGS = [0, 0.2, 0.38, 0.54, 0.68, 0.8, 0.92];
   const K = 4;
