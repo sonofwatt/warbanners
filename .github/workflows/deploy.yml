@@ -30,8 +30,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      # Chromium for the browser suites, keyed on the lockfile so a Playwright
-      # bump fetches the browser that version expects.
+      # Chromium and WebKit for the browser suites, keyed on the lockfile so a Playwright
+      # bump fetches the browsers that version expects.
       - name: Cache the Playwright browser
         uses: actions/cache@v6
         with:
@@ -59,7 +59,7 @@ jobs:
       # The browser suites gate on BROWSER=1 and otherwise SKIP, which reports
       # green. Without the next two steps they would never run here;
       # src/browser/coverage.test.ts fails if either goes away.
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       # Builds dist under the Pages base, then tests that same build.
       - run: npm run test:browser
       # Two browser phones play one online match against the emulator, from an emulator build in dist-emu

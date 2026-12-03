@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 // The browser suites gate on BROWSER=1 and otherwise skip, which reports green. This guard runs in the plain
-// `npm test` and fails if CI stops running them: the workflow must install Chromium and run `npm run test:browser`,
+// `npm test` and fails if CI stops running them: the workflow must install Chromium and WebKit (src/browser/safari.test.ts) and run `npm run test:browser`,
 // and every file that drives a browser must carry the gate that `test:browser` switches on.
 
 const GATE = /\b(?:describe|test)\.runIf\(process\.env\.BROWSER === '1'\)/;
@@ -27,8 +27,11 @@ describe('the browser suites cannot skip silently in CI', () => {
     expect(runs).toContain('npm run test:online');
   });
 
-  test('the workflow installs Chromium', () => {
-    expect(runs.some((c) => c.includes('playwright install'))).toBe(true);
+  test('the workflow installs Chromium and WebKit', () => {
+    const install = runs.find((c) => c.includes('playwright install'));
+    expect(install).toBeDefined();
+    expect(install).toContain('chromium');
+    expect(install).toContain('webkit');
   });
 
   test('every browser test file carries the BROWSER=1 gate', () => {

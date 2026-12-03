@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { createServer } from 'node:net';
-import { chromium } from 'playwright';
+import { chromium, devices, webkit } from 'playwright';
 import type { Browser, BrowserContext, Page } from 'playwright';
 import { preview } from 'vite';
 import type { PreviewServer } from 'vite';
@@ -13,6 +13,9 @@ import type { PreviewServer } from 'vite';
 // `storageState` starts the browser with storage saved from an earlier one, and `port` serves on that port rather
 // than a free one: storage is kept per origin, so a browser that comes back with its saved storage must come back
 // on the same port. `webgl` launches Chromium with software WebGL (SwiftShader), for the 3D terrain, and `scale` sets the device pixel ratio (2.6 by default). Each call launches its own Chromium, so two calls are two phones with separate storage.
+// `device` names a Playwright iPhone or iPad profile and opens WebKit (Safari's engine) with it instead: that profile's
+// screen, pixel ratio and user agent, unless `width`, `height` or `scale` say otherwise. WebKit on Linux is close to
+// Safari but not the same, above all for WebGL, so it catches layout, touch and script problems, not every GPU one.
 
 const PHONE = { width: 412, height: 915 };
 const SCALE = 2.6;
@@ -43,6 +46,7 @@ export async function openApp(
     port?: number;
     webgl?: boolean;
     scale?: number;
+    device?: 'iPhone 15' | 'iPad (gen 11)' | 'iPad (gen 11) landscape';
   } = {},
 ): Promise<{ page: Page; context: BrowserContext; origin: string; url: string; close(): Promise<void> }> {
   let server: PreviewServer | null = null;
@@ -62,12 +66,19 @@ export async function openApp(
       preview: { host: '127.0.0.1', port, strictPort: true, open: false },
       ...(opts.outDir !== undefined ? { build: { outDir: opts.outDir } } : {}),
     });
-    browser = await chromium.launch(opts.webgl === true ? { args: WEBGL_ARGS } : {});
+    const profile = opts.device === undefined ? null : devices[opts.device]!;
+    browser = profile !== null
+      ? await webkit.launch()
+      : await chromium.launch(opts.webgl === true ? { args: WEBGL_ARGS } : {});
     const context = await browser.newContext({
-      viewport: { width: opts.width ?? PHONE.width, height: opts.height ?? PHONE.height },
-      deviceScaleFactor: opts.scale ?? SCALE,
+      ...(profile !== null ? { userAgent: profile.userAgent } : {}),
+      viewport: {
+        width: opts.width ?? profile?.viewport.width ?? PHONE.width,
+        height: opts.height ?? profile?.viewport.height ?? PHONE.height,
+      },
+      deviceScaleFactor: opts.scale ?? profile?.deviceScaleFactor ?? SCALE,
       hasTouch: true,
-      isMobile: true,
+      isMobile: profile?.isMobile ?? true,
       serviceWorkers: opts.serviceWorkers ?? 'block',
       ...(opts.storageState !== undefined ? { storageState: opts.storageState } : {}),
     });
