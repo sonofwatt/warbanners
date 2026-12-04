@@ -16,6 +16,12 @@ export const SIDE_QUERY = '(orientation: landscape) and (min-width: 560px)';
 export const SHEET_MAX = 0.7;
 /** How far a finger moves before a press on the card's top becomes a pull (and not a tap). */
 const PULL_START_PX = 6;
+/**
+ * The same for a press that starts on one of the card's buttons. A finger drifts a little during a quick tap, and a
+ * pull swallows the tap, so a button needs a clearer move before it gives up its tap (David, 2026-12-04: about a
+ * quarter of quick taps on Road were lost to a drift of 7 px). Still under the board's own tap slop plus a margin.
+ */
+export const PULL_FROM_BUTTON_PX = 16;
 /** A pull this far settles the card the way it went; a shorter one settles to the nearer end. */
 const PULL_DECIDES_PX = 36;
 /** A pull down this far below the collapsed card closes it; a shorter one slides it back up. */
@@ -142,20 +148,21 @@ export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }:
   const slide = sizes !== null && drag !== null && drag < sizes.collapsed ? sizes.collapsed - drag : 0;
 
   // The pull: a press on the handle or the card's top that moves up or down follows the finger, then settles.
-  const press = useRef<{ id: number; y: number; x: number; h: number; pulling: boolean } | null>(null);
+  const press = useRef<{ id: number; y: number; x: number; h: number; pulling: boolean; start: number } | null>(null);
   const swallowClick = useRef(false);
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>): void => {
     if (!canDrag || sizes === null || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const t = e.target as Element;
     if (t.closest('.sheet-handle') === null && t.closest('.card-peek') === null) return;
-    press.current = { id: e.pointerId, y: e.clientY, x: e.clientX, h: ref.current?.getBoundingClientRect().height ?? sizes.collapsed, pulling: false };
+    const onButton = t.closest('button') !== null && t.closest('.sheet-handle') === null;
+    press.current = { id: e.pointerId, y: e.clientY, x: e.clientX, h: ref.current?.getBoundingClientRect().height ?? sizes.collapsed, pulling: false, start: onButton ? PULL_FROM_BUTTON_PX : PULL_START_PX };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLElement>): void => {
     const p = press.current;
     if (p === null || p.id !== e.pointerId || sizes === null) return;
     const dy = p.y - e.clientY;
     if (!p.pulling) {
-      if (Math.abs(dy) < PULL_START_PX || Math.abs(dy) < Math.abs(e.clientX - p.x)) return;
+      if (Math.abs(dy) < p.start || Math.abs(dy) < Math.abs(e.clientX - p.x)) return;
       p.pulling = true;
       ref.current?.setPointerCapture?.(e.pointerId);
     }

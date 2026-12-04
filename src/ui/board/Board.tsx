@@ -817,21 +817,48 @@ export function Board(p: BoardProps): ReactElement {
     ambient.current?.kick();
   }, [look, lightRound, write]);
   // A new map (a road, a harvest, a building, fog lifting) rebuilds the tiles that changed; a new veil only repaints.
-  // Before the browser paints, so the canvas and the svg change in the same frame.
+  // A veil alone, and the first map, change before the browser paints, so the canvas and the svg change in the same
+  // frame. A new map is a rebuild that can hold the main thread for a while on a phone, so it waits until the frame
+  // the tap produced has painted (a move's figure starts its turn on the spot, a card shows the change) and runs just
+  // after it: the new tiles are built a slice per frame (Terrain3d.prepare), so a move's figure turns and walks while fog
+  // lifts, and are swapped in together once all are built (David, 2026-12-04: moves felt sluggish).
   const shownGl = useRef<{ key: string; veilKey: string } | null>(null);
+  /** How long each frame spends building new tiles while a changed map waits to be shown. */
+  const PREPARE_MS = 6;
+  const pendingGl = useRef<(() => void) | null>(null);
   const glKey = glData?.key ?? '';
   const glVeilKey = glData?.veilKey ?? '';
-  useLayoutEffect(() => {
+  const applyGl = useCallback((): void => {
+    pendingGl.current = null;
     const t = terrain.current;
     const d = glLatest.current;
-    if (!glReady || t === null || d === null) return;
+    if (t === null || d === null) return;
     const was = shownGl.current;
     if (was?.key !== d.key) t.setMap(d.map);
     if (was?.veilKey !== d.veilKey) t.setVeil(d.veiled);
     if (was?.key === d.key && was.veilKey === d.veilKey) return;
     shownGl.current = { key: d.key, veilKey: d.veilKey };
     write();
-  }, [glReady, glKey, glVeilKey, write]);
+  }, [write]);
+  useLayoutEffect(() => {
+    const d = glLatest.current;
+    if (!glReady || terrain.current === null || d === null) return;
+    const was = shownGl.current;
+    if (was === null || was.key === d.key) { if (pendingGl.current === null) applyGl(); return; }
+    if (pendingGl.current !== null) return; // already waiting: it reads the latest map when it runs
+    // Each frame, just after it paints, builds a slice of the new tiles (PREPARE_MS), and the last one swaps them in.
+    let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const slice = (): void => {
+      timer = null;
+      const t2 = terrain.current, d2 = glLatest.current;
+      if (t2 === null || d2 === null || t2.prepare(d2.map, PREPARE_MS)) { applyGl(); return; }
+      raf = requestAnimationFrame(() => { timer = setTimeout(slice, 0); });
+    };
+    raf = requestAnimationFrame(() => { timer = setTimeout(slice, 0); });
+    pendingGl.current = () => { cancelAnimationFrame(raf); if (timer !== null) clearTimeout(timer); };
+  }, [glReady, glKey, glVeilKey, applyGl]);
+  useEffect(() => () => { pendingGl.current?.(); pendingGl.current = null; }, []);
 
   // The 3D unit figures: exactly the scene's units (the viewer's own view, so fog hides them as it hides the svg
   // ones), rebuilt only when what they show or where they stand changes, before the browser paints.

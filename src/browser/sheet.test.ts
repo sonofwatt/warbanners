@@ -240,6 +240,45 @@ describe.runIf(process.env.BROWSER === '1')('the pull-up selection card', () => 
     }
   }, 90_000);
 
+  test('a quick tap on a card button still counts when the finger drifts a little; a real pull from it still pulls', async () => {
+    const { page, context, close } = await intoMatch();
+    try {
+      for (let i = 0; i < 3 && (await page.locator('.selection .shop').count()) === 0; i += 1) {
+        const at = mid(await box(page, '[data-centre="-2,5"]'));
+        await page.touchscreen.tap(at.x, at.y);
+        await page.waitForTimeout(250);
+        await cameraStill(page);
+      }
+      await page.locator('.selection .shop').waitFor();
+      await settled(page);
+      const cdp = await context.newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number): Promise<unknown> =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1, id: 1 }] });
+      /** A touch on the button that drifts dy css px while down; whether the button got its click. */
+      const drift = async (dy: number): Promise<boolean> => {
+        const btn = page.getByTestId('shop-warrior');
+        await btn.evaluate((el) => { (window as unknown as { hit: boolean }).hit = false; el.addEventListener('click', (e) => { (window as unknown as { hit: boolean }).hit = true; e.stopImmediatePropagation(); }, { capture: true, once: true }); });
+        const b = mid(await box(page, '[data-testid="shop-warrior"]'));
+        await touch('touchStart', b.x, b.y);
+        for (let i = 1; i <= 6; i++) await touch('touchMove', b.x, b.y + (dy * i) / 6);
+        await touch('touchEnd', b.x, b.y + dy);
+        await frames(page);
+        await settled(page);
+        return page.evaluate(() => (window as unknown as { hit: boolean }).hit);
+      };
+      // Up to 12 px either way is still a tap (it was lost from 7 px before 0.11.4).
+      for (const dy of [0, -7, 7, -12, 12]) {
+        expect(await drift(dy), `a drift of ${dy} px`).toBe(true);
+        expect(await state(page)).toBe('collapsed');
+      }
+      // A clear pull up that starts on the button still pulls the card open, and the button gets no tap.
+      expect(await drift(-120)).toBe(false);
+      expect(await state(page)).toBe('expanded');
+    } finally {
+      await close();
+    }
+  }, 90_000);
+
   test('landscape keeps the whole side column, with no handle', async () => {
     const app = await openApp('?seed=7', { width: 915, height: 412 });
     const { page, close } = app;

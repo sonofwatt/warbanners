@@ -3,6 +3,7 @@
 // camera, and renders only when asked: when the camera moves or the map changes, never in a loop. The waterfalls at
 // the board's rim and the figures' idle life are drawn on the units canvas, which alone redraws in the board's
 // ambient loop (ambient.ts), so the terrain itself is never redrawn for them.
+import { warmShaders } from './warm';
 import {
   BackSide, BufferGeometry, Color, ColorManagement, DataTexture, Float32BufferAttribute, FloatType, LinearSRGBColorSpace, Mesh,
   NearestFilter, OrthographicCamera, RGBAFormat, Scene, ShaderMaterial, Vector3, Vector4, WebGLRenderer,
@@ -41,6 +42,11 @@ export interface TerrainViewport { w: number; h: number }
 export interface Terrain3d {
   /** Rebuild what changed. Tiles are cached by what they show and what their neighbours show. */
   setMap(map: GlMap): void;
+  /**
+   * Builds, within about `budgetMs`, the tile pieces `map` still lacks; true once it lacks none. Call it frame by frame
+   * before setMap(map) to spread a big change over frames; setMap alone builds whatever is left.
+   */
+  prepare(map: GlMap, budgetMs: number): boolean;
   /** Dim the tiles no unit can see now, as the SVG veil does. Cheap: no geometry is rebuilt. */
   setVeil(veiled: readonly HexKey[]): void;
   /** Aim at the board camera and render one frame, of the terrain and of the unit figures. */
@@ -205,7 +211,8 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
   let tileCount = 0;
   let size = { w: 0, h: 0, dpr: 0 };
 
-  function setMap(map: GlMap): void {
+  /** Every piece a map is made of, by signature: a tile changes signature when it or a neighbour changes. */
+  function piecesOf(map: GlMap): { want: Map<string, () => TilePieces>; sigOf: Map<HexKey, string> } {
     const want = new Map<string, () => TilePieces>();
     const sigOf = new Map<HexKey, string>();
     for (const k of Object.keys(map.tiles)) {
@@ -215,6 +222,30 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
       sigOf.set(k, sig);
     }
     for (const k of map.fog) want.set(`fog|${k}`, () => ({ ground: fogGeometry(k), props: null }));
+    return { want, sigOf };
+  }
+
+  // Builds the pieces a map still lacks, a few at a time, until `budgetMs` has gone: true once none is left, so that
+  // setMap then only has to put them together. Spread over frames, it keeps a move's walk smooth while fog lifts.
+  let preparing: { map: GlMap; todo: [string, () => TilePieces][] } | null = null;
+  function prepare(map: GlMap, budgetMs: number): boolean {
+    if (preparing?.map !== map) {
+      const { want } = piecesOf(map);
+      preparing = { map, todo: [...want].filter(([sig]) => !cache.has(sig)) };
+    }
+    const until = performance.now() + budgetMs;
+    const todo = preparing.todo;
+    while (todo.length > 0) {
+      const [sig, make] = todo.pop()!;
+      if (!cache.has(sig)) cache.set(sig, make());
+      if (performance.now() >= until) break;
+    }
+    return todo.length === 0;
+  }
+
+  function setMap(map: GlMap): void {
+    preparing = null;
+    const { want, sigOf } = piecesOf(map);
     for (const [sig, pieces] of cache) {
       if (want.has(sig)) continue;
       pieces.ground.dispose();
@@ -277,7 +308,10 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     setWindows(map);
     paintVeil();
     noteChests(map);
+    // Once the first map has put every kind of mesh in place: build all their programs now, while the board loads.
+    if (!warmed) { warmed = true; warmShaders(renderer, scene, camera); units?.warm(); }
   }
+  let warmed = false;
 
   // Where each chest on the map stands (world space, on its ground), and those the last maps took away: a claim
   // reaches the board after the map without the chest, so it opens where the chest stood.
@@ -465,7 +499,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
   }
 
   return {
-    setMap, setVeil, draw, drawUnits, tick, animating, dispose, units, falls: () => falls.count(),
+    setMap, prepare, setVeil, draw, drawUnits, tick, animating, dispose, units, falls: () => falls.count(),
     setLook, look: () => { const w = weather.stats(); return { ...lookNow, particles: w.particles, triangles: w.triangles, clock: w.time }; },
     lanterns: () => ({ count: lanterns.count(), glow: lanterns.glow(), tunnel: lanterns.tunnel() }),
     smoke: () => ({ count: smoke.count(), time: smoke.time() }),

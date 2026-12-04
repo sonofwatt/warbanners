@@ -5,6 +5,7 @@
 // Geometry is built once per figure look (type, colours, hero) and shared by every unit that looks the same; the
 // materials are shared by all. Units are rebuilt only when the scene's units change; a move or a lunge only moves
 // a unit's group for the frames it plays.
+import { warmShaders } from '../warm';
 import {
   BackSide, BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CustomBlending, DoubleSide, Float32BufferAttribute, Group,
   LinearSRGBColorSpace, MaxEquation, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, Quaternion, Scene,
@@ -97,6 +98,8 @@ export interface Units3d {
   onScreen(cam: UnitsCamera, vp: UnitsViewport): boolean;
   /** Drawn with the figures, on their canvas: the terrain puts its waterfalls here. */
   readonly extras: Group;
+  /** Builds the GPU programs for everything on this canvas, hidden parts included (warm.ts). */
+  warm(): void;
   draw(cam: UnitsCamera, vp: UnitsViewport, dpr: number): void;
   dispose(): void;
   /** `lamps`: the lanterns lit in the last frame drawn (their pools are one draw call). */
@@ -983,6 +986,15 @@ export function createUnits3d(canvas: HTMLCanvasElement, shared: Record<string, 
 
   return {
     setUnits, aim, strikes, forget, turning: anyTurning, pose, tick, onScreen, extras, draw, dispose,
+    warm: () => {
+      // A spent unit's darker figure (UNIT_SHADE) is first drawn when a unit uses up its moves: warm it with the rest.
+      const m = shadeMats(1);
+      const spent = [new Mesh(new BufferGeometry(), m.fill), new Mesh(new BufferGeometry(), m.hull)];
+      scene.add(...spent);
+      warmShaders(renderer, scene, camera);
+      scene.remove(...spent);
+      for (const x of spent) x.geometry.dispose();
+    },
     stats: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, units: placed.size, looks: looks.size, falls: fallen.size, shades: shades.size, lamps: litNow }),
   };
 }
