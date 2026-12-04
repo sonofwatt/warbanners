@@ -10,3 +10,4 @@ auth-debug.log
 .firebase/
 dist-emu/
 *.tsbuildinfo
+dist-perf
