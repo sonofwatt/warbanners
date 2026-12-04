@@ -42,3 +42,19 @@ as above, seed 100, 80 rounds, every faction in every seat):
 | Woodland | 20.6% | 37.2% |
 
 Stalls: 11 of 180 (was 12). Woodland now lead the 3 player set by a little; worth watching.
+
+## 2026-12-04: rules 14 (a move into an unseen enemy finds it)
+
+2 player, Normal against Normal, seeds 200 to 229 with seats swapped, 60 matches per pairing, 60
+rounds, on simworker. Rules 13 rerun at 76c2f51 beside rules 14 at 08db957, the same settings.
+Win share of the first named faction, the second's in brackets (adjudged stalls count half):
+
+| Pairing | rules 13 | rules 14 |
+|---|---|---|
+| Spartans vs Mongols | 51.7% (43.3%) | 47.5% (50.0%) |
+| Spartans vs Woodland | 45.8% (44.2%) | 50.0% (39.2%) |
+| Mongols vs Woodland | 44.2% (55.0%) | 39.2% (58.3%) |
+
+Every shift is within about one standard error of 60 matches (6 to 7 points), and they do not
+lean one way: no faction clearly gains or loses. Moves refused for an unseen enemy fell from 89,
+56 and 78 per 60 matches to none. Stalls: 10.0% to 5.0%, 20.0% to 21.7%, 1.7% to 5.0%.
