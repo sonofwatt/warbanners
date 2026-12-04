@@ -14,7 +14,7 @@ export interface TerrainLifecycle {
   /** The terrain can draw: on first load, and again when a lost context comes back. */
   ready: (t: Terrain3d) => void;
   /** Show the SVG board. 'unavailable' (no WebGL 2, the chunk did not load) is for this board's life; 'lost' lasts until the context is restored. */
-  fallback: (why: FallbackReason) => void;
+  fallback: (why: FallbackReason, detail?: string) => void;
 }
 
 /** Start the terrain on the canvas; the returned function stops it and frees the GPU. */
@@ -34,20 +34,34 @@ export function startTerrain3d(o: TerrainLifecycle): () => void {
     if (!stopped && terrain !== null && down.size === 0) o.ready(terrain);
   };
   if (!o.hasWebgl2()) {
-    o.fallback('unavailable');
+    o.fallback('unavailable', 'no WebGL 2');
     return () => { stopped = true; };
   }
   for (const c of canvases) {
     c.addEventListener('webglcontextlost', lost);
     c.addEventListener('webglcontextrestored', restored);
   }
+  // `detail` says why in a few words, shown to the player so a device we cannot test on can tell us (2026-12-04: an
+  // iPhone turned 3D on and nothing changed).
   o.load().then((m) => {
     if (stopped) return;
-    terrain = m.createTerrain3d(o.canvas as HTMLCanvasElement, { units: (o.unitsCanvas ?? null) as HTMLCanvasElement | null });
-    if (terrain === null) o.fallback('unavailable');
-    else o.ready(terrain);
-  }, () => {
-    if (!stopped) o.fallback('unavailable');
+    try {
+      terrain = m.createTerrain3d(o.canvas as HTMLCanvasElement, { units: (o.unitsCanvas ?? null) as HTMLCanvasElement | null });
+    } catch (e) {
+      terrain = null;
+      o.fallback('unavailable', `error: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
+      return;
+    }
+    if (terrain === null) { o.fallback('unavailable', 'no WebGL 2 context'); return; }
+    try {
+      o.ready(terrain);
+    } catch (e) {
+      terrain.dispose();
+      terrain = null;
+      o.fallback('unavailable', `error: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
+    }
+  }, (e: unknown) => {
+    if (!stopped) o.fallback('unavailable', `the 3D files did not load${e instanceof Error ? `: ${e.message}` : ''}`.slice(0, 160));
   });
   return () => {
     stopped = true;

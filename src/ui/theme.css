@@ -1041,3 +1041,4 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 .grade [stroke]:not([stroke="none"]) { stroke: var(--grade); }
 /* The sea beyond the board's edge, by the match's time of day and weather (terrain3d/sky.ts keeps the same values). */
 .board-slot[data-sea] { background: var(--slot-sea); }
+.terrain3d-failed { position: absolute; z-index: 5; top: var(--s2); left: var(--s2); right: var(--s2); pointer-events: none; }

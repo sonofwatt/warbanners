@@ -30,6 +30,7 @@ import { setUnits3dDrawing, webgl2Available } from '../terrain3d/option';
 import type { Terrain3d } from '../terrain3d/terrain3d';
 import { skyLight, svgGrade } from '../terrain3d/sky';
 import { DAYLIGHT_ROUNDS } from '../terrain3d/daylight';
+import { T } from '../text';
 import type { Look } from '../../app/advanced';
 import { livePose, liveTransform } from './livePose';
 import { hexesBetween, SLIDE_MS, slideFrames, slideMs3d } from './motion';
@@ -743,6 +744,8 @@ export function Board(p: BoardProps): ReactElement {
   // svg keeps drawing the ground until the terrain has drawn its first frame. No WebGL 2 or a chunk that cannot
   // load leaves this board all SVG; a lost context shows SVG until the context is restored. Neither touches the
   // stored option.
+  // Why the 3D terrain could not start on this device, shown to the player; null while it runs or is off.
+  const [glProblem, setGlProblem] = useState<string | null>(null);
   const glData = useMemo(() => (glWanted ? glMapOf(p.items, p.radius, p.factions, p.seed ?? 0) : null), [glWanted, p.items, p.radius, p.factions, p.seed]);
   const glLatest = useRef(glData);
   useLayoutEffect(() => {
@@ -791,8 +794,10 @@ export function Board(p: BoardProps): ReactElement {
         write();
         setGlReady(true);
         setGlUnitsReady(t.units !== null);
+        setGlProblem(null);
       },
-      fallback: () => {
+      fallback: (why, detail) => {
+        if (why === 'unavailable') setGlProblem(detail ?? 'unknown');
         terrain.current = null;
         setGlReady(false);
         setGlUnitsReady(false);
@@ -1043,6 +1048,9 @@ export function Board(p: BoardProps): ReactElement {
   // remounts it (its size observer and gestures stay attached).
   return (
     <>
+      {glWanted && glProblem !== null ? (
+        <p className="notice terrain3d-failed" data-testid="terrain3d-failed" role="status"><span>{T.ui.terrain3dFailed(glProblem)}</span></p>
+      ) : null}
       {glWanted ? <canvas ref={canvasRef} className="board-terrain" data-testid="board-terrain" aria-hidden="true" /> : null}
       {board}
       {glWanted ? <canvas ref={unitsCanvasRef} className="board-terrain board-units3d" data-testid="board-units3d" aria-hidden="true" /> : null}

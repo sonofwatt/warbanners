@@ -91,3 +91,21 @@ test('the match writes the option only when the player toggles it', () => {
   expect(match.match(/setTerrain3d\(/g)).toHaveLength(1);
   expect(match).toMatch(/const toggleTerrain3d = \(\): void => \{ setTerrain3d\(!terrain3d\);/);
 });
+
+test('a terrain that cannot start says why in a few words, for the player to pass on, and the board stays SVG', async () => {
+  const why = async (o: Partial<Parameters<typeof startTerrain3d>[0]>): Promise<[string, string | undefined][]> => {
+    const log: [string, string | undefined][] = [];
+    const stop = startTerrain3d({
+      canvas: new EventTarget(), hasWebgl2: () => true,
+      load: () => Promise.resolve({ createTerrain3d: () => fakeTerrain() }),
+      ready: () => { log.push(['ready', undefined]); }, fallback: (w, d) => { log.push([w, d]); }, ...o,
+    });
+    await settle();
+    stop();
+    return log;
+  };
+  expect(await why({ hasWebgl2: () => false })).toEqual([['unavailable', 'no WebGL 2']]);
+  expect(await why({ load: () => Promise.reject(new Error('offline')) })).toEqual([['unavailable', 'the 3D files did not load: offline']]);
+  expect(await why({ load: () => Promise.resolve({ createTerrain3d: () => { throw new Error('shader failed'); } }) })).toEqual([['unavailable', 'error: shader failed']]);
+  expect(await why({ ready: () => { throw new Error('bad map'); } })).toEqual([['unavailable', 'error: bad map']]);
+});
