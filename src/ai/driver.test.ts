@@ -65,7 +65,7 @@ test('nothing to do: the turn ends at once', () => {
 test('a refusal loop is cut off', () => {
   const { state, rider } = hiddenScout();
   const seat = { player: 1, dial: 0.5, salt: 1 };
-  const doomed: Action = { type: 'move', unit: rider, to: '2,0' };
+  const doomed: Action = { type: 'move', unit: rider, to: '0,-9' };   // off the map (rules 14: a move into the unseen scout now finds it)
   expect(applyAction(state, doomed).ok).toBe(false);
   let cur: Cursor = START;
   const seeds: number[] = [];

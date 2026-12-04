@@ -419,18 +419,20 @@ test('a plan 2 save still resumes', () => {
   expect(store.getState()).toMatchObject({ screen: 'match', viewer: 0 });
 });
 
-test('a move blocked by an unseen enemy is offered, refused, and explained', () => {
+test('a move into an unseen enemy is offered and finds it: the rider stays put, its turn spent, with no notice', () => {
   const { store, get } = started(); get().ready();
-  const { state, rider } = hiddenScout();
+  const { state, rider, scout } = hiddenScout();
   expect(playerView(state, 1).units.map(u => u.owner)).not.toContain(0);
   store.setState({ state, viewer: 1 });
   expect(offered(state, 1).moves[rider]).toContain('2,0');
-  const before = get().record;
   get().select({ kind: 'unit', id: rider, armed: null, askLure: null });
   get().tap({ unit: null, hex: '2,0' });
-  expect(get().record).toBe(before); expect(get().state).toBe(state);
-  expect(get().notice).toBe('blockedUnseen');
-  get().goHome(); expect(get().notice).toBeNull();
+  const after = get().state!;
+  expect(after).not.toBe(state);
+  expect(after.units.find(u => u.id === rider)).toMatchObject({ pos: '0,0', mp: 0, acted: true });
+  expect(playerView(after, 1).units.some(u => u.id === scout)).toBe(true);
+  expect(get().record!.actions.at(-1)).toEqual({ type: 'move', unit: rider, to: '2,0' });
+  expect(get().notice).toBeNull();
 });
 
 test('a Mongol rider that rides to the edge of the fog stays selected with its new highlights', () => {

@@ -214,6 +214,13 @@ export function effectsFor(
         if (at && known(e.unit)) mine.push({ kind: 'number', at, text: T.heroTrait[e.trait].name, tone: 'hero', delay });
         break;
       }
+      case 'found': {                      // rules 14: a move ran into enemies its side could not see
+        for (const id of e.found) {
+          const at = unitPos(id);
+          if (at && known(id)) mine.push({ kind: 'number', at, text: T.ui.found, tone: 'hero', delay });
+        }
+        break;
+      }
       case 'chainEnded': {
         const at = unitPos(e.unit);
         if (at && known(e.unit)) mine.push({ kind: 'number', at, text: T.ui.chainEnded, tone: 'hero', delay });

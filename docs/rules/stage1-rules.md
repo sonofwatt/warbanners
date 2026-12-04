@@ -518,6 +518,15 @@ Mongols
   next to.
 - You can only attack or target a unit you currently see. A unit whose range is
   longer than its sight (the Catapult) needs another unit to spot for it.
+- Rules 14, running into an unseen enemy: a move the player could make as far as
+  they can see, but which an enemy unit they cannot see is in the way of (on the
+  path or its end, or stopping it by engagement), does not happen. Instead the
+  enemy units in the way are found: the moving unit stays where it is and its
+  turn is spent (no more moving, attacking, abilities or items), and the found
+  units are known to the player and their teammates, wherever they stand, until
+  each moves. This covers every unit the player cannot see: `hidden` ones, Woodland
+  units in forest, veiled ones, and ones in the fog. A found unit is no longer
+  hidden from that player, so it has no ambush against them.
 
 ## 15. Woodland Nations (rules 11)
 
@@ -796,3 +805,11 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
   Mongols and 67% against Woodland at cost 3, and 52% and 48% at cost 4. Lower health,
   lower defence and a phalanx cap of 1 were tried and left Spartans ahead
   (`docs/balance/2026-11-28-three-player-sims.md`).
+
+## Rules 14 changes
+
+- A move into an enemy the player cannot see is no longer refused with "Something unseen
+  blocks the way". The enemy is found and stays known until it moves, and the moving unit
+  stays put with its turn spent (section 14). Decided by David, 2026-12-04, after a
+  playtester ran into a Krypteia Scout.
+

@@ -226,6 +226,7 @@ const ui = {
   digestTitle: 'While you were away', backToReport: 'Back to report',
   screenFailed: 'Something went wrong on this screen. Your saved matches are safe.',
   blockedUnseen: 'Something unseen blocks the way.',
+  found: 'Found!',
   aiPassed: 'The AI could not decide and passed its turn.',
   needsConnection: 'Online play needs a connection. Solo and pass-the-phone games work without one.',
   notSetUp: 'Online play is not set up in this build.',

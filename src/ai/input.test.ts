@@ -32,7 +32,9 @@ test('an unseen blocker is missing from the believed state, so its tile looks op
   expect(Object.keys(reachable(b, rider)).filter(k => !(k in reachable(state, rider))).sort()).toEqual(['2,0']);
   expect(reachable(state, rider)['1,0']).toBe(0);   // engaged by the unseen scout
   expect(reachable(b, rider)['1,0']).toBe(3);
-  expect(applyAction(state, { type: 'move', unit: rider, to: '2,0' })).toEqual({ ok: false, reason: 'cannot reach that tile' });
+  // rules 14: the believed move is not refused: the rider runs into the scout, finds it and stays put
+  const r = applyAction(state, { type: 'move', unit: rider, to: '2,0' });
+  expect(r.ok && r.events).toEqual([{ type: 'found', unit: rider, found: [scout] }]);
 });
 test('unexplored tiles take the explored mirror terrain, else field', () => {
   const s = createMatch({ seed: 42, factions: ['spartans', 'mongols'] });

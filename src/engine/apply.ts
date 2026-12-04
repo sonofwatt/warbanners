@@ -77,6 +77,8 @@ export function applyAction(state: MatchState, action: Action): Result {
     }
     const reason = handler(draft, copy as Action, events);
     if (reason !== null) return { ok: false, reason };
+    // rules 14: a found unit is known only until it moves (or is moved) off the tile where it was found
+    for (const u of draft.units) if (u.found !== undefined && u.found.at !== u.pos) delete u.found;
     if (draft.players[actor]?.alive === true) payConnections(draft, actor, events);   // rules 7, for the player who acted
     for (const p of draft.players) if (p.alive) refreshExplored(draft, p.id);
     return { ok: true, state: draft, events };

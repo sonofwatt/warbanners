@@ -1,5 +1,5 @@
 import type { HexKey } from './hex';
-export const RULES_VERSION = 13;   // rules 13: the Hoplite costs 4
+export const RULES_VERSION = 14;   // rules 14: a move into an unseen enemy finds it
 export type PlayerId = number;
 export type FactionId = 'spartans' | 'mongols' | 'woodland';
 export type Terrain = 'field' | 'forest' | 'mountain' | 'water';
@@ -77,6 +77,9 @@ export interface Unit {
   veilUntil?: number;
   // rules 11: stamp of the turn a Smoke Keeper guided it (absent until first guided); it ignores engagement that turn; public
   guidedTurn?: number;
+  // rules 14: the players who ran into it while they could not see it, and where it stood then (absent until first
+  // found, so older states hash as before). They know it, wherever it is, while it stays on `at`; public
+  found?: { by: PlayerId[]; at: HexKey };
   itemTurn: number | null;               // stamp of the turn it found or drank its item or spent its whole turn capturing or claiming (a draught waits for a later turn; a drink holds one attack back from abilities); public
 }
 export interface Player {
@@ -143,6 +146,7 @@ export type GameEvent =
   | { type: 'momentum'; unit: number; spent: number; left: number } // rules 7: the momentum a chain unit paid for a kill
   | { type: 'chainEnded'; unit: number }                             // rules 6: a hero trait from the kill ended the chain; rules 7: so does a short kill
   | { type: 'lured'; unit: number; from: HexKey; to: HexKey }
+  | { type: 'found'; unit: number; found: number[] }               // rules 14: its move ran into these unseen enemies; it stayed put, its turn spent
   | { type: 'ability'; unit: number; ability: AbilityId; target: HexKey }
   | { type: 'trained'; unit: number; at: HexKey }
   | { type: 'captured'; city: number; by: PlayerId }

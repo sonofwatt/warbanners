@@ -56,11 +56,19 @@ function hasSpotterNextTo(s: MatchState, player: PlayerId, pos: HexKey): boolean
   return false;
 }
 
+// rules 14: `player` (or a teammate) ran into this unit while unable to see it, and it has not moved since.
+export function foundBy(s: MatchState, u: Unit, player: PlayerId): boolean {
+  if (u.found === undefined || u.found.at !== u.pos) return false;
+  const mates = sightMates(s, player);
+  return u.found.by.some((p) => mates.has(p));
+}
+
 // `visible` is visibleTiles(s, player); callers checking many units compute it once and pass it in.
 export function canSeeUnit(
   s: MatchState, player: PlayerId, u: Unit, visible: ReadonlySet<HexKey> = visibleTiles(s, player),
 ): boolean {
   if (!areFoes(s, u.owner, player)) return true;     // its own units, and an ally's (who shares its sight)
+  if (foundBy(s, u, player)) return true;            // rules 14: run into, and not moved since
   if (!visible.has(u.pos)) return false;
   if (isHidden(s, u)) return hasSpotterNextTo(s, player, u.pos);
   return true;
@@ -83,9 +91,10 @@ export function playerView(s: MatchState, player: PlayerId): PlayerView {
   }
   const visible = visibleTiles(s, player);
   const units = s.units
-    .filter((u) => !areFoes(s, u.owner, player) || (visible.has(u.pos) && canSeeUnit(s, player, u, visible)))
+    .filter((u) => !areFoes(s, u.owner, player) || canSeeUnit(s, player, u, visible))
     .map((u) => ({
       ...u, lure: u.lure === null ? null : { ...u.lure }, heroTraits: [...u.heroTraits],
+      ...(u.found !== undefined ? { found: { by: [...u.found.by], at: u.found.at } } : {}),
       deeds: u.owner === player ? { ...u.deeds } : freshDeeds(),   // deeds are private; traits and items are public
     }));
   const cities = s.cities.filter((c) => tiles[c.pos] !== undefined).map((c) => ({ ...c, pendingRewards: [...c.pendingRewards] }));

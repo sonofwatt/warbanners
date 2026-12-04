@@ -8,6 +8,7 @@ import { addDeed } from './heroes';
 import { cityAt, cityById, hasOwn, hasTrait, isEnterable, removeUnit, tileAt, unitAt, unitById } from './state';
 import { snareAt } from './woodland';
 import { areFoes } from './teams';
+import { canSeeUnit, visibleTiles } from './vision';
 import type { Action, GameEvent, Handler, MatchState, Unit } from './types';
 
 // rules 13: half-points of movement a unit starts its turn with
@@ -255,6 +256,43 @@ function pullLured(s: MatchState, mover: Unit, from: HexKey, ev: GameEvent[]): v
   springSnare(s, target, ev);   // rules 11: a lure onto an enemy snare springs it
 }
 
+// rules 14: the enemy units its owner cannot see that are in the way of a move to `to`, or null when the move is out of
+// reach even without them (or nothing unseen is near). The move must be one the owner could make as far as it can
+// see. Each unseen unit that alone would stop it is in the way; when none does alone (several together), every
+// unseen one on the way or next to it is.
+export function unseenInWay(s: MatchState, u: Unit, to: HexKey): Unit[] | null {
+  const visible = visibleTiles(s, u.owner);
+  const unseen = s.units.filter((f) => areFoes(s, f.owner, u.owner) && !canSeeUnit(s, u.owner, f, visible));
+  if (unseen.length === 0) return null;
+  const without = (keep: Unit | null): MatchState => ({ ...s, units: s.units.filter((f) => f === keep || !unseen.includes(f)) });
+  const believed = explore(without(null), u);
+  if (!believed.tiles.has(to)) return null;
+  const alone = unseen.filter((f) => !explore(without(f), u).tiles.has(to));
+  if (alone.length > 0) return alone;
+  const near = new Set<HexKey>();
+  for (const k of [u.pos, ...wayTo(believed, to).map((w) => w.k)]) {
+    near.add(k);
+    for (const d of DIRS) near.add(key(add(parseKey(k), d)));
+  }
+  const close = unseen.filter((f) => near.has(f.pos));
+  return close.length > 0 ? close : unseen;
+}
+
+// rules 14: the mover runs into `found`: it stays put with its turn spent, and its owner knows them until they move.
+function runInto(s: MatchState, u: Unit, found: Unit[], ev: GameEvent[]): void {
+  const me = s.players[u.owner]!;
+  const explored = new Set(me.explored);
+  for (const f of found) {
+    const by = f.found !== undefined && f.found.at === f.pos ? f.found.by : [];
+    f.found = { by: [...new Set([...by, u.owner])].sort((x, y) => x - y), at: f.pos };
+    explored.add(f.pos);
+  }
+  me.explored = [...explored].sort();
+  u.mp = 0; u.bonusMp = 0; u.attacks = 0; u.acted = true; u.moved = true; u.itemTurn = s.stamp; u.turnEnded = true;
+  u.lure = null;
+  ev.push({ type: 'found', unit: u.id, found: found.map((f) => f.id).sort((x, y) => x - y) });
+}
+
 export const moveHandler: Handler<Extract<Action, { type: 'move' }>> = (s, a, ev) => {
   if (typeof a.unit !== 'number' || typeof a.to !== 'string') return 'bad move';
   const u = unitById(s, a.unit);
@@ -262,7 +300,13 @@ export const moveHandler: Handler<Extract<Action, { type: 'move' }>> = (s, a, ev
   if (u.owner !== s.current) return 'not your unit';
   const found = explore(s, u);
   const option = found.tiles.get(a.to);
-  if (option === undefined) return 'cannot reach that tile';
+  if (option === undefined) {
+    // rules 14: in the way of an enemy it cannot see, the move finds it rather than being refused
+    const inWay = unseenInWay(s, u, a.to);
+    if (inWay === null) return 'cannot reach that tile';
+    runInto(s, u, inWay, ev);
+    return null;
+  }
   // rules 11: the move ends on the first enemy snare along its way (the mover could not see it); the movement left is
   // lost when it springs, below. A snare under a unit (one placed there by a reward) is passed over: no stop there.
   const way = wayTo(found, a.to);
