@@ -38,6 +38,7 @@ import { buildScene } from '../board/scene';
 import { seatAccent, seatColour, seatLook } from '../art/palette';
 import { failureText } from './Join';
 import { NoticeLine } from './NoticeLine';
+import { outLines } from './outLines';
 
 export const END_TURN_LOCK_MS = 600;
 export const TIME_UP_MS = 4000;
@@ -112,6 +113,8 @@ export function nextUnitDisabled(p: { canAct: number; aiBusy: boolean; locked: b
 // The notices the match screen shows; the rest wait for Home.
 /** The top bar's paper (--paper in theme.css), for the status bar above it. */
 const MATCH_THEME_COLOUR = '#FFF8E8';
+/** How long a knocked out line stays over the board. */
+const OUT_MS = 7000;
 const MATCH_NOTICES: ReadonlySet<Notice> = new Set<Notice>(['saveFailed', 'blockedUnseen', 'aiPassed', 'resignLost', 'onlineListFailed', 'onlineListDropped']);
 
 type OnlineLine = { text: string; testid: string } | null;
@@ -249,6 +252,31 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
     heard.current = fx.seq;
     if (fx.sound !== null) play(fx.sound);
   }, [fx]);
+  // Who the viewer has met so far (2026-12-05), for the knocked out lines: any player whose unit it has seen or whose
+  // city lay on its map while this screen was up. Kept per viewer, so a pass and play match keeps each one's.
+  const met = useRef(new Map<PlayerId, Set<PlayerId>>());
+  if (data !== null && viewer !== null) {
+    const mine = met.current.get(viewer) ?? new Set<PlayerId>([viewer]);
+    for (const u of data.view.units) mine.add(u.owner);
+    for (const c of data.view.cities) mine.add(c.owner);
+    met.current.set(viewer, mine);
+  }
+  // A line over the board for each player an action knocks out, up for OUT_MS, or until tapped.
+  const [outs, setOuts] = useState<{ id: number; text: string }[]>([]);
+  const outsDone = useRef(last?.seq ?? 0);
+  const outTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    if (last === null || state === null || viewer === null || last.seq === outsDone.current) return;
+    outsDone.current = last.seq;
+    if (!last.events.some((e) => e.type === 'eliminated')) return;
+    const names = state.players.map((_, i) => record?.players[i]?.name ?? '');
+    const lines = outLines(last.events, last.before, state, viewer, met.current.get(viewer) ?? new Set([viewer]), names);
+    const added = lines.map((text, i) => ({ id: last.seq * 10 + i, text }));
+    setOuts((o) => [...o, ...added]);
+    // Not cleared when the next action lands (that comes within a second while the AI plays), only on leaving.
+    outTimers.current.push(setTimeout(() => setOuts((o) => o.filter((x) => !added.some((a) => a.id === x.id))), OUT_MS));
+  }, [last, state, viewer, record]);
+  useEffect(() => () => { for (const t of outTimers.current) clearTimeout(t); }, []);
   const focusHeld = useRef<TurnFocus | null>(null);
   if (data !== null && state !== null && viewer !== null) {
     focusHeld.current = turnFocus(focusHeld.current, `${roundOf(state)}:${viewer}`, data.focus ?? '0,0');
@@ -352,6 +380,14 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
   let statusShort: string | undefined;
   let clock: string | undefined;
   let line: OnlineLine = null;
+  // Off the viewer's turn against the AI: whose turn it is, the name in that player's colour (David, 2026-12-05), in place
+  // of the bare "Thinking..." line, so with five AIs the person can follow who is playing.
+  let statusColour: string | undefined;
+  if (!isOnline && aiBusy && state.current !== viewer && state.winner === null) {
+    status = fill(T.ui.theirTurn, { name: nameOf(state.current) });
+    statusName = nameOf(state.current);
+    statusColour = seatColour(data.factions, state.current).dark;
+  }
   if (isOnline) {
     const linked = online !== null && online.connected && !online.returning;
     // Whose turn, always. On the player's own turn while the connection is down (or the return has not landed), End
@@ -392,7 +428,7 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
         name={record.players[viewer]?.name ?? ''} colour={seat.main} dark={seat.dark} accent={seatAccent(data.factions, viewer)} faction={player.faction}
         gold={player.gold} income={playerIncome(state, viewer)} blockade={[...data.blockades.values()].reduce((a, n) => a + n, 0)} round={roundOf(state)}
         thinking={aiBusy && !isOnline}
-        status={status} statusName={statusName} statusShort={statusShort} clock={clock} clockPaused={online?.clock.kind === 'paused'}
+        status={status} statusName={statusName} statusColour={statusColour} statusShort={statusShort} clock={clock} clockPaused={online?.clock.kind === 'paused'}
         onOpenMenu={() => setSheet('menu')}
       />
       <div
@@ -411,9 +447,12 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
           {fx !== null ? <Effects key={fx.seq} effects={fx.list} factions={data.factions} /> : null}
         </Board>
       </div>
-      {line !== null || (notice !== null && MATCH_NOTICES.has(notice)) ? (
+      {line !== null || outs.length > 0 || (notice !== null && MATCH_NOTICES.has(notice)) ? (
         <div className="match-notice" data-testid="match-notice">
           {line !== null ? <p className="online-line" data-testid={line.testid} role="status">{line.text}</p> : null}
+          {outs.map((o) => (
+            <button key={o.id} type="button" className="online-line out-line" data-testid="out-line" role="status" onClick={() => setOuts((all) => all.filter((x) => x.id !== o.id))}>{o.text}</button>
+          ))}
           {notice !== null && MATCH_NOTICES.has(notice) ? <NoticeLine notice={notice} onDismiss={dismissNotice} /> : null}
         </div>
       ) : null}

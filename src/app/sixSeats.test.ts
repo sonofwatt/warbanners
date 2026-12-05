@@ -24,3 +24,14 @@ test('six seats get distinct names: Player 1 to 6 for people, numbered AIs', () 
   expect(names[0]).toBe('Ann');
   expect(new Set(names).size).toBe(6);
 });
+
+test('the turn number counts rounds of the living seats: one out does not hold it back', async () => {
+  const { roundOf } = await import('./record');
+  const { createMatch, applyAction } = await import('../engine');
+  let s = createMatch({ seed: 3, factions: ['spartans', 'mongols', 'woodland', 'spartans', 'mongols', 'woodland'] });
+  s.players[2]!.alive = false;
+  s.units = s.units.filter((u) => u.owner !== 2);
+  for (let i = 0; i < 5; i++) { expect(roundOf(s)).toBe(1); const r = applyAction(s, { type: 'endTurn' }); if (!r.ok) throw new Error(r.reason); s = r.state; }
+  expect(s.current).toBe(0);
+  expect(roundOf(s)).toBe(2);
+});

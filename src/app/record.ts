@@ -174,8 +174,9 @@ export function peopleOut(record: Pick<MatchRecord, 'players'>, state: Pick<Matc
 export const overForPeople = (record: Pick<MatchRecord, 'players'>, state: Pick<MatchState, 'winner' | 'players'>): boolean =>
   state.winner !== null || peopleOut(record, state);
 
-// The turn number players see: one round is a turn of every seat (a seat that is out keeps counting, so the number
-// never goes back when a player falls).
+// The turn number players see: one round is a turn of every living seat, so it is the turn the player to move is on.
+// (It was the turns taken over the seats, which fell behind once a player was out and took no more turns: in a six
+// seat match with one out, Turn 2 came only after six more turns, 2026-12-05.)
 export function roundOf(state: MatchState): number {
-  return Math.floor(state.stamp / Math.max(2, state.players.length)) + 1;
+  return (state.players[state.current]?.turnsTaken ?? 0) + 1;
 }

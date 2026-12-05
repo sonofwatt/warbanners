@@ -11,6 +11,8 @@ export interface HudProps {
   /** rules 8: the gold blockades will cut from the next income (0 or absent: none). */
   blockade?: number;
   thinking?: boolean;
+  /** The colour of the name in the status line (an AI's turn: that player's colour). */
+  statusColour?: string;
   // Online: whose turn it is, and the turn clock as m:ss (or Paused).
   // `statusName`, when the status names a player, is drawn on a line of its own and cut with an ellipsis if it is
   // long, so the rest of the sentence ("'s turn") is never cut.
@@ -25,12 +27,12 @@ function playerStyle(colour: string, faction: FactionId, dark?: string): CSSProp
 }
 
 // The status with the player's name in a span of its own: one line, cut at its end when there is no room.
-function statusParts(status: string, name: string | undefined): ReactElement | string {
+function statusParts(status: string, name: string | undefined, colour?: string): ReactElement | string {
   const at = name === undefined || name === '' ? -1 : status.indexOf(name);
   if (at < 0 || name === undefined) return status;
   return (
     <>
-      {status.slice(0, at)}<span className="status-name">{name}</span><span className="status-rest">{status.slice(at + name.length)}</span>
+      {status.slice(0, at)}<span className="status-name" style={colour === undefined ? undefined : { color: colour }}>{name}</span><span className="status-rest">{status.slice(at + name.length)}</span>
     </>
   );
 }
@@ -89,8 +91,9 @@ export function Hud(p: HudProps): ReactElement {
                   </small>
                 )
                 : (
-                  <small data-testid="hud-status" className="can-act some hud-turn" role="status" aria-label={p.status}>
-                    {statusParts(p.status, p.statusName)}
+                  // An AI's turn (offline) keeps the thinking test id: the line still means the AI is at work.
+                  <small data-testid={p.thinking === true ? 'thinking' : 'hud-status'} className="can-act some hud-turn" role="status" aria-label={p.status}>
+                    {statusParts(p.status, p.statusName, p.statusColour)}
                   </small>
                 )
             )

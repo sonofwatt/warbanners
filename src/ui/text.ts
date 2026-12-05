@@ -237,7 +237,7 @@ const ui = {
   onlineListFailed: 'This phone could not keep a note of this online match. The match itself is safe on the server.',
   resignLost: 'Your resignation did not reach the other phone in time, so the match goes on.',
   // Three seats: every person here is out while AI seats play on.
-  isOut: '{name} is out', areOut: '{a} and {b} are out', outResigned: '{name} resigned.', outResignedMany: 'The last player here resigned.',
+  isOut: '{name} is out', outBy: '{who} has been eliminated by {by}', outUnseen: 'Unseen team has been eliminated', outUnseenBy: 'Unseen team has been eliminated by {by}', outByUnseen: 'an unseen team', outResigned2: '{who} has resigned', areOut: '{a} and {b} are out', outResigned: '{name} resigned.', outResignedMany: 'The last player here resigned.',
   playOnline: 'Play online', joinWithCode: 'Join with a code', onlineMatches: 'Online matches',
   onlineTitle: 'Play online', yourName: 'Your name', yourFaction: 'Your side', guestFaction: 'Their side',
   clockLabel: 'Turn clock', clockOff: 'Off', clockMinutes: '{n} min',
