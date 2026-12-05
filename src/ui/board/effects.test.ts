@@ -6,6 +6,7 @@ import type { GameEvent, MatchState } from '../../engine';
 import { addCity, addUnit, blankMatch } from '../../engine/testkit';
 import { T } from '../text';
 import { EFFECT_MS, MAX_TOTAL_MS, TREASURE_TEXT_MS, claimsOf, effectsFor, seenBy, watchMs } from './effects';
+import { TURN_LEAD_MS } from './motion';
 
 /** Every unit in either state: for the tests about tiles, where every unit is in sight. */
 const everyone = (...states: MatchState[]): Set<number> => new Set(states.flatMap((x) => x.units.map((u) => u.id)));
@@ -142,7 +143,7 @@ test('the 3D look watches a move until its walk ends; the svg look as before', (
   after.units[0]!.pos = '3,0';
   const events: GameEvent[] = [{ type: 'moved', unit: u.id, from: '0,0', to: '3,0' }];
   expect(watchMs(events, s, after, 0)).toBe(EFFECT_MS);
-  expect(watchMs(events, s, after, 0, true)).toBe(140 + 720);
+  expect(watchMs(events, s, after, 0, true)).toBe(TURN_LEAD_MS + 720);
 });
 
 test('building gives a burst and an unseen tile gives nothing', () => {

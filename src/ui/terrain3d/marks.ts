@@ -5,11 +5,11 @@
 // space (so on screen they match the svg marks) and lifted onto the ground's height, as the borders are. They are
 // drawn with the depth test and nothing of them shows through what stands in front, as the borders do (David,
 // 2026-12-02). The svg keeps them for tiles the 3D look does not draw (fog) and whenever the 3D look is off.
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LessEqualDepth, Mesh, NormalBlending, ShaderMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, LessEqualDepth, Mesh, NormalBlending, ShaderMaterial } from 'three';
 import type { HexKey } from '../../engine';
 import { RING, shrink, topCorners, UNDER } from '../art/tiles';
 import type { Mark } from '../board/mark';
-import { groundUnder } from './borders';
+import { groundUnder, levelGround } from './borders';
 import { tileCode } from './codes';
 import type { GlMap } from './input';
 import { centre, COS_E, EDGE_NB, parse, SQUASH } from './layout';
@@ -181,25 +181,46 @@ export function marksShown(map: GlMap, marks: readonly GlMark[]): GlMark[] {
   return marks.filter((m) => map.tiles[m.key] !== undefined && (m.mark !== null || m.ready));
 }
 
+/** Each kind of mark's shapes, made once: they are the same on every tile, and a selection shows many. */
+const shapesMade = new Map<string, Shapes>();
+function shapesOf(m: Pick<GlMark, 'mark' | 'ready'>): Shapes {
+  const k = `${m.mark ?? '-'}|${m.ready ? 1 : 0}`;
+  let s = shapesMade.get(k);
+  if (s === undefined) { s = markShapes(m); shapesMade.set(k, s); }
+  return s;
+}
+
 /** One tile's marks as world positions and colours (x, y, z and r, g, b, a per corner). */
-function tileMesh(map: GlMap, m: GlMark): { pos: number[]; col: number[]; pulse: number[] } {
-  const shapes = markShapes(m);
+interface TileMesh { pos: Float32Array; col: readonly number[]; pulse: readonly number[] }
+function tileMesh(map: GlMap, m: GlMark): TileMesh {
+  const shapes = shapesOf(m);
   const { q, r } = parse(m.key);
   const c = centre(q, r);
   const bx = c.x, by = c.z * SQUASH;
+  const xy = shapes.xy, n = xy.length / 2;
+  const pos = new Float32Array(n * 3);
+  // On level ground (most tiles) the marks are the flat shapes, moved to the tile.
+  const level = levelGround(map, m.key);
+  if (level !== null) {
+    const h = level + LIFT, lift = h * COS_E;
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = bx + xy[i * 2]!;
+      pos[i * 3 + 1] = h;
+      pos[i * 3 + 2] = (by + xy[i * 2 + 1]! + lift) / SQUASH;
+    }
+    return { pos, col: shapes.col, pulse: shapes.pulse };
+  }
   const ground = groundUnder(map, m.key, LIFT);
-  const seen = new Map<string, number>();
-  const hAt = (x: number, y: number): number => {
-    const k = `${Math.round(x * 100)},${Math.round(y * 100)}`;
+  // Neighbouring triangles share corners: each one's height is looked up once.
+  const seen = new Map<number, number>();
+  for (let i = 0; i < n; i++) {
+    const x = xy[i * 2]!, y = xy[i * 2 + 1]!;
+    const k = Math.round(x * 100) * 100000 + Math.round(y * 100);
     let h = seen.get(k);
     if (h === undefined) { h = ground(x, y) + LIFT; seen.set(k, h); }
-    return h;
-  };
-  const pos: number[] = [];
-  for (let i = 0; i < shapes.xy.length; i += 2) {
-    const x = shapes.xy[i]!, y = shapes.xy[i + 1]!;
-    const h = hAt(x, y);
-    pos.push(bx + x, h, (by + y + h * COS_E) / SQUASH);
+    pos[i * 3] = bx + x;
+    pos[i * 3 + 1] = h;
+    pos[i * 3 + 2] = (by + y + h * COS_E) / SQUASH;
   }
   return { pos, col: shapes.col, pulse: shapes.pulse };
 }
@@ -261,7 +282,7 @@ export function createMarks3d(): Marks3d {
   let marks: readonly GlMark[] = [];
   let sig: string | null = null;
   let anyReady = false;
-  const cache = new Map<string, { pos: number[]; col: number[]; pulse: number[] }>();
+  const cache = new Map<string, TileMesh>();
   const groundSig = (k: HexKey): string => {
     const { q, r } = parse(k);
     return [k, ...EDGE_NB.map(([dq, dr]) => `${q + dq},${r + dr}`)].map((n) => { const t = map!.tiles[n]; return t === undefined ? 'x' : tileCode(t, false); }).join(',');
@@ -276,18 +297,24 @@ export function createMarks3d(): Marks3d {
     sig = k;
     const keep = new Set(parts);
     for (const c of cache.keys()) if (!keep.has(c)) cache.delete(c);
-    const pos: number[] = [], col: number[] = [], pulse: number[] = [];
-    shown.forEach((m, i) => {
+    const tiles = shown.map((m, i) => {
       let t = cache.get(parts[i]!);
       if (t === undefined) { t = tileMesh(map!, m); cache.set(parts[i]!, t); }
-      for (const v of t.pos) pos.push(v);
-      for (const v of t.col) col.push(v);
-      for (const v of t.pulse) pulse.push(v);
+      return t;
     });
+    const corners = tiles.reduce((sum, t) => sum + t.pos.length / 3, 0);
+    const pos = new Float32Array(corners * 3), col = new Float32Array(corners * 4), pulse = new Float32Array(corners);
+    let at = 0;
+    for (const t of tiles) {
+      pos.set(t.pos, at * 3);
+      col.set(t.col, at * 4);
+      pulse.set(t.pulse, at);
+      at += t.pos.length / 3;
+    }
     const geo = new BufferGeometry();
-    geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
-    geo.setAttribute('aColour', new Float32BufferAttribute(col, 4));
-    geo.setAttribute('aPulse', new Float32BufferAttribute(pulse, 1));
+    geo.setAttribute('position', new BufferAttribute(pos, 3));
+    geo.setAttribute('aColour', new BufferAttribute(col, 4));
+    geo.setAttribute('aPulse', new BufferAttribute(pulse, 1));
     mesh.geometry.dispose();
     mesh.geometry = geo;
   }

@@ -3,7 +3,8 @@
 // time from the finger lifting to the first frame that shows the result, the main thread's long tasks in between,
 // and the browser's own event timing (input delay, handler time, time to the next paint).
 // Build first: GITHUB_PAGES_BASE=/warbanners/ npx vite build --minify false --outDir dist-perf
-// Run: GITHUB_PAGES_BASE=/warbanners/ npx tsx scripts/tap-latency.ts [svg|3d] [cpu slowdown, 4] [runs, 3] [profile.json]
+// Run: GITHUB_PAGES_BASE=/warbanners/ npx tsx scripts/tap-latency.ts [svg|3d] [cpu slowdown, 4] [runs, 3] [profile path]
+// With a profile path, the last run writes a CPU profile of each tap: <path>.select.json and <path>.move.json.
 import { writeFileSync } from 'node:fs';
 import { frames, openApp, tapTile } from '../src/browser/harness';
 
@@ -56,14 +57,14 @@ for (let run = 0; run < runs; run++) {
       if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
       await tapTile(page, hex);
       await page.waitForTimeout(1500 * slow / 4 + 800);
-      if (profile) { const { profile: p } = await cdp.send('Profiler.stop'); writeFileSync(profileOut!, JSON.stringify(p)); }
+      if (profile) { const { profile: p } = await cdp.send('Profiler.stop'); writeFileSync(`${profileOut!}.${label.split(' ')[0]}.json`, JSON.stringify(p)); }
       const p = await page.evaluate(() => (window as unknown as { __probe: Probe }).__probe);
       const lat = p.shown === null ? 'never' : `${Math.round(p.shown - p.up)} ms`;
       const longs = p.long.filter((l) => l.start + l.dur >= p.up - 5).map((l) => Math.round(l.dur));
       const ev = p.events.map((e) => `${e.name} delay ${Math.round(e.delay)} handler ${Math.round(e.handler)} paint ${Math.round(e.paint)}`).join('; ');
       rows.push(`run ${run + 1} ${label}: shown after ${lat}; long tasks ${JSON.stringify(longs)}; ${ev}`);
     };
-    await measure('select scout', '-2,5', '[data-testid="selection"]');
+    await measure('select scout', '-2,5', '[data-testid="selection"]', profileOut !== undefined && run === runs - 1);
     await measure('move scout', '-1,4', '[data-unit="0"]', profileOut !== undefined && run === runs - 1);
   } finally {
     await close();

@@ -12,10 +12,12 @@ import type { GlMap } from './input';
 import { FOOT_PAD, footprintsNear, inFootprint } from './footprints';
 import type { HexKey } from '../../engine';
 import type { Footprint } from './footprints';
-import { centre, COS_E, EDGE_NB, heightFn, parse, SQUASH, tileSetup } from './layout';
+import { centre, COS_E, EDGE_NB, heightFn, isLevel, parse, SQUASH, tileSetup } from './layout';
 
 /** How far above the ground the strip floats, in world units, so the ground never cuts into it. */
 const LIFT = 0.35;
+/** How close to the ground a looked-up height must come, in world units: far under anything that shows. */
+const GROUND_EPS = 1e-3;
 const STEPS = 24; // pieces per line, so the strip follows the ground's rise and fall and stops close to a mountain's foot
 const CAP = 6; // sides of each round cap's half fan
 /** The border line's width on screen, in board units: art/tiles.tsx BORDER_WIDTH (a test keeps them equal). */
@@ -32,13 +34,35 @@ export interface BorderStrip {
  * for something laid `lift` above the ground there. The point drawn at board (x, y) with height h is world
  * (x, h, (y + h COS_E) / SQUASH), so the height is found by a few rounds of a fixed point. Shared with marks.ts.
  */
+/** The height of a tile whose ground is level everywhere, or null where it rises and falls (groundUnder then). */
+export function levelGround(map: GlMap, key: HexKey): number | null {
+  return isLevel(tileSetup(map, key)) ? (map.tiles[key]?.terrain === 'water' ? -2.2 : 0) : null;
+}
+
 export function groundUnder(map: GlMap, key: HexKey, lift: number): (x: number, y: number) => number {
   const t = map.tiles[key];
-  const height = heightFn(tileSetup(map, key));
+  const setup = tileSetup(map, key);
   const base = t?.terrain === 'water' ? -2.2 : 0;
+  // Level ground (most tiles) needs no looking up: this runs for every corner of every mark and border, on each tap.
+  if (isLevel(setup)) return () => base;
+  const height = heightFn(setup);
+  // The height h at which the ground under the point, seen from the board, is itself h: g(h) = 0.
+  const g = (x: number, y: number, h: number): number => base + height(x, (y + (h + lift) * COS_E) / SQUASH) - h;
   return (x, y) => {
+    // A few secant steps settle it on all but the steepest scree...
+    let h0 = base, g0 = g(x, y, h0);
+    if (Math.abs(g0) < GROUND_EPS) return h0;
+    let h1 = h0 + g0, g1 = g(x, y, h1);
+    for (let i = 0; i < 6 && Math.abs(g1) >= GROUND_EPS; i++) {
+      const d = g1 - g0;
+      if (d === 0) break;
+      const h2 = h1 - (g1 * (h1 - h0)) / d;
+      h0 = h1; g0 = g1; h1 = h2; g1 = g(x, y, h1);
+    }
+    if (Math.abs(g1) < GROUND_EPS) return h1;
+    // ...and there the slow, damped walk does.
     let h = base;
-    for (let i = 0; i < 24; i++) h = (h + base + height(x, (y + (h + lift) * COS_E) / SQUASH)) / 2; // damped: the scree is steep
+    for (let i = 0; i < 24; i++) h = (h + base + height(x, (y + (h + lift) * COS_E) / SQUASH)) / 2;
     return h;
   };
 }

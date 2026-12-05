@@ -1,7 +1,7 @@
 // How long a unit takes to move from one tile to another, for the board's slide. Pure numbers, no DOM and no clock.
 //
 // The svg look keeps its quick slide (SLIDE_MS, ease-out). The 3D look plays a move as a turn, then a walk: the unit
-// holds on its old tile while its figure turns to face the way it goes (TURN_LEAD_MS), then travels with an ease in
+// holds on its old tile for a moment while its figure starts to turn the way it goes (TURN_LEAD_MS), then travels with an ease in
 // and out at a pace per hex that depends on how it moves (riders and scouts are quicker, the siege engines slower),
 // capped so that even a long move is over in under a second.
 import { distance, parseKey } from '../../engine';
@@ -9,14 +9,18 @@ import type { HexKey, UnitTypeId } from '../../engine';
 
 /** The svg look's slide: the same for every move. */
 export const SLIDE_MS = 180;
-/** The 3D look: the figure turns on its old tile for this long before it sets off (facing.ts TURN_MS is 160). */
-export const TURN_LEAD_MS = 140;
+/**
+ * The 3D look: the figure turns on its old tile for this long before it sets off (facing.ts TURN_MS is 160, so it
+ * finishes the turn in its first steps). It was 140: with the tap's own work in front of it the unit seemed to wait
+ * before it went (David, 2026-12-05: a lag when the unit starts to move).
+ */
+export const TURN_LEAD_MS = 60;
 /** The 3D look: a foot unit's time per hex of travel. */
 export const HEX_MS = 240;
 /** The 3D look: the most any travel takes, however far the move. */
 export const TRAVEL_CAP_MS = 820;
-/** The 3D look's ease for the travel: in and out, a little firmer than the css ease-in-out. */
-export const TRAVEL_EASING = 'cubic-bezier(0.45, 0, 0.4, 1)';
+/** The 3D look's ease for the travel: in and out, off the mark sooner than the css ease-in-out. */
+export const TRAVEL_EASING = 'cubic-bezier(0.3, 0, 0.4, 1)';
 
 const MOUNTED = new Set<string>(['horseman', 'knight', 'horseArcher', 'khansGuard', 'skyCaller']);
 
@@ -83,7 +87,7 @@ function bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => 
   };
 }
 const EASE_OUT = bezier(0, 0, 0.58, 1);
-const TRAVEL = bezier(0.45, 0, 0.4, 1);   // TRAVEL_EASING
+const TRAVEL = bezier(0.3, 0, 0.4, 1);   // TRAVEL_EASING
 /** Keyframes per hex of a walk along a path: enough that the eased walk reads smooth and keeps to its tiles. */
 const FRAMES_PER_HEX = 12;
 

@@ -67,11 +67,14 @@ export const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+// The six edge directions, worked out once: edgeDist runs for every point of every height looked up.
+const EDGE_COS = [0, 1, 2, 3, 4, 5].map((e) => Math.cos((e * Math.PI) / 3));
+const EDGE_SIN = [0, 1, 2, 3, 4, 5].map((e) => Math.sin((e * Math.PI) / 3));
 export function edgeDist(lx: number, lz: number): number {
   let m = -Infinity;
   for (let e = 0; e < 6; e++) {
-    const a = (e * Math.PI) / 3;
-    m = Math.max(m, lx * Math.cos(a) + lz * Math.sin(a));
+    const d = lx * EDGE_COS[e]! + lz * EDGE_SIN[e]!;
+    if (d > m) m = d;
   }
   return INR - m;
 }
@@ -79,8 +82,8 @@ export function edgeDist(lx: number, lz: number): number {
 export function distToEdges(lx: number, lz: number, edges: readonly number[]): number {
   let m = Infinity;
   for (const e of edges) {
-    const a = (e * Math.PI) / 3;
-    m = Math.min(m, INR - (lx * Math.cos(a) + lz * Math.sin(a)));
+    const d = INR - (lx * EDGE_COS[e]! + lz * EDGE_SIN[e]!);
+    if (d < m) m = d;
   }
   return m;
 }
@@ -525,6 +528,11 @@ function bitsFor(terrain: 'field' | 'water', v: number, turn: number, q: number,
 export function bedFn(setup: Setup): (lx: number, lz: number) => number {
   if (setup.t.terrain !== 'water' || setup.t.city) return () => 0;
   return bedDepthFn(setup.shallow, setup.q, setup.r);
+}
+
+/** Whether the tile's ground is level everywhere (heightFn is 0 at every point): most fields, forests and waters. */
+export function isLevel(setup: Setup): boolean {
+  return setup.peaks.length === 0 && setup.ridges.length === 0 && setup.hillEdges.length === 0 && setup.res !== 'cropland';
 }
 
 /** Ground height under the tile (local coordinates), shared by the lattice and by anything standing on it. */
