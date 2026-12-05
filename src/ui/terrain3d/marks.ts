@@ -37,8 +37,11 @@ const WHITE = '#FFFFFF';
 class Shapes {
   readonly xy: number[] = [];
   readonly col: number[] = [];
+  /** 1 on a corner of the ready glow, which pulses, else 0. */
+  readonly pulse: number[] = [];
+  pulsing = 0;
   tri(a: P, b: P, c: P, k: Rgba): void {
-    for (const p of [a, b, c]) { this.xy.push(p.x, p.y); this.col.push(...k); }
+    for (const p of [a, b, c]) { this.xy.push(p.x, p.y); this.col.push(...k); this.pulse.push(this.pulsing); }
   }
   quad(a: P, b: P, c: P, d: P, k: Rgba): void { this.tri(a, b, c, k); this.tri(a, c, d, k); }
 }
@@ -132,8 +135,10 @@ export function markShapes(m: Pick<GlMark, 'mark' | 'ready'>): Shapes {
   const out = new Shapes();
   if (m.ready) {
     const face = shrink(topCorners(), 0.94);
+    out.pulsing = 1;
     fillPolygon(out, face, rgba('#FFC81A', 0.3));
     strokePolygon(out, face, 1.6, rgba('#D98E04', 0.85));
+    out.pulsing = 0;
   }
   const ring = (colour: string, fill: number): void => {
     fillEllipse(out, RING.rx, RING.ry, 0, rgba(colour, fill));
@@ -177,7 +182,7 @@ export function marksShown(map: GlMap, marks: readonly GlMark[]): GlMark[] {
 }
 
 /** One tile's marks as world positions and colours (x, y, z and r, g, b, a per corner). */
-function tileMesh(map: GlMap, m: GlMark): { pos: number[]; col: number[] } {
+function tileMesh(map: GlMap, m: GlMark): { pos: number[]; col: number[]; pulse: number[] } {
   const shapes = markShapes(m);
   const { q, r } = parse(m.key);
   const c = centre(q, r);
@@ -196,19 +201,30 @@ function tileMesh(map: GlMap, m: GlMark): { pos: number[]; col: number[] } {
     const h = hAt(x, y);
     pos.push(bx + x, h, (by + y + h * COS_E) / SQUASH);
   }
-  return { pos, col: shapes.col };
+  return { pos, col: shapes.col, pulse: shapes.pulse };
 }
 
 const vert = /* glsl */ `
 attribute vec4 aColour;
+attribute float aPulse;
+uniform float uGlow;
 varying vec4 vColour;
 void main() {
-  vColour = aColour;
+  vColour = vec4(aColour.rgb, aColour.a * mix(1.0, uGlow, aPulse));
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }`;
 const frag = /* glsl */ `
 varying vec4 vColour;
 void main() { gl_FragColor = vColour; }`;
+
+/** The svg's ready pulse (theme.css ready-pulse): 0.75 to 1 and back every 2.6 s, eased, starting dim. At motion
+ *  level 0 (reduced motion, or the board at rest) it holds at full strength, as the svg does under reduced motion. */
+export const PULSE_S = 2.6;
+export function readyGlow(t: number, level: number): number {
+  const wave = 0.875 - 0.125 * Math.cos((2 * Math.PI * t) / PULSE_S);
+  const l = Math.min(1, Math.max(0, level));
+  return 1 - l * (1 - wave);
+}
 
 export interface Marks3d {
   readonly group: Group;
@@ -216,6 +232,12 @@ export interface Marks3d {
   setMap(map: GlMap): void;
   /** The tiles' marks now. Cheap: each tile's mesh is kept by what it shows and the ground under it. */
   setMarks(marks: readonly GlMark[]): void;
+  /** The clock, in seconds, and the motion level (0 to 1): the ready glow pulses as the svg's does, held at rest. */
+  setTime(t: number, level: number): void;
+  /** Whether a ready glow is shown, so the board keeps drawing frames while it pulses. */
+  pulsing(): boolean;
+  /** The ready glow's strength now (0.75 to 1), for tests. */
+  glow(): number;
   /** Triangles in the marks mesh, for tests. */
   triangles(): number;
   dispose(): void;
@@ -225,6 +247,7 @@ export function createMarks3d(): Marks3d {
   // Drawn only where it is the nearest thing, over the ground and everything on it, leaving the depth buffer alone.
   // See-through as the svg's marks are, each shape blended over those drawn before it, in the svg's order.
   const mat = new ShaderMaterial({
+    uniforms: { uGlow: { value: 1 } },
     vertexShader: vert, fragmentShader: frag,
     depthWrite: false, side: DoubleSide, depthFunc: LessEqualDepth, transparent: true, blending: NormalBlending,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
@@ -237,7 +260,8 @@ export function createMarks3d(): Marks3d {
   let map: GlMap | null = null;
   let marks: readonly GlMark[] = [];
   let sig: string | null = null;
-  const cache = new Map<string, { pos: number[]; col: number[] }>();
+  let anyReady = false;
+  const cache = new Map<string, { pos: number[]; col: number[]; pulse: number[] }>();
   const groundSig = (k: HexKey): string => {
     const { q, r } = parse(k);
     return [k, ...EDGE_NB.map(([dq, dr]) => `${q + dq},${r + dr}`)].map((n) => { const t = map!.tiles[n]; return t === undefined ? 'x' : tileCode(t, false); }).join(',');
@@ -245,22 +269,25 @@ export function createMarks3d(): Marks3d {
   function rebuild(): void {
     if (map === null) return;
     const shown = marksShown(map, marks);
+    anyReady = shown.some((m) => m.ready);
     const parts = shown.map((m) => `${m.mark ?? '-'}|${m.ready ? 1 : 0}|${groundSig(m.key)}`);
     const k = parts.join(' ');
     if (k === sig) return;
     sig = k;
     const keep = new Set(parts);
     for (const c of cache.keys()) if (!keep.has(c)) cache.delete(c);
-    const pos: number[] = [], col: number[] = [];
+    const pos: number[] = [], col: number[] = [], pulse: number[] = [];
     shown.forEach((m, i) => {
       let t = cache.get(parts[i]!);
       if (t === undefined) { t = tileMesh(map!, m); cache.set(parts[i]!, t); }
       for (const v of t.pos) pos.push(v);
       for (const v of t.col) col.push(v);
+      for (const v of t.pulse) pulse.push(v);
     });
     const geo = new BufferGeometry();
     geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
     geo.setAttribute('aColour', new Float32BufferAttribute(col, 4));
+    geo.setAttribute('aPulse', new Float32BufferAttribute(pulse, 1));
     mesh.geometry.dispose();
     mesh.geometry = geo;
   }
@@ -268,6 +295,9 @@ export function createMarks3d(): Marks3d {
     group,
     setMap(m) { map = m; rebuild(); },
     setMarks(m) { marks = m; rebuild(); },
+    setTime(t, level) { mat.uniforms.uGlow!.value = readyGlow(t, level); },
+    pulsing: () => anyReady,
+    glow: () => mat.uniforms.uGlow!.value as number,
     triangles: () => (mesh.geometry.attributes.position?.count ?? 0) / 3,
     dispose() {
       mesh.geometry.dispose();

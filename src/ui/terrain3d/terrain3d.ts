@@ -444,6 +444,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     chestsFx?.tick(nowMs);
     // The lanterns flicker on the wall clock, scaled by the level: at rest and under reduced motion they hold steady.
     lanterns.setTime(nowMs / 1000, level);
+    marks.setTime(nowMs / 1000, level);
     bonfires.setTime(flow, nowMs / 1000, level);
     shine?.setTime(flow, level);
   }
@@ -452,6 +453,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     if (units.onScreen(cam, vp)) return true;
     if (chestsFx?.playing(performance.now()) === true) return true;
     if (weather.active()) return true; // rain, snow and clouds cover the whole board
+    if (marks.pulsing()) return true;  // a ready glow pulses
     const hw = vp.w / 2 / cam.scale, hh = vp.h / 2 / cam.scale;
     const view = { x0: cam.cx - hw, x1: cam.cx + hw, y0: cam.cy - hh, y1: cam.cy + hh };
     return anyInView(falls.boxes(), view) || anyInView(lanterns.boxes(), view) || anyInView(wheels.boxes(), view) || anyInView(smoke.boxes(), view) || anyInView(bonfires.boxes(), view) || anyInView(fish.boxes(), view) || anyInView(boats.boxes(), view) || anyInView(shine?.boxes() ?? [], view);

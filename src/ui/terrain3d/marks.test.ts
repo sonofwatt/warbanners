@@ -47,3 +47,17 @@ test('the move ring is the svg one: the same size', () => {
   const svg = renderToStaticMarkup(createElement(Highlight, { mark: 'move' }));
   expect(svg).toContain('rx="7.6" ry="4.7"');
 });
+
+test('the ready glow pulses as the svg one does: 0.75 to 1 over 2.6 s, held full at rest; other marks do not pulse', async () => {
+  const { readyGlow, PULSE_S } = await import('./marks');
+  expect(readyGlow(0, 1)).toBeCloseTo(0.75);
+  expect(readyGlow(PULSE_S / 2, 1)).toBeCloseTo(1);
+  expect(readyGlow(PULSE_S, 1)).toBeCloseTo(0.75);
+  for (const t of [0, 0.7, 1.3, 2]) expect(readyGlow(t, 0)).toBe(1);
+  expect(readyGlow(0, 0.5)).toBeCloseTo(0.875);
+  const both = markShapes({ mark: 'selected', ready: true });
+  const glowCorners = both.pulse.filter((v) => v === 1).length;
+  expect(glowCorners).toBe(markShapes({ mark: null, ready: true }).xy.length / 2);
+  expect(both.pulse.length).toBe(both.xy.length / 2);
+  expect(markShapes({ mark: 'attack', ready: false }).pulse.every((v) => v === 0)).toBe(true);
+});
