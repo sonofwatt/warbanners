@@ -1,5 +1,6 @@
 // The public face of the engine. Nothing inside the engine imports from here.
-export { createMatch, treasuresPerHalf } from './state';
+export { createMatch, treasuresPerHalf, seatLayout, MAX_SEATS } from './state';
+export type { SeatLayout } from './state';
 export { applyAction, legalActions, replay } from './apply';
 export { hashState, canonical } from './hash';
 export { rngNext, rngInt } from './rng';
@@ -27,7 +28,7 @@ export { FACTIONS } from './data/factions';
 export { CONFIG } from './data/config';
 export { ABILITIES, RULES_VERSION, DEEDS, HERO_TRAITS } from './types';
 export type * from './types';
-export { key, parseKey, distance, neighbors, range, mirror, rotate } from './hex';
+export { key, parseKey, distance, neighbors, range, mirror, rotate, turn60 } from './hex';
 export type { Hex, HexKey } from './hex';
 export type { PlayerView } from './vision';
 export { trainRefusal, campTrainRefusal, unitsOf } from './training';

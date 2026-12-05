@@ -16,6 +16,12 @@ export const CONFIG = deepFreeze({
   mapRadius3: 7,
   capitals3: ['-2,6', '6,-4', '-4,-2'],
   startGold3: [10, 12, 13],
+  // Four to six player matches (David, 2026-12-05): one map with six starts, each the last one turned 60 degrees, with
+  // the same land per seat as the three seat map. Four seats take starts 0, 1, 3 and 4 (two facing pairs), five take
+  // 0 to 4, and an unused start is open land. Each later seat starts with one more gold than the seat before.
+  mapRadius6: 10,
+  starts6: ['-3,9', '-9,6', '-6,-3', '3,-9', '9,-6', '6,3'],
+  startGold6: [10, 12, 13, 14, 15, 16],
   terrain: {
     field: { enterCost: 2, cover: 1 },
     forest: { enterCost: 4, cover: 1.25 },
@@ -161,6 +167,7 @@ export const CONFIG = deepFreeze({
 } as const satisfies {
   mapRadius: number; techTree: TechTreeId; capitals: readonly [HexKey, HexKey]; startGold: readonly [number, number];
   mapRadius3: number; capitals3: readonly [HexKey, HexKey, HexKey]; startGold3: readonly [number, number, number];
+  mapRadius6: number; starts6: readonly HexKey[]; startGold6: readonly number[];
   terrain: Record<Terrain, { enterCost: number | null; cover: number }>;
   roadCost: number; relayCost: number; relayFirstFull: boolean; wallsCover: number; mountainSightBonus: number;
   mountain: { rangeBonus: number; longShotScale: number; endsTurn: boolean; tech: TechId | null };

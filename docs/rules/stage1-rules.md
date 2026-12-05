@@ -813,3 +813,23 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
   stays put with its turn spent (section 14). Decided by David, 2026-12-04, after a
   playtester ran into a Krypteia Scout.
 
+## Four to six players (2026-12-05, app 0.13.0)
+
+Local matches only (against the AI or at one device); online matches stay at two players. The
+rules number is unchanged: a two or three player match plays exactly as before.
+
+- A match has 2 to 6 players. Teams are numbered 0 to players - 1, with at least two teams.
+- Four to six players play on one map of radius 10 (331 tiles, about 55 per seat, as the
+  three seat map's 56). It has 60 degree rotational symmetry: terrain and resources are
+  rolled once per orbit of six and copied to the five turns, and villages and treasures use
+  the per-half counts per sixth, every distance rule held against all images (as section 3,
+  with sixths for halves).
+- Six starts, each the last turned 60 degrees: `(-3,9) (-9,6) (-6,-3) (3,-9) (9,-6) (6,3)`,
+  nine from the centre. Every start is kept clear as a capital is, used or not. Six players
+  take them in order; five take the first five; four take starts 0, 1, 3 and 4 (two facing
+  pairs). An unused start is open land.
+- Start gold by seat: 10, 12, 13, 14, 15, 16.
+- With four or more seats the setup screen offers quick teams: each alone, the first player
+  against all, and with an even count two sides taking turns (seats 0, 2, 4 against 1, 3, 5).
+- No two players share a colour: a later player on a faction an earlier player leads takes
+  the first spare colour no earlier player wears (purple, teal, then magenta, slate, pine).

@@ -6,6 +6,7 @@
 // grand one and it flies the tall banner, as the svg city does.
 import type { FactionId, HexKey } from '../../engine';
 import type { GlMap, GlTown } from './input';
+import type { Spare } from '../art/palette';
 import { centre, COS_E, edgeDist, parse, SQUASH } from './layout';
 
 export type TownKind =
@@ -40,7 +41,7 @@ export interface WallPlan {
 
 export interface TownPlan {
   faction: FactionId | null; // null: a neutral village
-  mirror?: 1 | 2;            // a later seat leading the same faction: 1 the mirror colours, 2 the third colours (seatShade)
+  mirror?: Spare;            // a later seat leading the same faction: 1 the mirror colours, 2 the third colours (seatShade)
   pieces: TownPiece[];
   /** The tall capital banner, standing beside the hall: foot x, z and the pole's height. */
   banner: { x: number; z: number; h: number } | null;

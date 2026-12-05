@@ -62,11 +62,12 @@ describe('starting', () => {
     expect(get().screen).toBe('pass');
   });
 
-  test('a setup on one team, with an AI first or with four seats does not start', () => {
+  test('a setup on one team, with an AI first or with seven seats does not start (four to six start since 2026-12-05)', () => {
     const one: Setup = { seats: ALLY_AND_FOE.seats.map(s => ({ ...s, team: 1 })) };
     const aiFirst: Setup = { seats: [{ ...ALLY_AND_FOE.seats[1]!, team: 1 }, { ...ALLY_AND_FOE.seats[0]!, team: 0 }] };
-    const four: Setup = { seats: [...ALLY_AND_FOE.seats, { name: 'Dan', faction: 'spartans', team: 2, kind: 'human' }] };
-    for (const s of [one, aiFirst, four]) {
+    const dan = { name: 'Dan', faction: 'spartans' as const, team: 2, kind: 'human' as const };
+    const seven: Setup = { seats: [...ALLY_AND_FOE.seats, dan, dan, dan, dan] };
+    for (const s of [one, aiFirst, seven]) {
       expect(setupValid(s)).toBe(false);
       const x = deps(); const store = createAppStore(x.d);
       store.getState().startMatch(s);

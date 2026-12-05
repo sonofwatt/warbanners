@@ -13,9 +13,12 @@ export const THICK_3D = 45;
  * leaves out a road's wear (tracks3d): a tile's neighbours read nothing of it (the wear where two roads meet is in
  * each tile's own), so a road's step rebuilds that tile and the roads it meets, whose edge wear changed with it.
  */
+// A spare shade's letter: M the mirror colours, T the third, then X, Y and Z for the six seat ones.
+const shadeCode = (m: number | undefined): string => (m === undefined || m === 0 ? '' : 'MTXYZ'[m - 1]!);
+
 export function tileCode(t: GlTile, wear = true): string {
-  const town = t.town === null ? '' : `[${t.town.faction[0]}${t.town.level}${t.town.capital ? 'C' : ''}${t.town.walls ? 'W' : ''}${t.town.mirror === 2 ? 'T' : t.town.mirror ? 'M' : ''}]`;
-  return `${t.terrain[0]}${t.resource ?? '-'}${t.harvested ? 'h' : ''}${t.building ?? '-'}${t.village ? 'v' : ''}${t.treasure ? 't' : ''}${t.road ? 'r' : ''}${t.city ? 'c' : ''}${t.beside === true ? 'b' : ''}${t.owner ? `(${t.owner[0]}${t.ownerMirror === 2 ? 'T' : t.ownerMirror ? 'M' : ''})` : ''}${town}${wear ? wearCode(t) : ''}`;
+  const town = t.town === null ? '' : `[${t.town.faction[0]}${t.town.level}${t.town.capital ? 'C' : ''}${t.town.walls ? 'W' : ''}${shadeCode(t.town.mirror)}]`;
+  return `${t.terrain[0]}${t.resource ?? '-'}${t.harvested ? 'h' : ''}${t.building ?? '-'}${t.village ? 'v' : ''}${t.treasure ? 't' : ''}${t.road ? 'r' : ''}${t.city ? 'c' : ''}${t.beside === true ? 'b' : ''}${t.owner ? `(${t.owner[0]}${shadeCode(t.ownerMirror)})` : ''}${town}${wear ? wearCode(t) : ''}`;
 }
 
 const wearCode = (t: GlTile): string => (t.roadWear === undefined ? '' : `~${t.roadWear.road}.${t.roadWear.edges}`);

@@ -1,6 +1,6 @@
 // Seats and teams as the AI reads them from a believed state (three player matches). In a two player match every
 // helper here gives exactly what the old two player code did: the other player is the foe, and the map is mirrored.
-import { CONFIG, areFoes, mirror, rotate } from '../engine';
+import { areFoes, mirror, rotate, seatLayout, turn60 } from '../engine';
 import type { City, Hex, MatchState, PlayerId } from '../engine';
 
 // Is player `p` a foe of `me`? Never itself, never an ally.
@@ -20,12 +20,16 @@ export function takeable(b: Pick<MatchState, 'teams' | 'players'>, c: Pick<City,
 
 // The starting capital of each seat.
 export function startCapitals(seats: number): readonly string[] {
-  return seats === 3 ? CONFIG.capitals3 : CONFIG.capitals;
+  return seatLayout(seats).capitals;
 }
 
-// The tiles the map's symmetry makes alike to `h`: its mirror with two seats, its two rotations with three.
+// The tiles the map's symmetry makes alike to `h`: its mirror with two seats, its two rotations with three, its five
+// turns with four to six (one map of six starts, used or not).
 export function imagesOf(seats: number, h: Hex): Hex[] {
-  if (seats !== 3) return [mirror(h)];
-  const once = rotate(h);
-  return [once, rotate(once)];
+  if (seats === 2) return [mirror(h)];
+  if (seats === 3) { const once = rotate(h); return [once, rotate(once)]; }
+  const out: Hex[] = [];
+  let a = h;
+  for (let i = 0; i < 5; i++) { a = turn60(a); out.push(a); }
+  return out;
 }

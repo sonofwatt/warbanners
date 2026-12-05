@@ -54,3 +54,9 @@ export function mirror(h: Hex): Hex {
 export function rotate(h: Hex): Hex {
   return { q: h.r, r: 0 - h.q - h.r };
 }
+
+// A turn of 60 degrees about the centre (the six seat map), the other way round from `rotate`: two of them make the
+// opposite turn of one `rotate`. 0 - x again, so that zero never becomes -0.
+export function turn60(h: Hex): Hex {
+  return { q: 0 - h.r, r: h.q + h.r };
+}

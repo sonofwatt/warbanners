@@ -1,4 +1,4 @@
-import { FACTIONS, RULES_VERSION } from '../engine';
+import { FACTIONS, MAX_SEATS, RULES_VERSION } from '../engine';
 import type { FactionId, MatchState, PlayerId } from '../engine';
 import { overForPeople, roundOf } from './record';
 import type { MatchRecord } from './record';
@@ -27,9 +27,9 @@ const bodyKey = (id: string) => `warbanners.save.${id}`;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// Two or three seats, each passing `item`.
+// Two to six seats, each passing `item`.
 const isSeats = (v: unknown, item: (x: unknown) => boolean): v is unknown[] =>
-  Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(item);
+  Array.isArray(v) && v.length >= 2 && v.length <= MAX_SEATS && v.every(item);
 
 function isSummary(e: unknown): e is SaveSummary {
   return isObject(e) && typeof e.id === 'string' && typeof e.updatedAt === 'number'

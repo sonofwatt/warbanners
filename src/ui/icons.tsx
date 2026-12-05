@@ -195,7 +195,10 @@ export function TeamMark({ team }: { team: number }): ReactElement {
     <Svg className="team-mark">
       {team === 0 ? <circle cx="12" cy="12" r="7.4" fill="currentColor" />
         : team === 1 ? <path d="M12 4.2l8.4 14.6H3.6z" fill="currentColor" strokeLinejoin="round" stroke="currentColor" strokeWidth="1.6" />
-          : <path d="M12 3.4l8.6 8.6-8.6 8.6-8.6-8.6z" fill="currentColor" />}
+          : team === 2 ? <path d="M12 3.4l8.6 8.6-8.6 8.6-8.6-8.6z" fill="currentColor" />
+            : team === 3 ? <rect x="5" y="5" width="14" height="14" rx="1.2" fill="currentColor" />
+              : team === 4 ? <path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="currentColor" strokeLinejoin="round" />
+                : <path d="M12 3.6l7.3 4.2v8.4L12 20.4l-7.3-4.2V7.8z" fill="currentColor" />}
     </Svg>
   );
 }

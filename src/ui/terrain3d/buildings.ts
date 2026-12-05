@@ -18,6 +18,7 @@ import {
 } from 'three';
 import type { FactionId } from '../../engine';
 import { PLAYER_COLOURS, SHADE_COLOUR } from '../art/palette';
+import type { Shade } from '../art/palette';
 import { coloured } from './geom';
 import { SQUASH } from './layout';
 import { Kit, gable } from './town';
@@ -384,7 +385,7 @@ function sack(k: Kit): void {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** Every part of a tile building, standing on the ground. `owner`: the faction whose market it is, for its awnings. */
-export function buildingParts(plan: BuildingPlan, cx: number, cz: number, height: (lx: number, lz: number) => number, owner: FactionId | null, mirror: 0 | 1 | 2 = 0): BufferGeometry[] {
+export function buildingParts(plan: BuildingPlan, cx: number, cz: number, height: (lx: number, lz: number) => number, owner: FactionId | null, mirror: Shade = 0): BufferGeometry[] {
   const awning = owner === null ? B.market : mirror !== 0 ? SHADE_COLOUR[mirror].main : PLAYER_COLOURS[owner].main;
   const out: BufferGeometry[] = [];
   for (const p of plan.pieces) out.push(...pieceOf(p, awning).done(cx + p.x, height(p.x, p.z), cz + p.z, p.rot, PIECE_SIZE[p.kind] ?? 1));

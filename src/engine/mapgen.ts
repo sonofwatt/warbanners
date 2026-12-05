@@ -1,6 +1,6 @@
 import { CONFIG } from './data/config';
 import { TECH_TREE } from './data/techs';
-import { distance, key, mirror, neighbors, parseKey, range, rotate } from './hex';
+import { distance, key, mirror, neighbors, parseKey, range, rotate, turn60 } from './hex';
 import type { Hex, HexKey } from './hex';
 import { rngInt } from './rng';
 import type { Resource, Terrain, Tile } from './types';
@@ -201,15 +201,27 @@ export function generateMap(seed: number, radius: number, perHalf: number = CONF
 // The two rotations of a hex (120 and 240 degrees) about the centre.
 const rotations = (h: Hex): Hex[] => { const a = rotate(h); return [a, rotate(a)]; };
 
+// The five other turns of a hex (60 to 300 degrees) about the centre.
+const turns6 = (h: Hex): Hex[] => { const out: Hex[] = []; let a = h; for (let i = 0; i < 5; i++) { a = turn60(a); out.push(a); } return out; };
+
 // The three seat map: 120 degree rotational symmetry about the centre, so each seat's third is the same land.
 // Terrain and resources are rolled once per rotation orbit, on its representative (the orbit's first hex in `range`
 // order, the centre left out), then copied to the two rotations; the centre is a plain field. Villages and treasures
 // use the per-half counts per third, with every distance rule held against all images. `perHalf` is the treasure
 // count sought per third (the chest setting).
 export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treasuresPerHalf): GeneratedMap {
-  const radius = CONFIG.mapRadius3;
+  return generateTurned(seed, perHalf, CONFIG.mapRadius3, CONFIG.capitals3, rotations);
+}
+
+// The four to six seat map: the same with 60 degree symmetry, so each of the six starts' sixths is the same land, with
+// the per-half counts per sixth. Every start is kept clear as a capital is, used or not.
+export function generateMap6(seed: number, perHalf: number = CONFIG.mapgen.treasuresPerHalf): GeneratedMap {
+  return generateTurned(seed, perHalf, CONFIG.mapRadius6, CONFIG.starts6, turns6);
+}
+
+function generateTurned(seed: number, perHalf: number, radius: number, starts: readonly HexKey[], images: (h: Hex) => Hex[]): GeneratedMap {
   const need = Math.min(perHalf, CONFIG.mapgen.treasuresPerHalf);
-  const capitals = CONFIG.capitals3.map(parseKey);
+  const capitals = starts.map(parseKey);
   const order = range(CENTER, radius);
   const repOf = new Map<HexKey, HexKey>();
   const reps: Hex[] = [];
@@ -217,7 +229,7 @@ export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treas
     if (h.q === 0 && h.r === 0) continue;
     if (repOf.has(key(h))) continue;
     reps.push(h);
-    for (const img of [h, ...rotations(h)]) repOf.set(key(img), key(h));
+    for (const img of [h, ...images(h)]) repOf.set(key(img), key(h));
   }
   const repTile = (third: Map<HexKey, Tile>, h: Hex): Tile | undefined => {
     const r = repOf.get(key(h));
@@ -232,8 +244,8 @@ export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treas
     }
     const vSet = new Set<HexKey>();
     const tSet = new Set<HexKey>();
-    for (const v of villages) for (const i of [v, ...rotations(v)]) vSet.add(key(i));
-    for (const t of treasures) for (const i of [t, ...rotations(t)]) tSet.add(key(i));
+    for (const v of villages) for (const i of [v, ...images(v)]) vSet.add(key(i));
+    for (const t of treasures) for (const i of [t, ...images(t)]) tSet.add(key(i));
     const keys = order.map(key);
     return { tiles, villages: keys.filter((k) => vSet.has(k)), treasures: keys.filter((k) => tSet.has(k)) };
   };
@@ -261,10 +273,10 @@ export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treas
       t.resource = resourceFor(t.terrain, roll);
     }
     repTile(third, capital)!.resource = null;
-    const placed = placeFeatures(third, reps, s, capitals, perHalf, need, rotations);
+    const placed = placeFeatures(third, reps, s, capitals, perHalf, need, images);
     if (!placed) continue;
     const out = assemble3(third, placed.villages, placed.treasures);
-    if (isConnected(out.tiles, CONFIG.capitals3[0], [CONFIG.capitals3[1], CONFIG.capitals3[2], ...out.villages, ...out.treasures])) {
+    if (isConnected(out.tiles, starts[0]!, [...starts.slice(1), ...out.villages, ...out.treasures])) {
       return { ...out, rng: placed.rng, attempts: n + 1 };
     }
   }
@@ -273,7 +285,7 @@ export function generateMap3(seed: number, perHalf: number = CONFIG.mapgen.treas
   const last = CONFIG.mapgen.maxAttempts - 1;
   const third = new Map<HexKey, Tile>();
   for (const h of reps) third.set(key(h), makeTile('field', null));
-  const placed = placeFeatures(third, reps, attemptSeed(seed, last), capitals, perHalf, need, rotations);
+  const placed = placeFeatures(third, reps, attemptSeed(seed, last), capitals, perHalf, need, images);
   const out = assemble3(third, placed?.villages ?? [], placed?.treasures ?? []);
   return { ...out, rng: placed?.rng ?? attemptSeed(seed, last), attempts: CONFIG.mapgen.maxAttempts };
 }

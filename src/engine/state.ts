@@ -4,7 +4,7 @@ import { TECH_TREE } from './data/techs';
 import { UNITS } from './data/units';
 import { DIRS, add, key, parseKey, range } from './hex';
 import type { HexKey } from './hex';
-import { generateMap, generateMap3 } from './mapgen';
+import { generateMap, generateMap3, generateMap6 } from './mapgen';
 import { ABILITIES, RULES_VERSION } from './types';
 import { maxMp, ridingBonus } from './movement';
 import { freshDeeds } from './heroes';
@@ -115,26 +115,37 @@ export function treasuresPerHalf(chests: MatchSettings['chests']): number {
   return chests === 'few' ? m.treasuresFew! : chests === 'many' ? m.treasuresMany! : m.treasuresPerHalf!;
 }
 
-// Throws unless the settings name two or three factions and, when given, one team per seat (each 0, 1 or 2) making at
-// least two distinct teams.
+/** The most players a match can have (David, 2026-12-05: up to six, against the AI or at one device). */
+export const MAX_SEATS = 6;
+
+/** The map for `n` players: its radius, each seat's capital and start gold, and every start the map keeps clear. */
+export interface SeatLayout { radius: number; capitals: readonly HexKey[]; startGold: readonly number[]; starts: readonly HexKey[] }
+export function seatLayout(n: number): SeatLayout {
+  if (n === 2) return { radius: CONFIG.mapRadius, capitals: CONFIG.capitals, startGold: CONFIG.startGold, starts: CONFIG.capitals };
+  if (n === 3) return { radius: CONFIG.mapRadius3, capitals: CONFIG.capitals3, startGold: CONFIG.startGold3, starts: CONFIG.capitals3 };
+  const use = n === 4 ? [0, 1, 3, 4] : [0, 1, 2, 3, 4, 5].slice(0, n);
+  return { radius: CONFIG.mapRadius6, capitals: use.map((i) => CONFIG.starts6[i]!), startGold: CONFIG.startGold6.slice(0, n), starts: CONFIG.starts6 };
+}
+
+// Throws unless the settings name two to six factions and, when given, one team per seat (each 0 to seats - 1)
+// making at least two distinct teams.
 function checkSeats(settings: MatchSettings): void {
   const n = settings.factions.length;
-  if (n !== 2 && n !== 3) throw new Error(`a match has 2 or 3 players, not ${n}`);
+  if (!Number.isInteger(n) || n < 2 || n > MAX_SEATS) throw new Error(`a match has 2 to ${MAX_SEATS} players, not ${n}`);
   const teams = settings.teams;
   if (teams === undefined) return;
   if (!Array.isArray(teams) || teams.length !== n) throw new Error('teams must give one team per player');
-  if (teams.some((t) => !Number.isInteger(t) || t < 0 || t > 2)) throw new Error('a team is 0, 1 or 2');
+  if (teams.some((t) => !Number.isInteger(t) || t < 0 || t >= n)) throw new Error(`a team is 0 to ${n - 1}`);
   if (new Set(teams).size < 2) throw new Error('a match needs at least two teams');
 }
 
 export function createMatch(settings: MatchSettings): MatchState {
   checkSeats(settings);
   const seed = settings.seed >>> 0;                    // -1 and 4294967295 are the same match
-  const three = settings.factions.length === 3;
-  const radius = three ? CONFIG.mapRadius3 : CONFIG.mapRadius;
-  const capitals: readonly string[] = three ? CONFIG.capitals3 : CONFIG.capitals;
-  const startGold: readonly number[] = three ? CONFIG.startGold3 : CONFIG.startGold;
-  const map = three ? generateMap3(seed, treasuresPerHalf(settings.chests)) : generateMap(seed, CONFIG.mapRadius, treasuresPerHalf(settings.chests));
+  const n = settings.factions.length;
+  const { radius, capitals, startGold } = seatLayout(n);
+  const chests = treasuresPerHalf(settings.chests);
+  const map = n === 2 ? generateMap(seed, CONFIG.mapRadius, chests) : n === 3 ? generateMap3(seed, chests) : generateMap6(seed, chests);
   const s: MatchState = {
     rulesVersion: RULES_VERSION, seed, rng: map.rng, radius,
     tiles: map.tiles, cities: [], units: [],

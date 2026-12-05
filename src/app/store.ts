@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
-import { applyAction, areFoes, createMatch, hashState, playerView, winners } from '../engine';
+import { applyAction, areFoes, createMatch, hashState, playerView, winners, MAX_SEATS } from '../engine';
 import type { Action, FactionId, GameEvent, MatchSettings, MatchState, PlayerId } from '../engine';
 import { adaptStep, betweenMatches, gapOf } from '../ai/adapt';
 import type { AdaptState } from '../ai/adapt';
@@ -15,7 +15,7 @@ import type { Advanced } from './advanced';
 import { movesWalk3d } from '../ui/terrain3d/option';
 import { afterAction, indexActions, isOffered, NONE, nextUnit as nextUnitOf, offered, tap as tapLogic } from '../ui/interaction';
 import type { Armed, Hit, Selection } from '../ui/interaction';
-import { T } from '../ui/text';
+import { T, fill } from '../ui/text';
 import { netReady } from '../netReady';
 import { BUILD } from '../version';
 import type { Net } from '../net/net';
@@ -79,23 +79,25 @@ export function pairSetup(p: PairSetup): Setup {
 // The names a setup's seats play under: a blank person is "Player n"; a blank AI is its level's name, numbered when an
 // earlier seat has that name. The setup screen shows the same names.
 export function seatNames(seats: readonly Pick<SetupSeat, 'name' | 'kind'>[]): string[] {
-  const DEFAULT_NAMES = [T.ui.playerOne, T.ui.playerTwo, T.ui.playerThree];
   const taken: string[] = [];
   return seats.map((s, i) => {
     const typed = s.name.trim();
-    let name = typed !== '' ? typed : s.kind === 'human' ? DEFAULT_NAMES[i]! : T.ai.name[s.kind];
+    let name = typed !== '' ? typed : s.kind === 'human' ? defaultName(i) : T.ai.name[s.kind];
     if (s.kind !== 'human' && taken.includes(name)) name = `${name} ${i + 1}`;
     taken.push(name);
     return name;
   });
 }
 
-// Whether a setup can start: two or three seats, a person first, teams 0 to 2 with at least two of them.
+// A person's name when none is typed: "Player 1" to "Player 6".
+export const defaultName = (i: number): string => fill(T.ui.playerN, { n: i + 1 });
+
+// Whether a setup can start: two to six seats, a person first, teams 0 to seats - 1 with at least two of them.
 export function setupValid(setup: Setup): boolean {
   const s = setup.seats;
-  if (s.length !== 2 && s.length !== 3) return false;
+  if (s.length < 2 || s.length > MAX_SEATS) return false;
   if (s[0]!.kind !== 'human') return false;
-  if (!s.every(x => Number.isInteger(x.team) && x.team >= 0 && x.team <= 2)) return false;
+  if (!s.every(x => Number.isInteger(x.team) && x.team >= 0 && x.team < s.length)) return false;
   return new Set(s.map(x => x.team)).size >= 2;
 }
 export type Screen = 'home' | 'setup' | 'stats' | 'pass' | 'match' | 'result' | 'onlineSetup' | 'lobby' | 'join';
@@ -195,7 +197,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
   const kv = deps.kv;
   // Names typed at setup, kept to offer next time. The default names stand for a blank field and are not offered.
   const rememberTyped = (names: readonly string[]): void => {
-    rememberNames(kv, names.filter(n => n !== T.ui.playerOne && n !== T.ui.playerTwo && n !== T.ui.playerThree));
+    rememberNames(kv, names.filter(n => !Array.from({ length: MAX_SEATS }, (_, i) => defaultName(i)).includes(n)));
   };
 
 

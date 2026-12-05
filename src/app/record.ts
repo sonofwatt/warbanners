@@ -1,4 +1,4 @@
-import { createMatch, FACTIONS, hashState, legalActions, playerView, replay, RULES_VERSION } from '../engine';
+import { createMatch, FACTIONS, hashState, legalActions, playerView, replay, RULES_VERSION, MAX_SEATS } from '../engine';
 import type { Action, MatchSettings, MatchState, PlayerId } from '../engine';
 import type { AdaptState } from '../ai/adapt';
 import { LEVEL_DIAL } from '../ai/types';
@@ -87,7 +87,7 @@ function seatWellFormed(p: unknown): boolean {
 // The parts a consumer reads that the snapshot hash does not cover.
 function wellFormed(v: Record<string, unknown>): boolean {
   const { players, settings } = v;
-  if (!Array.isArray(players) || (players.length !== 2 && players.length !== 3)) return false;
+  if (!Array.isArray(players) || (players.length < 2 || players.length > MAX_SEATS)) return false;
   if (!players.every(seatWellFormed) || !players.some(p => isPerson(p as Seat))) return false;
   if (!isObject(settings) || typeof settings.seed !== 'number') return false;
   const f = settings.factions;

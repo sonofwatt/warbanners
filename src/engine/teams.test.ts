@@ -34,9 +34,9 @@ function run(s: MatchState, a: Action): { state: MatchState; events: GameEvent[]
 }
 
 describe('three seats: createMatch', () => {
-  test('two or three factions only', () => {
+  test('two to six factions only (four to six since 2026-12-05, mapgen6.test.ts)', () => {
     expect(() => createMatch({ seed: 1, factions: ['spartans'] })).toThrow();
-    expect(() => createMatch({ seed: 1, factions: ['spartans', 'mongols', 'woodland', 'spartans'] })).toThrow();
+    expect(() => createMatch({ seed: 1, factions: [...THREE, ...THREE, 'spartans'] })).toThrow();
     expect(() => createMatch({ seed: 1, factions: THREE })).not.toThrow();
   });
 

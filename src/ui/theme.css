@@ -254,6 +254,15 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 .seats-3 .faction-name { font-size: var(--t-2xs); letter-spacing: 0.05em; }
 .seat-player { font-size: var(--t-xl); font-weight: 850; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seats-3 .seat-player { font-size: var(--t-l); }
+/* Four to six seats: three cards a row, as small as three seats' cards, and slimmer name rows. */
+.seats-many .seat-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); row-gap: var(--s4); }
+.seats-many .seat-card .picture { width: 56px; }
+.seats-many .faction-name { font-size: var(--t-2xs); letter-spacing: 0.04em; }
+.seats-many .seat-player { font-size: var(--t-m); }
+.seats-many .setup-seats { gap: 6px; }
+.seats-many .seat-kind, .seats-many .seat-row > input { height: 42px; min-height: 42px; }
+.setup-presets { gap: var(--s2); flex-wrap: wrap; }
+.setup-presets .chip { flex: 1 1 auto; white-space: nowrap; }
 .seat-first {
   position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 1; white-space: nowrap;
   background: var(--gold); color: var(--ink); border-radius: 999px; padding: 1px 10px; font-weight: 800; font-size: var(--t-xs);
@@ -723,7 +732,7 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
   .home-hero h1 { font-size: clamp(var(--t-h3), 13cqi, var(--t-h2)); }
   .screen.setup h1 { font-size: var(--t-h3); }
   .seat-card { padding: 6px 6px 11px; }
-  .seat-card .picture, .seats-3 .seat-card .picture { width: 56px; }
+  .seat-card .picture, .seats-3 .seat-card .picture, .seats-many .seat-card .picture { width: 48px; }
   .people-chip { min-height: 84px; }
   .people-chip .picture { width: 46px; }
   .picker { gap: var(--s2); }
