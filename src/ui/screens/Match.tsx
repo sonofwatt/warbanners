@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import {
-  isHidden, isVeiled, DEEDS, blockadeOf, growthNeeded, isBraced, isConnected, mythTouched, playerIncome, playerView, cityIncome, rewardOptions, statsOf, thresholdOf, unitCapacity, unitsOf,
+  areFoes, canSeeUnit, coverAt, isHidden, isVeiled, DEEDS, blockadeOf, growthNeeded, isBraced, isConnected, mythTouched, playerIncome, playerView, cityIncome, rewardOptions, statsOf, thresholdOf, unitCapacity, unitsOf,
 } from '../../engine';
-import type { DeedId, FactionId, HexKey, MatchState, PlayerId, PlayerView, TechId } from '../../engine';
+import type { DeedId, FactionId, HexKey, MatchState, PlayerId, PlayerView, TechId, Unit } from '../../engine';
 import { roundOf } from '../../app/record';
 import { lookOf } from '../../app/advanced';
 import { skyLight } from '../terrain3d/sky';
@@ -46,7 +46,7 @@ export const TIME_UP_MS = 4000;
 // factions and focus; the panels take the rest. This is the only place the app calls playerView.
 export interface MatchData {
   view: PlayerView; ix: ActionIndex; marks: ReturnType<typeof marksFor>; ready: Set<HexKey>; spent: Set<number>;
-  hidden: Set<number>;   // the viewer's own units the other side cannot see from afar (a trait, rules 11 cover or a veil)
+  hidden: Set<number>;   // the viewer's own units shown with the slashed eye: unseen by every enemy and in cover (hiddenNow)
   focus: HexKey | null; radius: number; factions: FactionId[];   // one per seat
   // rules 8: the gold each of the viewer's blockaded cities would lose as its next turn starts, judged on what the
   // viewer sees (an unseen enemy is not counted here, so the forecast never gives one away)
@@ -63,11 +63,19 @@ export function matchData(state: MatchState, viewer: PlayerId, selection: Select
   return {
     // Off the viewer's turn (the AI is playing) nothing is offered, and no unit is drawn as spent.
     view, ix, marks: marksFor(selection, view, ix), ready: new Set(readyTiles(view, ix)), spent: acts && state.current === viewer ? spentUnits(view, ix) : new Set(),
-    hidden: new Set(view.units.filter((u) => u.owner === viewer && isHidden(state, u)).map((u) => u.id)),
+    hidden: new Set(view.units.filter((u) => u.owner === viewer && hiddenNow(state, u)).map((u) => u.id)),
     focus: capital?.pos ?? first?.pos ?? null, radius: state.radius,
     factions: state.players.map((p) => p.faction),
     blockades: blockadesSeen(state, viewer),
   };
+}
+
+// The slashed eye on an own unit's banner (David, 2026-12-04): only while it is unseen and in cover. It can hide (a
+// trait, Woodland cover or a veil), stands where it has cover (a forest, a mountain, its own city), and no living enemy
+// sees it now: none next to it, and none has run into it since it last moved (rules 14).
+export function hiddenNow(state: MatchState, u: Unit): boolean {
+  if (!isHidden(state, u) || !(coverAt(state, u) > 1)) return false;
+  return state.players.every((p, i) => !p.alive || !areFoes(state, u.owner, i) || !canSeeUnit(state, i, u));
 }
 
 function blockadesSeen(state: MatchState, viewer: PlayerId): Map<number, number> {
@@ -230,7 +238,7 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
     const list = fx.list.flatMap((f) => (f.kind === 'lunge'
       ? [{ unit: f.unit, from: f.from, toward: f.toward, delay: f.delay, target: f.target, counter: f.counter }] : []));
     const fallen = fx.list.flatMap((f) => (f.kind === 'fall' ? [f.unit] : []));
-    const moves = fx.list.flatMap((f) => (f.kind === 'move' ? [{ unit: f.unit, delay: f.delay }] : []));
+    const moves = fx.list.flatMap((f) => (f.kind === 'move' ? [{ unit: f.unit, delay: f.delay, ...(f.path === undefined ? {} : { path: f.path }) }] : []));
     const tiles = fx.list.flatMap((f) => (f.kind === 'lunge' ? [f.from, f.toward] : f.kind === 'move' ? [f.to] : [f.at]));
     const chests = claimsOf(fx.list);
     return list.length === 0 && fallen.length === 0 && moves.length === 0 && tiles.length === 0 ? null : { seq: fx.seq, list, fallen, moves, tiles, chests };

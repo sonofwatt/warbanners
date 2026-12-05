@@ -67,3 +67,69 @@ export function slideFrames(from: string, to: string, totalMs: number, look3d: b
     { transform: to, offset: 1 },
   ];
 }
+
+/** A point on the board (motion.ts stays free of layout imports). */
+type At = { x: number; y: number };
+
+// A cubic-bezier timing curve (css), as a function of time 0 to 1.
+function bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const at = (a: number, b: number, u: number): number => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
+  return (t) => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (at(x1, x2, mid) < t) lo = mid; else hi = mid; }
+    return at(y1, y2, (lo + hi) / 2);
+  };
+}
+const EASE_OUT = bezier(0, 0, 0.58, 1);
+const TRAVEL = bezier(0.45, 0, 0.4, 1);   // TRAVEL_EASING
+/** Keyframes per hex of a walk along a path: enough that the eased walk reads smooth and keeps to its tiles. */
+const FRAMES_PER_HEX = 12;
+
+/**
+ * The keyframes of a slide along a path of board points (`points[0]` where it sets off, the last where it ends), for
+ * a move that walks round an obstacle tile by tile instead of cutting across. The ease of the plain slide is kept
+ * (ease-out in the svg look; the turn's hold and then an ease in and out in 3D), applied to the distance walked, so
+ * the animation runs with linear timing. Two points: the plain slide (slideFrames).
+ */
+export function pathFrames(points: readonly At[], transform: (p: At) => string, totalMs: number, look3d: boolean): Keyframe[] {
+  if (points.length < 3) return slideFrames(transform(points[0]!), transform(points.at(-1)!), totalMs, look3d);
+  const legs: number[] = [];
+  for (let i = 1; i < points.length; i++) legs.push(Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y));
+  const length = legs.reduce((a, b) => a + b, 0);
+  const along = (d: number): At => {
+    let left = d;
+    for (let i = 0; i < legs.length; i++) {
+      if (left <= legs[i]! || i === legs.length - 1) {
+        const f = legs[i]! > 0 ? Math.min(1, left / legs[i]!) : 1;
+        const a = points[i]!, b = points[i + 1]!;
+        return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+      }
+      left -= legs[i]!;
+    }
+    return points.at(-1)!;
+  };
+  const held = look3d && totalMs > TURN_LEAD_MS;
+  const hold = held ? Math.round((TURN_LEAD_MS / totalMs) * 1000) / 1000 : 0;
+  const ease = look3d ? TRAVEL : EASE_OUT;
+  const n = FRAMES_PER_HEX * (points.length - 1);
+  const out: Keyframe[] = [{ transform: transform(points[0]!), offset: 0 }];
+  if (held) out.push({ transform: transform(points[0]!), offset: hold });
+  // Each corner gets a keyframe of its own, exactly on it, at the time the ease brings the walk there.
+  const times: number[] = [];
+  for (let i = 1; i <= n; i++) times.push(i / n);
+  let walked = 0;
+  for (let i = 0; i < legs.length - 1; i++) {
+    walked += legs[i]!;
+    const goal = walked / length;
+    let lo = 0, hi = 1;
+    for (let j = 0; j < 30; j++) { const mid = (lo + hi) / 2; if (ease(mid) < goal) lo = mid; else hi = mid; }
+    times.push((lo + hi) / 2);
+  }
+  times.sort((a, b) => a - b);
+  for (const t of times) {
+    out.push({ transform: transform(along(ease(t) * length)), offset: Math.round((hold + (1 - hold) * t) * 10000) / 10000 });
+  }
+  return out;
+}

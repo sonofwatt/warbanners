@@ -136,7 +136,7 @@ export type Action =
   | { type: 'resign'; player?: PlayerId };
 
 export type GameEvent =
-  | { type: 'moved'; unit: number; from: HexKey; to: HexKey }
+  | { type: 'moved'; unit: number; from: HexKey; to: HexKey; path?: HexKey[] }   // path: the tiles entered, in order, ending on `to` (a hand-made event may leave it out)
   | { type: 'attacked'; unit: number; target: number; damage: number; counter: number }
   | { type: 'splashed'; target: number; damage: number }
   | { type: 'dashStrike'; unit: number; target: number; via: HexKey }  // rules 11: a Dash-strike begins; its two `attacked` events follow

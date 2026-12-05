@@ -327,7 +327,9 @@ export const moveHandler: Handler<Extract<Action, { type: 'move' }>> = (s, a, ev
   if (mountainStep(s, from, to)) {
     u.mp = 0; u.bonusMp = 0; u.attacks = 0; u.acted = true; u.itemTurn = s.stamp; u.turnEnded = true;
   }
-  ev.push({ type: 'moved', unit: u.id, from, to });
+  // The tiles it went through, for the board to walk it along them (never through an obstacle).
+  const path = way.slice(0, (stop === undefined ? way.length : way.indexOf(stop) + 1)).map((w) => w.k);
+  ev.push({ type: 'moved', unit: u.id, from, to, path });
   addDeed(s, u, 'march', distance(parseKey(from), parseKey(to)), ev);   // rules 11: up to the tile reached, even if it dies there
   // rules 11: a rider that dies on a snare pulls nothing after it
   if (stop !== undefined && springSnare(s, u, ev) && u.hp <= 0) return null;

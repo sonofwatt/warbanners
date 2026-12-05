@@ -33,7 +33,7 @@ import { DAYLIGHT_ROUNDS } from '../terrain3d/daylight';
 import { T } from '../text';
 import type { Look } from '../../app/advanced';
 import { livePose, liveTransform } from './livePose';
-import { hexesBetween, SLIDE_MS, slideFrames, slideMs3d } from './motion';
+import { hexesBetween, pathFrames, SLIDE_MS, slideFrames, slideMs3d } from './motion';
 
 export interface BoardProps {
   items: readonly SceneItem[];
@@ -77,7 +77,7 @@ export interface BoardAttacks {
   seq: number;
   list: readonly { unit: number; from: HexKey; toward: HexKey; delay: number; target?: number; counter?: boolean }[];
   fallen?: readonly number[];
-  moves?: readonly { unit: number; delay: number }[];
+  moves?: readonly { unit: number; delay: number; path?: readonly HexKey[] }[];   // path: the tiles a move walks through
   tiles?: readonly HexKey[];
   // Treasure claimed in sight (effects.ts claimsOf): the 3D chest there swings its lid open, then goes.
   chests?: readonly { at: HexKey; delay: number }[];
@@ -882,8 +882,12 @@ export function Board(p: BoardProps): ReactElement {
     const now = performance.now();
     // When each move of the action shown starts (an advance waits for its blow), so its figure turns as it sets off.
     const delays = new Map<number, number>();
-    for (const m of p.attacks?.moves ?? []) if (!delays.has(m.unit)) delays.set(m.unit, m.delay);
-    t.units.setUnits(u.units, now, delays);
+    const firstSteps = new Map<number, Pt>();
+    for (const m of p.attacks?.moves ?? []) {
+      if (!delays.has(m.unit)) delays.set(m.unit, m.delay);
+      if (m.path !== undefined && m.path.length > 1 && !firstSteps.has(m.unit)) firstSteps.set(m.unit, hexToBoard(m.path[0]!));
+    }
+    t.units.setUnits(u.units, now, delays, firstSteps);
     shownUnits.current = u.key;
     t.tick(now, ambient.current?.level() ?? 0);
     t.drawUnits(cam.current, vp.current);
@@ -984,7 +988,11 @@ export function Board(p: BoardProps): ReactElement {
     const g = units3d ? overlayCamRef.current : camRef.current;
     const still = prefersReducedMotion();
     const delays = new Map<number, number>();
-    for (const m of attacksRef.current?.moves ?? []) if (!delays.has(m.unit)) delays.set(m.unit, m.delay);
+    const paths = new Map<number, readonly HexKey[]>();
+    for (const m of attacksRef.current?.moves ?? []) {
+      if (!delays.has(m.unit)) delays.set(m.unit, m.delay);
+      if (m.path !== undefined && !paths.has(m.unit)) paths.set(m.unit, m.path);
+    }
     const next = new Map<number, { at: Pt; pos: HexKey }>();
     let longest = SLIDE_MS;
     for (const it of items) {
@@ -999,11 +1007,17 @@ export function Board(p: BoardProps): ReactElement {
       const live = old.length > 0 ? liveTransform(el) : null;
       for (const a of old) a.cancel();
       const from: Pt = live ?? was.at;
-      const hexes = live === null ? hexesBetween(was.pos, it.unit.pos) : Math.max(1, Math.round(Math.hypot(it.at.x - from.x, it.at.y - from.y) / TILE_STEP));
+      // A move round an obstacle walks its path tile by tile (the engine's moved event), never straight across.
+      const path = live === null ? paths.get(it.unit.id) : undefined;
+      const way = path !== undefined && path.length > 1 && path.at(-1) === it.unit.pos ? path : null;
+      const hexes = way !== null ? way.length : live === null ? hexesBetween(was.pos, it.unit.pos) : Math.max(1, Math.round(Math.hypot(it.at.x - from.x, it.at.y - from.y) / TILE_STEP));
       const delay = live === null ? delays.get(it.unit.id) ?? 0 : 0;
-      const total = units3d ? slideMs3d(it.unit.type, hexes) : SLIDE_MS;
-      el.animate(slideFrames(unitTransform(from), unitTransform(it.at), total, units3d), {
-        duration: total, delay, easing: units3d ? 'linear' : 'ease-out', fill: 'backwards',
+      const total = units3d ? slideMs3d(it.unit.type, hexes) : SLIDE_MS * (way === null ? 1 : Math.min(2, (way.length + 1) / 2));
+      const frames = way !== null
+        ? pathFrames([from, ...way.map((k) => { const c = hexToBoard(k); return { x: c.x + it.at.x - hexToBoard(it.unit.pos).x, y: c.y + it.at.y - hexToBoard(it.unit.pos).y }; })], unitTransform, total, units3d)
+        : slideFrames(unitTransform(from), unitTransform(it.at), total, units3d);
+      el.animate(frames, {
+        duration: total, delay, easing: units3d || way !== null ? 'linear' : 'ease-out', fill: 'backwards',
       });
       longest = Math.max(longest, delay + total);
     }

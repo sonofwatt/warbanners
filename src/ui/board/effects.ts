@@ -11,7 +11,7 @@ export type Effect =
   | { kind: 'lunge'; unit: number; from: HexKey; toward: HexKey; delay: number; target: number; counter: boolean; via?: HexKey }
   // A unit seen to change tile (a move, a lure, an advance after a kill): drawn by the board's slide, not here. The
   // delay lets an advance wait for the blow that cleared the tile; it takes no slot, so it moves no other effect.
-  | { kind: 'move'; unit: number; unitType: UnitTypeId; from: HexKey; to: HexKey; delay: number }
+  | { kind: 'move'; unit: number; unitType: UnitTypeId; from: HexKey; to: HexKey; delay: number; path?: HexKey[] }   // path: the tiles it walks through, ending on `to`
   | { kind: 'fall'; unit: number; unitType: UnitTypeId; owner: PlayerId; at: HexKey; delay: number }
   | { kind: 'burst'; at: HexKey; tone: 'build' | 'capture' | 'level' | 'treasure'; delay: number }
   // rules 11: a Smoke Keeper's smoke, a grey cloud swelling over a unit it veiled. Shown to the smoke's owner only.
@@ -132,7 +132,8 @@ export function effectsFor(
         // Only a move that ends in sight; one that starts in the fog is drawn as the unit appearing, so its start
         // is not told (it stands as its end).
         if (u !== undefined && known(e.unit) && seen(e.to)) {
-          mine.push({ kind: 'move', unit: e.unit, unitType: u.type, from: watched(e.from) ? e.from : e.to, to: e.to, delay });
+          const way = e.type === 'moved' && e.path !== undefined && e.path.length > 1 && watched(e.from) ? { path: e.path } : {};
+          mine.push({ kind: 'move', unit: e.unit, unitType: u.type, from: watched(e.from) ? e.from : e.to, to: e.to, delay, ...way });
         }
         break;
       }

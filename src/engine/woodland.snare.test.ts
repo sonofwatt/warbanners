@@ -89,7 +89,7 @@ describe('rules 11: springing a snare', () => {
     expect(playerView(s, 0).snares).toBeUndefined();
     const { state, events } = run(s, { type: 'move', unit: h.id, to: '2,0' });
     expect(events).toEqual([
-      { type: 'moved', unit: h.id, from: '0,0', to: '1,0' },
+      { type: 'moved', unit: h.id, from: '0,0', to: '1,0', path: ['1,0'] },
       { type: 'snared', unit: h.id, at: '1,0', damage: CONFIG.woodland.snareDamage },
     ]);
     expect(unitById(state, h.id)).toMatchObject({ pos: '1,0', hp: 7, mp: 0, bonusMp: 0, attacks: 1, moved: true });
@@ -106,7 +106,7 @@ describe('rules 11: springing a snare', () => {
     s.snares = [snareOf(1, '1,0')];
     const { state, events } = run(s, { type: 'move', unit: h.id, to: '2,0' });
     expect(events).toEqual([
-      { type: 'moved', unit: h.id, from: '0,0', to: '1,0' },
+      { type: 'moved', unit: h.id, from: '0,0', to: '1,0', path: ['1,0'] },
       { type: 'snared', unit: h.id, at: '1,0', damage: 3 },
       { type: 'died', unit: h.id },
     ]);
@@ -119,7 +119,7 @@ describe('rules 11: springing a snare', () => {
     s.snares = [snareOf(0, '1,0')];
     expect(snareAt(s, '1,0', 0)).toBe(false); expect(snareAt(s, '1,0', 1)).toBe(true);
     const { state, events } = run(s, { type: 'move', unit: w.id, to: '2,0' });
-    expect(events).toEqual([{ type: 'moved', unit: w.id, from: '0,0', to: '2,0' }]);
+    expect(events).toEqual([{ type: 'moved', unit: w.id, from: '0,0', to: '2,0', path: ['1,0', '2,0'] }]);
     expect(unitById(state, w.id)).toMatchObject({ pos: '2,0', hp: 10 });
     expect(state.snares).toEqual([snareOf(0, '1,0')]);
   });

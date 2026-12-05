@@ -62,9 +62,11 @@ export interface Units3d {
    * ones removed, changed ones rebuilt. One that is newly spent darkens over SHADE_MS, and lightens the same way when
    * its next turn starts (units/shade.ts); never see-through. One that stands on a new point turns to face the way it went, and one that has just
    * hunkered turns back to rest and eases into its crouch (units/crouch.ts); one no longer hunkered stands up. The
-   * turns start at `nowMs` (the clock tick is given; by default the last tick's time).
+   * turns start at `nowMs` (the clock tick is given; by default the last tick's time). A move that walks a path
+   * around something (`firstSteps`: the board point of its first tile) faces that first step, and turns at each corner
+   * as it walks.
    */
-  setUnits(units: readonly GlUnit[], nowMs?: number, moveDelays?: ReadonlyMap<number, number>): void;
+  setUnits(units: readonly GlUnit[], nowMs?: number, moveDelays?: ReadonlyMap<number, number>, firstSteps?: ReadonlyMap<number, { x: number; y: number }>): void;
   /**
    * Unit `id` attacks the board point (x, y) from `from` (by default the point it stands on now; a unit that attacked
    * and then advanced lunged from its old point): it turns to aim at it, so that the turn is round by `atMs` (when
@@ -209,8 +211,11 @@ interface Placed extends Built {
   moving: boolean; restSince: number; lunge: number | null;
   /** The idle weight shown last frame, so a unit that starts to move eases out of its idle pose. */
   weight: number;
-  /** The last move (board points), how far along it the figure is (hexes) and through its travel (0 to 1, or null). */
-  trip: { x0: number; y0: number } | null; stride: number; travel: number | null;
+  /**
+   * The last move (where it set off and where the figure was last frame, board points), how far along it the figure
+   * has walked (hexes, round any corners) and through its travel (0 to 1, or null).
+   */
+  trip: { x0: number; y0: number; lx: number; ly: number } | null; stride: number; travel: number | null;
   /** The crouch it takes when hunkered. */
   guard: Guard;
   /** The heading its front leads with this frame (radians, facing.ts), where its lantern's light falls. */
@@ -587,11 +592,14 @@ export function createUnits3d(canvas: HTMLCanvasElement, shared: Record<string, 
   const unseen = new Map<number, { type: GlUnit['type']; yaw: number }>();
   const spot = (type: string, x: number, y: number): string => `${type}@${Math.round(x * 10)},${Math.round(y * 10)}`;
   const GONE_MS = 3000;
+  // A walk turns at a corner of its path when its way bends by more than this (a hex corner bends by pi / 3), quickly.
+  const CORNER_TURN = 0.6;
+  const CORNER_MS = 120;
 
-  function setUnits(units: readonly GlUnit[], nowMs?: number, moveDelays?: ReadonlyMap<number, number>): void {
+  function setUnits(units: readonly GlUnit[], nowMs?: number, moveDelays?: ReadonlyMap<number, number>, firstSteps?: ReadonlyMap<number, { x: number; y: number }>): void {
     const now = nowMs ?? clock;
     const keep = new Set<number>();
-    const trips = new Map<number, { x0: number; y0: number }>();
+    const trips = new Map<number, { x0: number; y0: number; lx: number; ly: number }>();
     for (const u of units) {
       keep.add(u.id);
       const fc = facings.get(u.id);
@@ -609,8 +617,9 @@ export function createUnits3d(canvas: HTMLCanvasElement, shared: Record<string, 
         if (u.x !== fc.x || u.y !== fc.y) {
           // A move (a slide, a lure, an advance): face the way it went, as its slide starts (an advance waits for its
           // blow), and walk along it.
-          trips.set(u.id, { x0: fc.x, y0: fc.y });
-          const yaw = moveYaw(u.type, u.x - fc.x, u.y - fc.y);
+          trips.set(u.id, { x0: fc.x, y0: fc.y, lx: fc.x, ly: fc.y });
+          const step = firstSteps?.get(u.id);
+          const yaw = step === undefined ? moveYaw(u.type, u.x - fc.x, u.y - fc.y) : moveYaw(u.type, step.x - fc.x, step.y - fc.y);
           const delay = moveDelays?.get(u.id) ?? 0;
           if (yaw !== null && delay > 0 && turnMs(TURN_MS) > 0) fc.later = { yaw, at: now + delay };
           else if (yaw !== null) { fc.face = turnNow(fc.face, yaw, now, turnMs(TURN_MS)); fc.later = null; }
@@ -752,7 +761,19 @@ export function createUnits3d(canvas: HTMLCanvasElement, shared: Record<string, 
       p.lunge = now?.lunge ?? null;
       p.travel = now?.travel ?? null;
       // How far along its move the figure has come, in hexes: the gait keeps pace with the slide, ease and all.
-      p.stride = p.trip !== null && p.travel !== null ? Math.hypot(x - p.trip.x0, y - p.trip.y0) / TILE_STEP : 0;
+      if (p.trip !== null && p.travel !== null) {
+        const dx = x - p.trip.lx, dy = y - p.trip.ly;
+        const step = Math.hypot(dx, dy);
+        p.stride += step / TILE_STEP;
+        // A path round an obstacle: at each corner, turn to face the way it walks now.
+        const fc = facings.get(p.unit.id);
+        if (fc !== undefined && fc.later === null && step > TILE_STEP * 0.01) {
+          const yaw = moveYaw(p.unit.type, dx, dy);
+          const to = settle(fc.face, clock).turn.to;
+          if (yaw !== null && Math.abs(wrap(yaw - to)) > CORNER_TURN) fc.face = turnNow(fc.face, yaw, clock, turnMs(CORNER_MS));
+        }
+      } else p.stride = 0;
+      if (p.trip !== null) { p.trip.lx = x; p.trip.ly = y; }
       if (p.moving) p.restSince = clock;
     }
     const live = new Set<string>();

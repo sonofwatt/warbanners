@@ -3,7 +3,7 @@ export { createMatch, treasuresPerHalf } from './state';
 export { applyAction, legalActions, replay } from './apply';
 export { hashState, canonical } from './hash';
 export { rngNext, rngInt } from './rng';
-export { playerView, visibleTiles } from './vision';
+export { canSeeUnit, playerView, visibleTiles } from './vision';
 export { reachable, pathTo, maxMp, mountainStep, canClimb } from './movement';
 export { ambushes, dashTargets, attackReach, longShot, mountainReach, attackTargets, attackOf, baseAttackOf, bracedAgainst, defenceOf, guardOf, isBraced, momentumPrice, momentumShort, statsOf, strikeDamage, coverAt, damageFor, lureApplies } from './combat';
 export { momentumStart } from './state';
