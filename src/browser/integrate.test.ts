@@ -127,14 +127,22 @@ describe.runIf(process.env.BROWSER === '1')('0.7.0 together: panels, war banners
         const [atBanner] = await changeWhenHidden(page, `[data-unit][data-at="${CAPITAL}"] [data-banner]`, [{ x: b2.x + b2.width / 2, y: b2.y + b2.height / 2 }]);
         expect(atBanner, 'the banner shows over the city').toBeGreaterThan(40);
 
+        // In 3D the ring is drawn by the 3D scene, on the ground (terrain3d/marks.ts), where the houses in front of it
+        // hide it; the svg's copy stays in place, unseen.
+        if (look === '3d') {
+          await expect.poll(async () => Number(await page.getByTestId('board-terrain').getAttribute('data-marks'))).toBeGreaterThan(0);   // the 3D ring
+          expect(await page.locator(`[data-hex="${CAPITAL}"] [data-mark="selected"][data-in3d]`).count(), 'the svg ring unseen').toBe(1);
+        }
         // The ring is on top: hiding it changes the screen on its left and right sides, at mid height (clear of the
         // figure). Read from the layout box, which carries any css transform on the tile.
-        const corners = await page.evaluate((hex) => {
-          const r = document.querySelector(`[data-hex="${hex}"] [data-mark="selected"] polygon[fill="none"]`)!.getBoundingClientRect();
-          return [{ x: r.left, y: r.top + r.height / 2 }, { x: r.right, y: r.top + r.height / 2 }];
-        }, CAPITAL);
-        const atRing = await changeWhenHidden(page, `[data-hex="${CAPITAL}"] [data-mark="selected"]`, corners);
-        for (const d of atRing) expect(d, 'the ring shows over the city').toBeGreaterThan(40);
+        if (look === 'svg') {
+          const corners = await page.evaluate((hex) => {
+            const r = document.querySelector(`[data-hex="${hex}"] [data-mark="selected"] polygon[fill="none"]`)!.getBoundingClientRect();
+            return [{ x: r.left, y: r.top + r.height / 2 }, { x: r.right, y: r.top + r.height / 2 }];
+          }, CAPITAL);
+          const atRing = await changeWhenHidden(page, `[data-hex="${CAPITAL}"] [data-mark="selected"]`, corners);
+          for (const d of atRing) expect(d, 'the ring shows over the city').toBeGreaterThan(40);
+        }
         if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/together-capital-${look}-412x915.png` });
 
         // The second city: the road badge and the level badge in the collapsed card.

@@ -875,6 +875,7 @@ export function Board(p: BoardProps): ReactElement {
     const t = terrain.current, d = glLatest.current;
     if (!glReady || t === null || d === null) return;
     t.setMarks(d.marks);
+    canvasRef.current?.setAttribute('data-marks', String(t.markTriangles()));   // for tests
     write();
   }, [glReady, glMarksKey, write]);
 
