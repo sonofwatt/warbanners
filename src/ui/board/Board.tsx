@@ -278,8 +278,12 @@ function WeatherPatterns(): ReactElement {
 function TileViewOf(p: { t: SceneTile; factions: readonly FactionId[]; viewer: PlayerId | undefined; gl: boolean; look?: TileLook }): ReactElement {
   const { t } = p;
   const layers = svgLayers(t, p.gl);
-  const mark = t.mark === null ? null : <g data-mark={t.mark}><Highlight mark={t.mark} /></g>;
-  const glow = t.ready ? <g data-ready="true"><ReadyGlow /></g> : null;
+  // On a tile the 3D look draws, the 3D scene lays its marks on the ground (terrain3d/marks.ts), where what stands in
+  // front hides them; the svg's stay in place, unseen, so the tile still reads as marked.
+  const in3d = p.gl && !t.fog && t.tile !== null && !layers.base;
+  const unseen = in3d ? { visibility: 'hidden' as const, 'data-in3d': '' } : {};
+  const mark = t.mark === null ? null : <g data-mark={t.mark} {...unseen}><Highlight mark={t.mark} /></g>;
+  const glow = t.ready ? <g data-ready="true" {...unseen}><ReadyGlow /></g> : null;
   const centre = <circle r={1} fill="none" pointerEvents="none" data-centre={t.key} />;
   const at = `translate(${r2(t.at.x)} ${r2(t.at.y)})`;
   if (t.fog || t.tile === null) {
@@ -864,6 +868,15 @@ export function Board(p: BoardProps): ReactElement {
     pendingGl.current = () => { cancelAnimationFrame(raf); if (timer !== null) clearTimeout(timer); };
   }, [glReady, glKey, glVeilKey, applyGl]);
   useEffect(() => () => { pendingGl.current?.(); pendingGl.current = null; }, []);
+  // The tile marks change with every tap (a selection, a move's rings): the 3D scene takes them at once, before the
+  // browser paints, so they change in the same frame as the svg hides its own. They lie on the map last shown.
+  const glMarksKey = glData?.marksKey ?? '';
+  useLayoutEffect(() => {
+    const t = terrain.current, d = glLatest.current;
+    if (!glReady || t === null || d === null) return;
+    t.setMarks(d.marks);
+    write();
+  }, [glReady, glMarksKey, write]);
 
   // The 3D unit figures: exactly the scene's units (the viewer's own view, so fog hides them as it hides the svg
   // ones), rebuilt only when what they show or where they stand changes, before the browser paints.

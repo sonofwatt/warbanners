@@ -20,6 +20,8 @@ import { createBonfires } from './bonfires';
 import { createLampMask, hidesLampLight } from './lampMask';
 import { createFalls } from './falls';
 import { createBorders } from './borders';
+import { createMarks3d } from './marks';
+import type { GlMark } from './marks';
 import { createLanterns } from './lanterns';
 import { anyInView } from './fallsLayout';
 import { createUnits3d } from './units/units3d';
@@ -49,6 +51,10 @@ export interface Terrain3d {
   prepare(map: GlMap, budgetMs: number): boolean;
   /** Dim the tiles no unit can see now, as the SVG veil does. Cheap: no geometry is rebuilt. */
   setVeil(veiled: readonly HexKey[]): void;
+  /** The tile marks (rings, the selected outline, the ready glow), on the ground and hidden by what stands in front. */
+  setMarks(marks: readonly GlMark[]): void;
+  /** Triangles in the marks mesh, for tests. */
+  markTriangles(): number;
   /** Aim at the board camera and render one frame, of the terrain and of the unit figures. */
   draw(cam: TerrainCamera, vp: TerrainViewport): void;
   /** Render the unit figures alone (they move; the terrain does not), on their own canvas. */
@@ -171,6 +177,8 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
   const falls = createFalls(shared);
   // Territory borders lie on the ground; what stands in front of one hides it, and it shows through faintly.
   const borders = createBorders();
+  // The tile marks lie on the ground the same way, so a tree or a mountain in front hides them (marks.ts).
+  const marks = createMarks3d();
   // The mines' lanterns (and the foundries' furnaces) flicker, so their light goes with the figures too.
   // With the figures' canvas, the lantern also lights its tunnel's inside there, over the terrain's unlit copy.
   const lanterns = createLanterns(shared, units !== null);
@@ -202,7 +210,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
   const props = new Mesh(new BufferGeometry(), propMat);
   const outline = new Mesh(props.geometry, outlineMat);
   for (const m of [ground, props, outline]) m.frustumCulled = false;
-  scene.add(ground, outline, props, surface.mesh, borders.group);
+  scene.add(ground, outline, props, surface.mesh, borders.group, marks.group);
   if (units) units.extras.add(falls.group, lanterns.group, wheels.group, smoke.group, bonfires.group, chestsFx!.group, shine!.group, fish.group, boats.group, weather.group, lampMask!.group);
   else scene.add(falls.group, lanterns.group, wheels.group, smoke.group, bonfires.group, fish.group, boats.group, weather.group);
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 4000);
@@ -267,6 +275,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     oldProps.dispose();
     falls.setMap(map);
     borders.setMap(map);
+    marks.setMap(map);
     lanterns.setMap(map);
     wheels.setMap(map);
     smoke.setMap(map);
@@ -477,6 +486,7 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     weather.dispose();
     falls.dispose();
     borders.dispose();
+    marks.dispose();
     lanterns.dispose();
     wheels.dispose();
     boats.dispose();
@@ -512,6 +522,8 @@ export function createTerrain3d(canvas: HTMLCanvasElement, opts: { background?: 
     opening: () => chestsFx?.state() ?? [],
     shine: () => shine?.state() ?? { chests: [], shine: [] },
     borderTriangles: () => borders.triangles(),
+    setMarks: (m) => marks.setMarks(m),
+    markTriangles: () => marks.triangles(),
     stats: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, tiles: tileCount }),
   };
 }

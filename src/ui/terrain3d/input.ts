@@ -4,6 +4,7 @@ import type { BuildingId, City, FactionId, HexKey, Resource, Terrain, Tile } fro
 import type { SceneItem, SceneTile } from '../board/scene';
 import { seatColour, seatShade } from '../art/palette';
 import { borderLines } from '../art/tiles';
+import type { GlMark } from './marks';
 import { bordersKey, THICK_3D, tileCode } from './codes';
 
 // The pieces the lazy 3D chunk needs at run time live in codes.ts, so this file (which reaches the svg art and,
@@ -100,10 +101,11 @@ export function svgLayers(t: { fog: boolean; tile: Tile | null; city?: City | nu
  * The terrain map for the scene, its signature (equal signatures need no rebuild), and the veiled tiles with
  * their own signature (a change of veil only repaints, it never rebuilds geometry).
  */
-export function glMapOf(items: readonly SceneItem[], radius: number, factions: readonly FactionId[] = [], seed = 0): { map: GlMap; key: string; veiled: HexKey[]; veilKey: string } {
+export function glMapOf(items: readonly SceneItem[], radius: number, factions: readonly FactionId[] = [], seed = 0): { map: GlMap; key: string; veiled: HexKey[]; veilKey: string; marks: GlMark[]; marksKey: string } {
   const tiles: Record<HexKey, GlTile> = {};
   const fog: HexKey[] = [];
   const veiled: HexKey[] = [];
+  const marks: GlMark[] = [];   // the tile marks the 3D scene draws (marks.ts): not on fog, which the svg draws
   const borders: GlBorder[] = [];
   for (const it of items) {
     if (it.kind !== 'tile') continue;
@@ -113,6 +115,7 @@ export function glMapOf(items: readonly SceneItem[], radius: number, factions: r
     }
     const t = it.tile;
     if (!GL_TERRAIN.has(t.terrain)) continue;
+    if (it.mark !== null || it.ready) marks.push({ key: it.key, mark: it.mark, ready: it.ready });
     tiles[it.key] = {
       terrain: t.terrain,
       resource: t.resource !== null && GL_RESOURCE.has(t.resource) ? t.resource : null,
@@ -143,7 +146,10 @@ export function glMapOf(items: readonly SceneItem[], radius: number, factions: r
     const t = tiles[k]!;
     return `${k}:${tileCode(t)}`;
   }).join(' ')}|${fog.slice().sort().join(' ')}|${bordersKey(borders)}`;
-  return { map: { radius, tiles, fog, borders, seed }, key, veiled, veilKey: veiled.slice().sort().join(' ') };
+  return {
+    map: { radius, tiles, fog, borders, seed }, key, veiled, veilKey: veiled.slice().sort().join(' '),
+    marks, marksKey: marks.map((m) => `${m.key}:${m.mark ?? '-'}:${m.ready ? 1 : 0}`).join(' '),
+  };
 }
 
 /** The 3D edge (EDGE_NB order) of an engine direction (DIRS order). */

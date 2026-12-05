@@ -92,8 +92,8 @@ export function Veil(p: { children: ReactNode }): ReactElement {
   );
 }
 
-const RING = { rx: 17, ry: 17 * 0.62 };
-const UNDER = '#1E2833'; // a dark band under every ring, so it reads on grass, sand, water and snow alike
+export const RING = { rx: 17, ry: 17 * 0.62 };
+export const UNDER = '#1E2833'; // a dark band under every ring, so it reads on grass, sand, water and snow alike
 
 /** A ring on the tile's top face: a tint, a dark band, then the colour on top. */
 function ring(colour: string, fill: number): ReactElement {

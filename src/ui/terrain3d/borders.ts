@@ -28,6 +28,22 @@ export interface BorderStrip {
 }
 
 /**
+ * The ground's world height under a board point (tile-local, round the tile `key`'s centre) as seen from the camera,
+ * for something laid `lift` above the ground there. The point drawn at board (x, y) with height h is world
+ * (x, h, (y + h COS_E) / SQUASH), so the height is found by a few rounds of a fixed point. Shared with marks.ts.
+ */
+export function groundUnder(map: GlMap, key: HexKey, lift: number): (x: number, y: number) => number {
+  const t = map.tiles[key];
+  const height = heightFn(tileSetup(map, key));
+  const base = t?.terrain === 'water' ? -2.2 : 0;
+  return (x, y) => {
+    let h = base;
+    for (let i = 0; i < 24; i++) h = (h + base + height(x, (y + (h + lift) * COS_E) / SQUASH)) / 2; // damped: the scree is steep
+    return h;
+  };
+}
+
+/**
  * The strips for the map's borders, in board units round the board origin, with the ground's height under each
  * corner. Pure (no three.js objects), so it can be tested.
  */
@@ -41,15 +57,7 @@ export function borderStrips(map: GlMap): BorderStrip[] {
     const { q, r } = parse(b.key);
     const c = centre(q, r);
     const bx = c.x, by = c.z * SQUASH; // the tile centre on the board
-    const height = heightFn(tileSetup(map, b.key));
-    const base = t.terrain === 'water' ? -2.2 : 0;
-    // A board point (tile-local) on the ground: the strip's world height there. The point drawn at board (x, y) with
-    // height h is world (x, h, (y + h COS_E) / SQUASH), so the height is found by a few rounds of a fixed point.
-    const hAt = (x: number, y: number): number => {
-      let h = base;
-      for (let i = 0; i < 24; i++) h = (h + base + height(x, (y + (h + LIFT) * COS_E) / SQUASH)) / 2; // damped: the scree is steep
-      return h;
-    };
+    const hAt = groundUnder(map, b.key, LIFT);
     const tris: number[] = [];
     const push = (x: number, y: number): void => { tris.push(bx + x, by + y, hAt(x, y) + LIFT); };
     // Not over a mountain's rock (footprints.ts): there the strip would lie on top of the low, shallow foot.
