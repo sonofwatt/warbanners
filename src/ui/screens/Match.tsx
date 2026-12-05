@@ -456,20 +456,18 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
           {notice !== null && MATCH_NOTICES.has(notice) ? <NoticeLine notice={notice} onDismiss={dismissNotice} /> : null}
         </div>
       ) : null}
-      {/* The bottom of the screen: the selection's card while something is selected, and the turn buttons while
-          nothing is, or under a unit's card, so Next unit can go on through the units that can still act. */}
+      {/* The bottom of the screen: the selection's card while something is selected, and the turn buttons always, under
+          the card when there is one (David, 2026-12-05: they show all the time). */}
       {cardShown ? (
         <SelectionSheet resetKey={selectionKey} apiRef={sheetApi} onCover={onCover} onClose={() => select({ kind: 'none' })}>{panel}</SelectionSheet>
       ) : null}
-      {!cardShown || selection.kind === 'unit' ? (
-          <ActionBar
-            barRef={barRef} colour={seat.main} dark={seat.dark} faction={player.faction}
-            unitsToAct={ix.activeUnits.length} techReady={ix.research.length > 0} endDisabled={locked || aiBusy || waiting}
-            nextDisabled={nextDisabled} onNextUnit={onNextUnit}
-            onOpenTech={() => { setTechFocus(null); setSheet(sheet === 'tech' ? 'none' : 'tech'); }}
-            onEndTurn={() => { if (sheet === 'tech') setSheet('none'); run({ type: 'endTurn' }); }}
-          />
-      ) : null}
+      <ActionBar
+        barRef={barRef} colour={seat.main} dark={seat.dark} faction={player.faction}
+        unitsToAct={ix.activeUnits.length} techReady={ix.research.length > 0} endDisabled={locked || aiBusy || waiting}
+        nextDisabled={nextDisabled} onNextUnit={onNextUnit}
+        onOpenTech={() => { setTechFocus(null); setSheet(sheet === 'tech' ? 'none' : 'tech'); }}
+        onEndTurn={() => { if (sheet === 'tech') setSheet('none'); run({ type: 'endTurn' }); }}
+      />
       {sheet === 'tech' ? (
         <TechSheet rows={techRows(state, ix)} focus={techFocus} onResearch={(t: TechId) => run({ type: 'research', tech: t })} onClose={() => setSheet('none')} />
       ) : null}

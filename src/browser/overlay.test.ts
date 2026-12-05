@@ -62,16 +62,17 @@ describe.runIf(process.env.BROWSER === '1')('a card that asks for an answer', ()
         expect(hud).not.toBeNull(); expect(card).not.toBeNull();
         expect(card!.y).toBeGreaterThanOrEqual(hud!.y + hud!.height - 0.5);
 
-        // The harvested tile is still selected, so its card holds the bottom bar's place: End turn and Tech are not on
-        // screen to be tapped at all. Menu is, under the overlay.
+        // End turn, Tech (the bottom bar shows all the time since 2026-12-05) and Menu are all under the overlay. A
+        // button the card itself covers is only checked as covered: a tap there is the card's own (a reward).
         for (const id of ['end-turn', 'open-tech', 'open-menu']) {
-          if (id !== 'open-menu' && await page.getByTestId(id).count() === 0) continue;
           const c = await centreOf(page, id);
+          const inCard = card!.y <= c.y && c.y <= card!.y + card!.height && card!.x <= c.x && c.x <= card!.x + card!.width;
           const top = await page.evaluate(([x, y, tid]) => {
             const el = document.elementFromPoint(x as number, y as number);
             return el?.closest(`[data-testid="${tid as string}"]`) !== null && el !== null;
           }, [c.x, c.y, id] as const);
           expect(top, `${id} is under the overlay`).toBe(false);
+          if (inCard) continue;
           await tapAt(page, c.x, c.y);
           await page.waitForTimeout(150);
           expect(await page.getByTestId('pass').count(), `tapping ${id} ended the turn`).toBe(0);

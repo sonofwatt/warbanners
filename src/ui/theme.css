@@ -378,12 +378,12 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 .can-act { font-size: var(--t-xs); line-height: 1.2; text-wrap: balance; font-weight: 650; color: var(--ink-soft); text-align: right; min-width: 0; }
 .can-act.some { color: var(--ink); }
 
-/* The bar of turn buttons along the bottom of the screen, lying over the board like the selection card (which takes
-   its place while a city or a tile is selected, and sits on it while a unit is). Three buttons of End turn's shape:
-   Tech, Next unit, End turn. */
+/* The bar of turn buttons along the bottom of the screen, lying over the board like the selection card, which sits on
+   it whenever something is selected: the bar shows all the time (2026-12-05). Three buttons of End turn's shape:
+   Tech, Next unit, End turn. Slim above and below the buttons (2026-12-05). */
 .action-bar {
   grid-row: 4; grid-column: 1 / -1; position: relative; z-index: 3; display: flex; gap: var(--s2); align-items: stretch;
-  padding: var(--s2) var(--s2) var(--s3); background: var(--paper);
+  padding: 6px var(--s2); background: var(--paper);
   border-radius: var(--r-l) var(--r-l) 0 0; border-top: var(--thick) solid var(--paper-edge);
   animation: fade 160ms ease-out both;
 }
@@ -402,11 +402,11 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 }
 .bar-button:disabled .unit-count { opacity: 0.6; }
 .screen.match.peeking .action-bar { pointer-events: none; opacity: 0.55; }
-/* Under a unit's card the bar carries on the card's paper: a rule between them, no second rounded top. */
+/* Under a card the bar carries on the card's paper: a rule between them, no second rounded top. */
 .selection + .action-bar { border-radius: 0; animation: none; }
 /* Short landscape phones: a slimmer bar, still a full thumb target. */
 @media (max-height: 500px) {
-  .action-bar { padding-top: 6px; padding-bottom: var(--s2); }
+  .action-bar { padding-top: 4px; padding-bottom: 4px; }
   .bar-button { min-height: 48px; }
 }
 /* Narrow phones: a little less type, so "Next unit" and "End turn" each keep one line. */
