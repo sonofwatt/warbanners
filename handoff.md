@@ -1,79 +1,86 @@
 # Warbanners: handoff
 
-Rewritten 2026-11-22, before ClaudeComputer moves to a new server. Read this first when picking the project up,
-then check `git status`, `git worktree list` and the branches against it: everything below was true when written.
+Rewritten 2026-12-05, after 0.13.2 went live. Read this first when picking the project up, then check
+`git status`, `git worktree list` and the branches against it: everything below was true when written.
 
 ## What it is
 
 An original turn-based hex strategy game for phones (an installable web app), in the same genre as Hexonia but
-with its own art, names, text and numbers. Spartans against Mongols, solo against the AI, pass-the-phone, or
-online through Firebase (`banners-game`). React, TypeScript, Vite; a pure deterministic engine in `src/engine`.
+with its own art, names, text and numbers. Three factions: Spartans, Mongols and the Woodland Nations. Solo
+against the AI (easy, normal, hard, adaptive), pass-the-phone for up to six seats, or online for two through
+Firebase (`banners-game`). React, TypeScript, Vite; a pure deterministic engine in `src/engine`; an SVG board
+with an optional Three.js 3D look (`src/ui/terrain3d`).
 
 - Live: https://sonofwatt.github.io/warbanners/ (deployed by `.github/workflows/deploy.yml` on every push to `main`,
   after lint, typecheck, unit, emulator, browser and online tests).
 - Public repo: `sonofwatt/warbanners`. Private workspace backup: `sonofwatt/warbanners-workspace` (ledgers, plan
-  drafts, sound drafts, sim results, the WebGL sample; `.superpowers/` here is its git-ignored source).
+  drafts, sound drafts, sim results; `.superpowers/` here is its git-ignored source).
 - Rules and every number: `docs/rules/stage1-rules.md`, `docs/rules/stage2-rules.md`. Design: `docs/superpowers/specs/`.
-  Plans and tuning logs: `docs/superpowers/plans/`. Project rules: `CLAUDE.md` (no em or en dashes anywhere).
+  Plans and reports: `docs/superpowers/plans/`. Balance notes: `docs/balance/`. Project rules: `CLAUDE.md`
+  (no em or en dashes anywhere).
 
 ## Where things stand
 
-| Version | Rules | State |
+Live: **0.13.2, rules 14** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
+Everything on `main` is deployed; nothing is half-merged.
+
+| Version | Date | What |
 |---|---|---|
-| 0.4.5 | 6 | **Live** on `main`. Screen fits with no scroll, card actions top right, a city's units in a sideways row with a detail card and Train, a greyed tech-locked button opens the tech tree at that tech, Cancel disarms an ability, a tap on the board no longer presses a button on the card it opens, the phone's bars match the match screen |
-| 0.5.0 | 7 | On `connected-cities` (`.worktrees/connect`), **not merged**: connected cities pay growth, Scout sight 1, a captured capital becomes an ordinary city and the capital moves, Lumber camp 4 gold. Blocked on balance (below) |
+| 0.5 to 0.8 | 11-23 to 11-27 | Connected cities (rules 7), rules 8 to 10, 3D look (units, buildings, water, tracks, lights), advanced match menu, weather and time of day as looks |
+| 0.9.0 | 11-27 | Woodland Nations (rules 11) |
+| 0.10.x | 11-28 | Three players (1v1v1, 2v1), Boats tech and Fishery (rules 12), a resigned seat is played by Normal AI |
+| 0.11.x | 11-29 to 12-04 | Rules 13 (Hoplite costs 4); cloud seam fix; opaque 3D borders; snappier taps; 3D says why it cannot start |
+| 0.12.0 | 12-04 | Rules 14: a move into an unseen enemy finds it (mover stays, turn spent) |
+| 0.12.1 to 0.12.3 | 12-04 | Eye only when hidden in cover; moves walk their path; 3D tile marks on the ground; 3D ready glow pulses |
+| 0.13.0 | 12-05 | Four to six seats locally (radius 10 six-way map, spare seat colours, quick teams). Online stays two. No rules bump |
+| 0.13.1 | 12-05 | "{name}'s turn" in the HUD during AI turns; knock-out lines ("X has been eliminated by Y", "Unseen team"); round counter fix |
+| 0.13.2 | 12-05 | Tech, Next and End turn always show, in a slimmer bar |
 
-## Balance work in progress (rules 7, `connected-cities`)
+None of 0.12.1 to 0.13.2 has been checked on a real phone yet (unit, browser and CI only).
 
-At rules 7 the Spartans win only about 20% (normal and hard; 0.4.4 was 34% and 30%). Cause, confirmed by city counts:
-Mongol expansion (Spartans about 1.6 cities against 6.2). Each lever was measured over 200 AI matches per level
-(`npx tsx scripts/simai.ts --matches 100 --seed 1 --a L --b L --swap --jobs 4`). Spartan win share:
+## Decisions to keep (David)
 
-| Lever | Normal | Hard |
-|---|---|---|
-| Rules 7 as committed | 20% | 19.8% |
-| A: Mongol capture gold 3 to 1 (`tributeVillage`, `tributeCityBase`) | 30.8% | 33.8% |
-| B: Mongol `relayRiders` off | 33.5% | 28.5% |
-| **C: Spartan `growthExtra` -1 (cities level one point cheaper)** | **43.5%** | **47.8%** |
-| D: connection growth to the capital only | 24.0% | 28.7% |
-| C + A | 53.5% | 54.8% |
-| C + B | 57.0% | 55.5% |
+- The slashed eye shows in all cover (forest, mountains, own cities). A ring hidden behind a mountain is fine.
+- 3D borders and marks: no see-through; whatever stands in front hides them.
+- The action bar always shows.
+- No cap on AI think time in big matches (up to about 7 s a turn with 40 to 70 units; `scripts/sim6-turns.ts`, `APP=1`).
+- Online stays at two seats. 2v1 stays as a handicap mode.
+- Art changes are 3D only (the 2D fishing boat was a one-off exception).
+- David hears every sound change before it ships.
+- Work stays on ClaudeComputer, not a claude.ai Project (the Project cannot reach the sim LXC, phones or Firebase login).
 
-C alone is the best candidate. Separately the first seat wins about 54% against 41% whatever the levers (the map is
-mirrored, so it is tempo). Second seat start gold on top of C: 12 is not enough, 14 tips hard the other way, so
-run 13 next. Full tables: `docs/superpowers/plans/2026-11-22-rules-7-balance-log.md` on `connected-cities`; raw
-outputs in the workspace repo under `sim-results/`. Next: pick C (plus a seat fix if it helps), record it in
-the rules file and a tuning log, then merge and deploy 0.5.0 (check `npx firebase database:get /rooms` first:
-never deploy a RULES_VERSION bump during a live online match).
+## Working notes
 
-## Work in other sessions (2026-11-22)
-
-- `gritty-mode` (`.worktrees/gritty-mode`): an opt-in dark art mode with battle wear (scuffed, dented, battered,
-  broken; slight blood from battered; healing clears blood and drops wear back one stage; cosmetic only; enemy wear
-  visible, so per-unit battle data becomes public), a Settings menu on Home. Mood reference from David: Bad North in
-  bad weather and low light (mood only, our own art).
-- `player-stats` (`.worktrees/player-stats`): names remembered per phone, stats per name (wins, losses, average
-  damage, kills, deaths and more), all three kinds of match with filters. Waiting on David's design answers.
-- Neither merges or deploys without David seeing it. Both push their branches.
+- Never deploy a `RULES_VERSION` bump during a live online match: `npx firebase database:get /rooms --project banners-game` first.
+- Run `npm run test:emu` before touching `src/net`, `src/online` or `database.rules.json`.
+- Heavy suites run under `flock /tmp/banners-heavy-tests.lock`. Browser tests: `GITHUB_PAGES_BASE=/warbanners/ npx vite build`,
+  then `GITHUB_PAGES_BASE=/warbanners/ npm run test:browser`. tsx scripts that use the harness need the same variable.
+- The UI imports the engine only through `/engine` (or `/engine/index`).
+- Sims: `npx tsx scripts/simai.ts --matches 100 --seed 1 --a L --b L --swap --jobs 4`; big runs go to the simworker LXC
+  (`ssh simworker`, 8 cores, same results as here). Six seat checks: `scripts/sim6-probe.ts`, `sim6-turns.ts`.
+- Screenshot scripts live in `scripts/*-shots.ts` (`six-shots.ts`, `six3d-shots.ts` for the newest).
+- Timing scripts: `scripts/tap-latency.ts`, `scripts/tap-drift.ts` (unminified build in `dist-perf`).
+- The git stash is shared between sessions: `git stash push -m <unique tag>`, apply by SHA, drop by tag; never a bare pop.
 
 ## Open items
 
-- **Next after the rules 9 release (0.7.0):** a tutorial for new players (David, 2026-11-25). Not started; design it
-  with David first (brainstorm), then plan and build.
-- Rules 7 balance as above; then the final whole-branch review of `connected-cities`, merge, deploy 0.5.0.
-- UI labels for the `connected` and `capitalMoved` events (no sound); the connected-cities measurement log.
-- The adaptive SLOW test; the engine speed test (`legalActions on a 25-unit position is fast`, 6.5 ms locally) and
-  the AI browser test "the page never stands still for 100 ms" fail when sims load the CPU; rerun idle.
-- Show David the reworded Scout blurb.
-- Heal: David saw it refuse a target that had already acted; not reproduced (a spent Hoplite heals 5 to 9 in the
-  built app, covered by `src/browser/abilities.test.ts`). Waiting for what he saw.
-- Sounds: the v2 drafts (`scratch/audio` in the workspace repo) wait for David's listen; nothing ships until he has.
-- Ideas David is mulling (not approved): WebGL for a version 2 with weather and time of day (sample renders in the
-  workspace repo; toon shading preferred), fantasy factions, Exalted Heroes.
+- **Next rules version: biomes** (snow slows, jungle blocks sight, sand cannot be farmed, best biome per faction tied
+  to difficulty). Design notes in the memory and the mountain specs; needs a design pass with David.
+- **Tutorial** for new players (David, 2026-11-25): not started. Brainstorm with David first.
+- **Phone check** of 0.12.1 to 0.13.2 on the Pixel (six seat setup, out lines, the always-on bar).
+- Balance: 1v1v1 Woodland near 37% after rules 13 (watch); six seat balance not measured.
+- **CQB**: David's named idea for a small crowded map. Not approved.
+- Sounds: the v2 drafts (`scratch/audio` in the workspace repo) wait for David's listen.
+- The 3D "cannot start" reason on a playtester's iPhone is still unknown.
+- Ideas David is mulling (not approved): fantasy factions, Exalted Heroes, shaders for more depth.
 
-## Worktrees
+## Branches not on main
 
-`git worktree list` shows them. `.worktrees/connect` (rules 7), `.worktrees/ui-fit` (merged, 0.4.5),
-`.worktrees/gritty-mode`, `.worktrees/player-stats`; `ai`, `art`, `heroes`, `online` are old and merged. Worktrees
-under `/tmp/.../scratchpad/abl` and `sweep` are throwaway sim copies: `git worktree prune` after they vanish.
-`node_modules` in each worktree is a symlink to `.worktrees/connect/node_modules`; on a fresh machine run `npm ci`.
+- `gritty-mode` (`.worktrees/gritty-mode`, 56 commits ahead, last 2026-11-30): opt-in Gritty look with battle wear and
+  toon 3D figures for all 17 types, plus side branches `gritty-mode-*` and `gritty-mongol-*`. Never merged or deployed;
+  merges only after David sees it. Its own handoff notes are on the branch.
+- `score-sheet` (`.worktrees/score-sheet`, 5 ahead, 2026-11-27): a points sheet per person on the result screen. Not merged.
+- `mountains` (1 ahead) and `mountain-options` (2 ahead, 2026-11-24): mountain look options, docs only beyond main.
+- Every other worktree under `.worktrees/` is merged and old. The `/tmp/.../scratchpad` worktrees are throwaway sim
+  copies marked prunable: `git worktree prune` clears them.
+- `node_modules` in the worktrees is a symlink; on a fresh machine run `npm ci`.
