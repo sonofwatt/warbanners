@@ -6,7 +6,7 @@ import { digestFor } from './digest';
 
 test('what the other player did to my units is reported, and nothing else', () => {
   const s = blankMatch(); addCity(s, 0, 0, 3); const mine = addCity(s, 1, 0, -3);
-  const rider = addUnit(s, 'horseman', 0, 0, 0); addUnit(s, 'warrior', 1, 1, 0, { hp: 1 }); addUnit(s, 'defender', 1, 0, -1);
+  const rider = addUnit(s, 'horseman', 0, 0, 0); addUnit(s, 'warrior', 1, 1, 0, { hp: 1 }); addUnit(s, 'defender', 1, 0, -2);
   const kill = applyAction(s, { type: 'attack', unit: rider.id, target: '1,0' }); if (!kill.ok) throw new Error(kill.reason);
   expect(digestFor(1, [{ before: s, after: kill.state, events: kill.events }])).toEqual([{ kind: 'unitLost', unitType: 'warrior', by: 'horseman', at: '1,0' }]);
   expect(digestFor(0, [{ before: s, after: kill.state, events: kill.events }])).toEqual([]);
@@ -38,7 +38,7 @@ test('an enemy melee killer stepping into my lost unit\'s tile is told, only whe
     return digestFor(1, [{ before: s, after: kill.state, events: kill.events }]);
   };
   expect(play([1, -1])).toEqual([{ kind: 'unitLost', unitType: 'warrior', by: 'horseman', at: '1,0' }, { kind: 'tileTaken', by: 'horseman', at: '1,0' }]);
-  expect(play([0, -1])).toEqual([{ kind: 'unitLost', unitType: 'warrior', by: 'horseman', at: '1,0' }]);   // 2 from 1,0: out of sight
+  expect(play([0, -2])).toEqual([{ kind: 'unitLost', unitType: 'warrior', by: 'horseman', at: '1,0' }]);   // 3 from 1,0: out of sight (2 with the rules 15 ring)
 });
 
 test('an enemy claiming a treasure my side can see is told; one in the fog is not', () => {

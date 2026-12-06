@@ -1,5 +1,5 @@
 import type { HexKey } from './hex';
-export const RULES_VERSION = 14;   // rules 14: a move into an unseen enemy finds it
+export const RULES_VERSION = 15;   // rules 15: units see one tile farther over explored ground
 export type PlayerId = number;
 export type FactionId = 'spartans' | 'mongols' | 'woodland';
 export type Terrain = 'field' | 'forest' | 'mountain' | 'water';

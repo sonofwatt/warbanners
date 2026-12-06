@@ -131,3 +131,35 @@ describe('vision', () => {
     } finally { delete HANDLERS.endTurn; }
   });
 });
+
+describe('rules 15: one tile farther over explored ground', () => {
+  test('a unit sees an explored tile one past its sight, but never reveals an unexplored one there', () => {
+    const s = blankMatch({ radius: 5, unexplored: true });
+    addUnit(s, 'hoplite', 0, 0, 0);                                    // sight 1
+    s.players[0]!.explored = ['0,0', '1,0', '2,0'];                    // 2,0 explored, 0,2 not
+    const seen = visibleTiles(s, 0);
+    expect(seen.has('1,0')).toBe(true);
+    expect(seen.has('2,0')).toBe(true);                                // the ring: explored, two away
+    expect(seen.has('0,2')).toBe(false);                               // two away but never explored
+    expect(seen.has('3,0')).toBe(false);                               // explored or not, three is too far
+    refreshExplored(s, 0);
+    expect(s.players[0]!.explored).not.toContain('0,2');               // the ring explores nothing new
+  });
+  test('an enemy on explored ground one past sight is seen and can be shot', () => {
+    const s = blankMatch({ radius: 5 });                               // every tile explored
+    addUnit(s, 'catapult', 0, 0, 0);                                   // sight 1, range 3
+    const near = addUnit(s, 'warrior', 1, 2, 0); const far = addUnit(s, 'warrior', 1, 0, 3);
+    expect(canSeeUnit(s, 0, near)).toBe(true);
+    expect(canSeeUnit(s, 0, far)).toBe(false);                         // three away still needs a spotter
+    expect(attackTargets(s, s.units[0]!.id)).toEqual(['2,0']);
+    s.players[0]!.explored = [];
+    expect(canSeeUnit(s, 0, near)).toBe(false);                        // unexplored: plain sight only
+  });
+  test('a hidden unit is still revealed only from next to it', () => {
+    const s = blankMatch({ radius: 5 });
+    addUnit(s, 'warrior', 1, 0, 0);
+    const scout = addUnit(s, 'scout', 0, 2, 0);
+    expect(visibleTiles(s, 1).has('2,0')).toBe(true);
+    expect(canSeeUnit(s, 1, scout)).toBe(false);
+  });
+});

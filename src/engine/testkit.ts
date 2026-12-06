@@ -6,6 +6,7 @@ import { rngInt } from './rng';
 import { ridingBonus } from './movement';
 import { createMatch, foundCity, freshAttacks, spawnUnit } from './state';
 import { RULES_VERSION } from './types';
+import { visibleTiles } from './vision';
 import type {
   Action, City, FactionId, MatchState, PlayerId, Result, TechId, Tile, TreasureOutcome, Unit, UnitTypeId,
 } from './types';
@@ -111,4 +112,15 @@ export function randomPlayoutLog(seed: number, playerTurns: number): { state: Ma
 
 export function randomPlayout(seed: number, playerTurns: number): MatchState {
   return randomPlayoutLog(seed, playerTurns).state;
+}
+
+// What `player` sees with nothing explored yet, sorted: units' plain sight and cities' territory, without the rules 15
+// extra ring over explored ground. Fixtures use it to make "explored" exactly what is in sight.
+export function seenFresh(s: MatchState, player: PlayerId): string[] {
+  const p = s.players[player]!;
+  const keep = p.explored;
+  p.explored = [];
+  const out = [...visibleTiles(s, player)].sort();
+  p.explored = keep;
+  return out;
 }

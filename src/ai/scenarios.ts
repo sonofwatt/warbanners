@@ -15,6 +15,7 @@ function base(current: number): MatchState {
 // rules 8 made city sight the territory alone, so these positions keep the explored land they were tuned on.
 function finish(s: MatchState): MatchState {
   for (const p of s.players) {
+    p.explored = [];                                   // plain sight only, without the rules 15 ring over explored ground
     const seen = visibleTiles(s, p.id);
     for (const c of s.cities) if (c.owner === p.id) for (const h of range(parseKey(c.pos), c.radius + 1)) if (s.tiles[key(h)] !== undefined) seen.add(key(h));
     p.explored = [...seen].sort();

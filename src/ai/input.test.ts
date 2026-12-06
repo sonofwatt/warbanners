@@ -3,14 +3,14 @@ import {
   CONFIG, applyAction, createMatch, freshDeeds, key, legalActions, mirror, parseKey, reachable, visibleTiles,
 } from '../engine';
 import type { TreasureOutcome } from '../engine';
-import { addCity, addUnit, blankMatch, randomPlayout, rngFor, setTile } from '../engine/testkit';
+import { addCity, addUnit, blankMatch, randomPlayout, rngFor, setTile, seenFresh } from '../engine/testkit';
 import { aiInputFor, believedState, viewKey } from './input';
 import { draughtFinish, hiddenScout, hopelessCharge, lureFromCity, openVillage, riderRaid, safeLure, spartanLine } from './scenarios';
 
 test('the input does not change when only hidden things change', () => {
   const base = blankMatch(); addCity(base, 0, 0, 3); addCity(base, 1, 0, -3);
   addUnit(base, 'warrior', 0, 0, 2); addUnit(base, 'horseman', 1, 0, -2);
-  for (const p of base.players) p.explored = [...visibleTiles(base, p.id)].sort();
+  for (const p of base.players) p.explored = seenFresh(base, p.id);
   const other = structuredClone(base);
   other.players[1]!.gold = 99; other.players[1]!.techs = ['gathering', 'riding']; other.rng = 12345; other.seed = 777;
   addUnit(other, 'archer', 1, 3, -3);          // out of player 0's sight
@@ -86,7 +86,7 @@ test('a treasure the other player claims out of sight changes nothing the AI can
     addUnit(s, 'warrior', 0, 0, 2);
     const claimer = addUnit(s, 'warrior', 1, 2, -3);
     s.current = 1;
-    for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+    for (const p of s.players) p.explored = seenFresh(s, p.id);
     expect(visibleTiles(s, 0).has('2,-3')).toBe(false);
     s.rng = rngFor(outcome);
     const before = aiInputFor(s, 0);

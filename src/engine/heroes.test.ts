@@ -319,7 +319,7 @@ test('Tireless adds a tile of movement: Warrior and Mongol Horseman', () => {
 });
 
 test('Watchful sees farther, and farther again on a mountain', () => {
-  const s = blankMatch({ radius: 6 });
+  const s = blankMatch({ radius: 6, unexplored: true });                       // no rules 15 ring over explored ground
   const u = addUnit(s, 'warrior', 0, 0, 0, { heroTraits: ['watchful'] });
   const sees = (): number => Math.max(...[...visibleTiles(s, 0)].map((k) => distanceFromOrigin(k)));
   expect(sees()).toBe(UNITS.warrior.sight + H.watchfulSight);

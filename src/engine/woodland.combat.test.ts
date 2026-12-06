@@ -160,6 +160,7 @@ describe('rules 11: forest eye', () => {
   test('Hunter spotter: a target at 3 needs another unit of its player to see it', () => {
     const s = archery(match()); setTile(s, 0, 0, { terrain: 'forest' });
     const h = addUnit(s, 'woodlandHunter', 0, 0, 0); addUnit(s, 'warrior', 1, 3, 0);
+    s.players[0]!.explored = [];                       // unexplored ground: no rules 15 ring, so 3,0 is out of its sight
     expect(attackTargets(s, h.id)).toEqual([]);
     addUnit(s, 'skirmisher', 0, 1, 0);
     expect(attackTargets(s, h.id)).toEqual(['3,0']);

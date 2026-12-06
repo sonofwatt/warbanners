@@ -87,6 +87,7 @@ test('an enemy seen moving counts only on the road tiles the viewer saw', () => 
   addUnit(s, 'warrior', 0, -3, 1); // sees -2,0 and -3,0 (sight 1)
   addUnit(s, 'archer', 0, 3, 0); // sees 1,0 (sight 2); 0,0 and -1,0 are seen by neither
   const e = addUnit(s, 'knight', 1, -2, 0);
+  s.players[0]!.explored = ['-3,0', '-3,1', '-2,0', '1,0', '2,0', '3,0'];   // 0,0 and -1,0 unexplored: no rules 15 ring there
   const p = passesOf(s, e.id, '1,0');
   expect(keys(p[0])).toEqual(['-2,0', '1,0']);
   expect(keys(p[1])).toEqual(['-1,0', '-2,0', '0,0', '1,0']);

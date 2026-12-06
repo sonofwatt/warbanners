@@ -4,9 +4,8 @@ import { isConnected } from './connect';
 import { UNITS } from './data/units';
 import { key, range } from './hex';
 import { cityById } from './state';
-import { addCity, addUnit, blankMatch, give, setTile } from './testkit';
+import { addCity, addUnit, blankMatch, give, setTile, seenFresh } from './testkit';
 import type { GameEvent, MatchState } from './types';
-import { visibleTiles } from './vision';
 
 // rules 7: the first time a city is joined to its owner's capital by roads and own cities, both gain growth.
 // Player 0 is Spartan and a Spartan city leaves level L on L growth, so the 1 growth paid to a level 1 city fills its bar:
@@ -115,7 +114,7 @@ test('a Scout sees 2 tiles and is never offered a move onto an unexplored tile',
   expect(UNITS.scout.sight).toBe(2);
   const s = blankMatch({ unexplored: true });
   const sc = addUnit(s, 'scout', 0, 0, 0);
-  s.players[0]!.explored = [...visibleTiles(s, 0)].sort();
+  s.players[0]!.explored = seenFresh(s, 0);
   expect(s.players[0]!.explored).toEqual(range({ q: 0, r: 0 }, 2).map(key).sort());
   const one = structuredClone(s);
   one.players[0]!.explored = range({ q: 0, r: 0 }, 1).map(key).sort();   // as if it had seen only the next tile

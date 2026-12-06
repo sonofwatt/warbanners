@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { applyAction, hashState, visibleTiles } from '../engine';
+import { applyAction, hashState } from '../engine';
 import type { Action, MatchState } from '../engine';
-import { addCity, addUnit, blankMatch, must, randomPlayout } from '../engine/testkit';
+import { addCity, addUnit, blankMatch, must, randomPlayout, seenFresh } from '../engine/testkit';
 import { MAX_REPLANS, START, afterAct, afterThink, aiStep, planSeed, runAiTurn } from './driver';
 import type { Cursor } from './driver';
 import { aiInputFor, believedState, viewKey } from './input';
@@ -41,7 +41,7 @@ test('the same turn whatever is hidden from the AI', () => {
   // built as in input.test.ts's first test, player 0 to move
   const base = blankMatch(); addCity(base, 0, 0, 3); addCity(base, 1, 0, -3);
   addUnit(base, 'warrior', 0, 0, 2); addUnit(base, 'horseman', 1, 0, -2);
-  for (const p of base.players) p.explored = [...visibleTiles(base, p.id)].sort();
+  for (const p of base.players) p.explored = seenFresh(base, p.id);
   const other = structuredClone(base);
   other.players[1]!.gold = 99; other.players[1]!.techs = ['gathering', 'riding']; other.rng = 12345; other.seed = 777;
   addUnit(other, 'archer', 1, 3, -3);          // out of player 0's sight
@@ -57,7 +57,7 @@ test('the same turn whatever is hidden from the AI', () => {
 
 test('nothing to do: the turn ends at once', () => {
   const s = blankMatch(); addCity(s, 0, 0, 3); addCity(s, 1, 0, -3); s.players[0]!.gold = 0;
-  for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+  for (const p of s.players) p.explored = seenFresh(s, p.id);
   const log = runAiTurn(s, { player: 0, dial: 1, salt: 1 });
   expect(log.steps.map(x => x.action)).toEqual([{ type: 'endTurn' }]);
 });
@@ -109,7 +109,7 @@ function believedWin(hiddenCity: boolean): MatchState {
   addUnit(s, 'warrior', 0, 0, -3);
   addUnit(s, 'warrior', 1, 1, -3);
   s.players[0]!.gold = 0;                       // nothing to research or train before the capture
-  for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+  for (const p of s.players) p.explored = seenFresh(s, p.id);
   return s;
 }
 
@@ -143,7 +143,7 @@ function revealingStep(enemy: boolean): { s: MatchState; plan: Plan; move: Actio
   const s = blankMatch(); addCity(s, 0, 0, 3); addCity(s, 1, 0, -3);
   const warrior = addUnit(s, 'warrior', 0, 0, 2).id;
   if (enemy) addUnit(s, 'warrior', 1, 0, 0);
-  for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+  for (const p of s.players) p.explored = seenFresh(s, p.id);
   const move: Action = { type: 'move', unit: warrior, to: '0,1' };
   const b1 = must(applyAction(believedState(aiInputFor(s, 0)), move));
   const b2 = must(applyAction(b1, { type: 'endTurn' }));
@@ -179,7 +179,7 @@ test('a plan that runs out without endTurn ends the turn once the view is as exp
 
 test('a refused endTurn throws instead of looping', () => {
   const s = blankMatch(); addCity(s, 0, 0, 3); addCity(s, 1, 0, -3); s.players[0]!.gold = 0;
-  for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+  for (const p of s.players) p.explored = seenFresh(s, p.id);
   // a value structuredClone cannot copy: the planner never sees it, but applyAction refuses every action
   (s as unknown as Record<string, unknown>).broken = () => 0;
   expect(applyAction(s, { type: 'endTurn' })).toEqual({ ok: false, reason: 'invalid action' });
@@ -188,7 +188,7 @@ test('a refused endTurn throws instead of looping', () => {
 test('a Mongol rider explores on the real match: to the fog edge and on again, nothing refused', () => {
   const s = blankMatch({ radius: 6 }); addCity(s, 0, 0, 5); addCity(s, 1, 0, -5); s.current = 1;
   const rider = addUnit(s, 'khansGuard', 1, 0, -4, { mp: 7 }).id;
-  for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+  for (const p of s.players) p.explored = seenFresh(s, p.id);
   const log = runAiTurn(s, { player: 1, dial: 1, salt: 7 });
   expect(log.refused).toEqual([]);
   const moves = log.steps.filter((x) => x.action.type === 'move' && x.action.unit === rider);

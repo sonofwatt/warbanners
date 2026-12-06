@@ -58,3 +58,18 @@ Win share of the first named faction, the second's in brackets (adjudged stalls 
 Every shift is within about one standard error of 60 matches (6 to 7 points), and they do not
 lean one way: no faction clearly gains or loses. Moves refused for an unseen enemy fell from 89,
 56 and 78 per 60 matches to none. Stalls: 10.0% to 5.0%, 20.0% to 21.7%, 1.7% to 5.0%.
+
+## Rules 15 against rules 14 (2026-12-06)
+
+Units see one tile farther over explored ground. 2 player, Normal against Normal, seeds 200 to 229 with seats swapped,
+60 matches per pairing, run on the simworker from b1523e5 (rules 14) and the same tree with the rules 15 change.
+
+| Pairing | Rules 14 | Rules 15 |
+|---|---|---|
+| Spartans v Mongols | 47.5 to 50.0 | 46.7 to 50.0 |
+| Mongols v Woodland | 39.2 to 58.3 | 42.5 to 55.0 |
+| Spartans v Woodland | 50.0 to 39.2 (21.7% stalled) | 41.7 to 48.3 (20.0% stalled) |
+
+No pairing moved past what 60 matches can tell apart (about 6 points either way). Spartans v Woodland moved the most,
+toward the Woodland, which leaves it closer to even. Match length is unchanged (median 33 to 43 rounds). Chain kills per
+match rose a little (Spartans v Mongols 7.05 to 8.57), as riders see targets one tile farther on explored ground.

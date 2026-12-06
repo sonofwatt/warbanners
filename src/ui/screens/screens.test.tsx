@@ -325,7 +325,8 @@ function mythMatch(neighbourAt: [number, number]) {
   store.getState().startMatch(pairSetup(SETUP));
   store.getState().ready();
   const s = blankMatch({ factions: ['mongols', 'spartans'] });
-  for (const p of s.players) p.explored = Object.keys(s.tiles).sort();
+  // the neighbour's tile is left unexplored, so the rules 15 ring over explored ground does not reach it
+  for (const p of s.players) p.explored = Object.keys(s.tiles).filter((k) => k !== neighbourAt.join(',')).sort();
   addCity(s, 0, 0, 3); addCity(s, 1, 0, -3);
   addUnit(s, 'archer', 0, 0, 0);
   const hero: Partial<Unit> = { heroTraits: ['fierce', 'hardy'] };

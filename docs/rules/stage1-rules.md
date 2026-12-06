@@ -509,6 +509,11 @@ Mongols
 - A player sees every tile within `sight` of each of their units (one more from a
   mountain) and every tile within their cities' territory radius (radius + 1 before
   rules 8).
+- Rules 15: over ground the player has already explored, each unit sees one tile
+  farther (`exploredSightExtra` 1, after the mountain and Watchful bonuses). The extra
+  ring only keeps explored tiles live; it never reveals or explores a new tile. A
+  Hoplite (sight 1) sees 2 over explored ground, an Archer 3. Cities are unchanged, and
+  a hidden unit is still revealed only from next to it. Decided by David, 2026-12-06.
 - Seen tiles stay explored for the rest of the match.
 - An explored tile is shown as it is now, not as it was when last seen: its
   terrain, resource, building, road, and any city on it with that city's owner,
@@ -812,6 +817,13 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
   blocks the way". The enemy is found and stays known until it moves, and the moving unit
   stays put with its turn spent (section 14). Decided by David, 2026-12-04, after a
   playtester ran into a Krypteia Scout.
+
+## Rules 15 changes (2026-12-06, app 0.14.0)
+
+- Units see one tile farther over explored ground (section 14). Since a unit can target
+  whatever its side sees, ranged units reach further without a spotter there: a Catapult
+  (sight 1, range 3) now shoots at 2 on explored ground by itself, an Archer on a mountain
+  at 3. Over unexplored ground nothing changes.
 
 ## Four to six players (2026-12-05, app 0.13.0)
 

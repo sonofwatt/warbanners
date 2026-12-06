@@ -5,8 +5,7 @@ import { UNITS } from './data/units';
 import { hashState } from './hash';
 import { maxMp, reachable } from './movement';
 import { claimTerritory, unitById } from './state';
-import { addCity, addUnit, blankMatch, give, must, setTile } from './testkit';
-import { visibleTiles } from './vision';
+import { addCity, addUnit, blankMatch, give, must, setTile, seenFresh } from './testkit';
 
 test('warrior on fields reaches its six neighbours', () => {
   const s = blankMatch(); const u = addUnit(s, 'warrior', 0, 0, 0);
@@ -163,7 +162,7 @@ test.each([
 test('a unit walks to the edge of the fog and looks: what it sees is explored for its next move', () => {
   const s = blankMatch(); const k = addUnit(s, 'knight', 0, 0, 0);              // Spartan knight: 6 half-points, sight 2
   for (const q of [0, 1, 2, 3, 4]) setTile(s, q, 0, { road: true });
-  s.players[0]!.explored = [...visibleTiles(s, 0)].sort();                      // what it sees: up to 2 tiles away
+  s.players[0]!.explored = seenFresh(s, 0);                      // what it sees: up to 2 tiles away
   const r = reachable(s, k.id);
   expect(r['2,0']).toBe(4);                                                     // two road steps
   expect(r['3,0']).toBeUndefined();                                             // the third is in the fog

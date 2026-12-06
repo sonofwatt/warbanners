@@ -295,7 +295,7 @@ const ui = {
   connectedToCapital: 'Connected to the capital', levelOf: 'Level {n}',
   // rules 8 (0.6.0) in two sentences, its numbers and names from CONFIG and the tables
   // rules 10 (0.8.0) in three sentences
-  whatsNew: `New in rules 12: matches for three players, each for themselves or two against one, with a new setup screen where you pick the people and the team of each player. Fishing boats join the Waters branch: research Boats and build one on a fish tile for 5 gold and 2 growth.`,
+  whatsNew: `New in rules 15: units see one tile farther over ground you have already explored, so the land just past their sight stays live instead of shaded. Unexplored land still needs a unit to walk up to it.`,
   relayRiding: 'Rides Mongol land',
   relayRidingBlurb: 'In Mongol territory the first tile it enters each turn costs the usual, and every later one only what a road costs, whether the move starts inside it or rides in. Outside it, a normal move.',
   chainEnded: 'Chain ends',

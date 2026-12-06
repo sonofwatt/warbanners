@@ -49,6 +49,7 @@ export const CONFIG = deepFreeze({
   // rules 7: a captured capital becomes an ordinary city for its captor, and the loser's best remaining city becomes
   // their capital at once. Off replays rules 6 (a captured capital stayed one); only the provenance tests turn it off.
   capitalMoves: true,
+  exploredSightExtra: 1,                      // rules 15: a unit sees this many tiles farther over explored ground (0 before)
   citySightExtra: 0,                          // a city sees this many tiles beyond its territory radius (1 before rules 8)
   hiddenRevealRange: 1,                       // a unit or city reveals a hidden unit within this distance
   blindedReach: 1,                            // a blinded unit attacks no farther than this
@@ -172,7 +173,7 @@ export const CONFIG = deepFreeze({
   roadCost: number; relayCost: number; relayFirstFull: boolean; wallsCover: number; mountainSightBonus: number;
   mountain: { rangeBonus: number; longShotScale: number; endsTurn: boolean; tech: TechId | null };
   closedFog: boolean; levelUpEndsChain: boolean; connectGrowth: number; capitalMoves: boolean;
-  citySightExtra: number; hiddenRevealRange: number; blindedReach: number;
+  exploredSightExtra: number; citySightExtra: number; hiddenRevealRange: number; blindedReach: number;
   attacksPerTurn: { doubleStrike: number; base: number };
   newCity: { level: number; radius: number; growth: number };
   capitalIncome: number; capacityBase: number; growthBase: number; growthExtraFrom: number;

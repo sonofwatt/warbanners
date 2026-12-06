@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { applyAction, createMatch, visibleTiles } from '../engine';
-import { addCity, addUnit, blankMatch, randomPlayout, setTile } from '../engine/testkit';
+import { applyAction, createMatch } from '../engine';
+import { addCity, addUnit, blankMatch, randomPlayout, setTile, seenFresh } from '../engine/testkit';
 import type { MatchState } from '../engine';
 import { aiInputFor, believedState, viewKey } from './input';
 import { planTurn, withGrowth } from './plan';
@@ -103,7 +103,7 @@ test('a melee kill is scored with the step into the tile: the kill that lands on
 test('a Mongol rider explores: a move to the edge of the fog, then another move into what it saw (rules 9, rules 6)', () => {
   const s = blankMatch({ radius: 6 }); addCity(s, 0, 0, 5); addCity(s, 1, 0, -5); s.current = 1;
   const rider = addUnit(s, 'khansGuard', 1, 0, -4, { mp: 7 }).id;                // 3 tiles and a half-point, sight 2
-  for (const p of s.players) p.explored = [...visibleTiles(s, p.id)].sort();
+  for (const p of s.players) p.explored = seenFresh(s, p.id);
   const seen = new Set(s.players[1]!.explored);
   for (const dial of [0, 0.5, 1]) for (const seed of [1, 2, 3]) {
     const moves = planTurn(aiInputFor(s, 1), { dial, seed, refused: [] }).actions.filter((a) => a.type === 'move' && a.unit === rider);

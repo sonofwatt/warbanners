@@ -21,12 +21,22 @@ export function unitSight(s: MatchState, u: Unit): number {
 }
 
 // What `player` sees: the sight of its own units and cities, and (three player matches) of every living teammate's.
+// rules 15: a unit also sees CONFIG.exploredSightExtra tiles farther over ground `player` has already explored, so the
+// extra ring only keeps known tiles live and never reveals new ones.
 export function visibleTiles(s: MatchState, player: PlayerId): Set<HexKey> {
   const out = new Set<HexKey>();
   const mates = sightMates(s, player);
+  const extra = CONFIG.exploredSightExtra;
+  const explored = extra > 0 ? new Set<HexKey>(s.players[player]?.explored ?? []) : null;
   for (const u of s.units) {
     if (!mates.has(u.owner) || u.blinded) continue;
-    addAround(s, out, u.pos, unitSight(s, u));
+    const sight = unitSight(s, u);
+    addAround(s, out, u.pos, sight);
+    if (explored === null) continue;
+    for (const h of range(parseKey(u.pos), sight + extra)) {
+      const k = key(h);
+      if (explored.has(k)) out.add(k);
+    }
   }
   for (const c of s.cities) {
     if (mates.has(c.owner)) addAround(s, out, c.pos, c.radius + CONFIG.citySightExtra);

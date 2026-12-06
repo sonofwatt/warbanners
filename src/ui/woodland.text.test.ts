@@ -82,6 +82,7 @@ test('the report names a hidden attacker\'s kind, never its tile, and tells a Da
   // A Dash-strike on a sturdy target: the arrow and the charge are one line with the damage of both. From an open
   // field and out of the Warrior's sight it is an unseen attacker, so the old rule holds: not named.
   const { s: d, sk: dsk } = dashBoard(); d.units.find((u) => u.owner === 1)!.hp = 15;
+  d.players[1]!.explored = [];                         // on explored ground the rules 15 ring would show the Skirmisher
   const dashed = step(d, { type: 'attack', unit: dsk, target: '1,1', dash: true });
   const total = dashed.events.reduce((n, e) => n + (e.type === 'attacked' ? e.damage : 0), 0);
   expect(digestFor(1, [dashed])).toEqual([{ kind: 'unitHurt', unitType: 'warrior', damage: total, by: null, at: '1,1' }]);
