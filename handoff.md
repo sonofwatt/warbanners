@@ -21,7 +21,7 @@ with an optional Three.js 3D look (`src/ui/terrain3d`).
 
 ## Where things stand
 
-Live: **0.13.3, rules 14** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
+Live: **0.14.0, rules 15** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
 Everything on `main` is deployed; nothing is half-merged.
 
 | Version | Date | What |
@@ -36,8 +36,9 @@ Everything on `main` is deployed; nothing is half-merged.
 | 0.13.1 | 12-05 | "{name}'s turn" in the HUD during AI turns; knock-out lines ("X has been eliminated by Y", "Unseen team"); round counter fix |
 | 0.13.2 | 12-05 | Tech, Next and End turn always show, in a slimmer bar |
 | 0.13.3 | 12-05 | 3D tap lag: level tiles skip the ground solve, shaders finish linking at load, figures set off after 60 ms (was 140) |
+| 0.14.0 | 12-06 | Rules 15: units see one tile farther over explored ground (never reveals new land); ranged units reach further there without a spotter. Sims: no pairing moved past the noise |
 
-None of 0.12.1 to 0.13.3 has been checked on a real phone yet (unit, browser and CI only).
+None of 0.12.1 to 0.14.0 has been checked on a real phone yet (unit, browser and CI only).
 
 ## Decisions to keep (David)
 
@@ -69,7 +70,7 @@ None of 0.12.1 to 0.13.3 has been checked on a real phone yet (unit, browser and
 - **Next rules version: biomes** (snow slows, jungle blocks sight, sand cannot be farmed, best biome per faction tied
   to difficulty). Design notes in the memory and the mountain specs; needs a design pass with David.
 - **Tutorial** for new players (David, 2026-11-25): not started. Brainstorm with David first.
-- **Phone check** of 0.12.1 to 0.13.3 on the Pixel (six seat setup, out lines, the always-on bar, and whether 3D taps
+- **Phone check** of 0.12.1 to 0.14.0 on the Pixel (six seat setup, out lines, the always-on bar, and whether 3D taps
   and walks now feel quick; GPU frame cost in 3D was never measured, no ADB on ClaudeComputer).
 - Balance: 1v1v1 Woodland near 37% after rules 13 (watch); six seat balance not measured.
 - **CQB**: David's named idea for a small crowded map. Not approved.
