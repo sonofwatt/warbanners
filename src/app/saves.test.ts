@@ -17,7 +17,7 @@ const SAVED = { saved: true, droppedUnfinished: false };
 test('a save is listed with what the home screen needs', () => {
   const kv = fake();
   expect(writeSave(kv, rec('a', 10), start)).toMatchObject(SAVED);
-  expect(listSaves(kv)).toEqual([{ id: 'a', names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'], round: 1, current: 0, over: false, resumable: true, updatedAt: 10 }]);
+  expect(listSaves(kv)).toEqual([{ id: 'a', names: ['Ann', 'Ben'], factions: ['spartans', 'mongols'], round: 1, current: 0, over: false, resumable: true, rules: RULES_VERSION, updatedAt: 10 }]);
   expect(restore(readSave(kv, 'a')).ok).toBe(true);
 });
 test('newest first', () => {

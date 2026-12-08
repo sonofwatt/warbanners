@@ -103,6 +103,7 @@ export function writeSave(kv: KeyValue, rec: MatchRecord, state: MatchState): Sa
       current: state.current,
       over: overForPeople(rec, state),
       resumable: true,
+      rules: rec.rulesVersion,
       updatedAt: rec.updatedAt,
     };
     const others = readList(kv).filter(e => e.id !== rec.id);
