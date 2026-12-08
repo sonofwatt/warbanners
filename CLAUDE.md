@@ -32,6 +32,7 @@ Warbanners is a new game in the same genre as Hexonia, not a copy of it. All art
 
 - The browser suites in `src/browser` gate on `BROWSER=1` (`describe.runIf(process.env.BROWSER === '1')`) and otherwise skip, which reports green. `npm run test:browser` sets it. CI must run that script and install Chromium first; `src/browser/coverage.test.ts` fails if the workflow stops doing so or a browser test file loses its gate.
 - A new version of the app is never applied mid-match. The service worker waits, and the update is offered and applied only from Home, after the match has ended or been left.
+- A rules bump keeps a copy of the rules it replaces (`src/app/archive.ts`): phones apply a waiting update whenever the game is reopened, so without it every match begun before the bump is lost. Before bumping `RULES_VERSION` from N, make branch `rules-N` from the last commit with rules N, cherry-pick nothing new onto it unless the archive mode itself changed, push it, and add `"N": "rules-N"` to `archive/rules.json`. The deploy builds each listed branch into `rules/<n>/`. `src/app/archive.test.ts` fails if the previous version is missing. Drop old entries once no one can have a match from them.
 - The deployed site lives under `/warbanners/`, so browser tests are run with `GITHUB_PAGES_BASE=/warbanners/` to check it under the sub-path.
 
 ## Online play

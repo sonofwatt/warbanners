@@ -28,3 +28,15 @@ test('the saved match a rules copy is asked to open', () => {
   expect(resumeFromSearch('')).toBeNull();
   expect(resumeFromSearch(`?resume=${'x'.repeat(101)}`)).toBeNull();
 });
+
+// A rules bump must keep a copy of the rules it replaces, or every match begun before it is lost on the next update.
+test('archive/rules.json keeps the rules version just before this one', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { RULES_VERSION } = await import('../engine');
+  const list = JSON.parse(readFileSync('archive/rules.json', 'utf8')) as Record<string, string>;
+  expect(Object.keys(list)).toContain(String(RULES_VERSION - 1));
+  for (const [n, branch] of Object.entries(list)) {
+    expect(Number(n)).toBeLessThan(RULES_VERSION);
+    expect(branch).toBe(`rules-${n}`);
+  }
+});

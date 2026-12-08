@@ -38,7 +38,14 @@ Everything on `main` is deployed; nothing is half-merged.
 | 0.13.3 | 12-05 | 3D tap lag: level tiles skip the ground solve, shaders finish linking at load, figures set off after 60 ms (was 140) |
 | 0.14.0 | 12-06 | Rules 15: units see one tile farther over explored ground (never reveals new land); ranged units reach further there without a spotter. Sims: no pairing moved past the noise |
 
+| (no bump) | 12-08 | Rules copies: `rules/14/` keeps the rules 14 game, and Home offers "Finish on rules 14" for older saves and online matches (`src/app/archive.ts`, `archive/rules.json`, branch `rules-14`) |
+
 None of 0.12.1 to 0.14.0 has been checked on a real phone yet (unit, browser and CI only).
+
+Why the rules copies exist: a playtester on an iPhone kept losing matches. The service worker holds an update while the
+game is open, but iOS closes the game in the background, and on the next open the waiting update takes over. Saves
+replay only under their own rules. Each rules bump now adds the old version to `archive/rules.json` (see `CLAUDE.md`).
+Rules 13 has no copy (its saves list predates six seats and could drop newer saves).
 
 ## Decisions to keep (David)
 
