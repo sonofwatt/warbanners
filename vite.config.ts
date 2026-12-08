@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
@@ -14,6 +15,18 @@ function buildDate(): string {
     return 'dev';
   }
 }
+
+// The older rules versions the site keeps a copy of under rules/<n>/ (src/app/archive.ts). The deploy builds each
+// copy from the branch archive/rules.json names. A rules copy's own build sets VITE_ARCHIVE instead.
+function archivedRules(): string {
+  try {
+    const list: unknown = JSON.parse(readFileSync(new URL('./archive/rules.json', import.meta.url), 'utf8'));
+    return typeof list === 'object' && list !== null ? Object.keys(list).filter((k) => /^\d+$/.test(k)).join(',') : '';
+  } catch {
+    return '';
+  }
+}
+process.env.VITE_ARCHIVED_RULES ??= archivedRules();
 
 export default defineConfig({
   base: process.env.GITHUB_PAGES_BASE ?? '/',
@@ -48,12 +61,15 @@ export default defineConfig({
         // it. Once fetched it is kept, so the option still works offline.
         globIgnores: ['**/terrain3d-*.js'],
         runtimeCaching: [{
-          urlPattern: /\/assets\/terrain3d-[^/]*\.js$/,
+          // Not a rules copy's chunk, which would push this game's out of the two kept.
+          urlPattern: /^(?!.*\/rules\/\d+\/).*\/assets\/terrain3d-[^/]*\.js$/,
           handler: 'CacheFirst',
           // Each release names the chunk anew: keep the newest two, so old ones do not pile up.
           options: { cacheName: 'terrain3d', expiration: { maxEntries: 2 } },
         }],
         navigateFallback: 'index.html',
+        // The rules copies under rules/<n>/ are their own pages: never answer them with this game's page.
+        navigateFallbackDenylist: [/\/rules\/\d+\//],
         cleanupOutdatedCaches: true,
       },
     }),

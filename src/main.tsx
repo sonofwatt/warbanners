@@ -1,7 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { archiveRules, resumeFromSearch } from './app/archive';
 import { appStore, setUpdater } from './app/useApp';
 import { startUpdates } from './app/update';
+import type { Updater } from './app/update';
 import { App } from './ui/App';
 import './ui/theme.css';
 
@@ -12,8 +14,18 @@ const rootEl = document.getElementById('root');
 if (rootEl) {
   const root = createRoot(rootEl);
   const store = appStore();
-  const updater = startUpdates((s) => store.getState().setUpdate(s), () => store.getState().screen === 'home');
+  // A rules copy (see app/archive) never registers the service worker: it stays the rules it is, and opens the
+  // saved match the current game sent it to.
+  const archive = archiveRules() !== null;
+  const updater: Updater = archive
+    ? { apply: async () => {}, check: () => {}, homeReached: () => {} }
+    : startUpdates((s) => store.getState().setUpdate(s), () => store.getState().screen === 'home');
   setUpdater(updater);
+  const resumeId = archive ? resumeFromSearch(location.search) : null;
+  if (resumeId !== null) {
+    history.replaceState(history.state, '', location.pathname);
+    store.getState().resume(resumeId);
+  }
 
   let saved: InstallPromptEvent | null = null;
   const render = (): void => {

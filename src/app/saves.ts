@@ -18,6 +18,7 @@ export interface SaveSummary {
   current: PlayerId;
   over: boolean;
   resumable: boolean;
+  rules?: number;                  // the rules version the match began under, when read back (listSaves)
   updatedAt: number;
 }
 
@@ -60,7 +61,8 @@ export function listSaves(kv: KeyValue): SaveSummary[] {
     for (const entry of readList(kv)) {
       const body = readSave(kv, entry.id);
       if (!isObject(body)) continue;
-      out.push({ ...entry, resumable: body.rulesVersion === RULES_VERSION });
+      const rules = typeof body.rulesVersion === 'number' ? body.rulesVersion : undefined;
+      out.push({ ...entry, resumable: rules === RULES_VERSION, ...(rules !== undefined ? { rules } : {}) });
     }
     return out.sort(newestFirst);
   } catch {

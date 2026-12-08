@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import { archivedRules, archiveRules, currentGameUrl, finishRoomUrl, finishSaveUrl } from '../../app/archive';
 import { installAdvice } from '../../app/platform';
+import { RULES_VERSION } from '../../engine';
 import type { OnlineEntry } from '../../app/onlineList';
 import type { SaveSummary } from '../../app/saves';
 import { useApp } from '../../app/useApp';
@@ -22,6 +24,8 @@ function SaveRow({ save }: { save: SaveSummary }): ReactElement {
   const [asking, setAsking] = useState(false);
   // Two or three seats: a banner each, and the sides as one line.
   const toMove = save.names[save.current] ?? '';
+  // A match from older rules that the site keeps a copy of is finished there.
+  const oldCopy = !save.resumable && save.rules !== undefined && archivedRules().includes(save.rules) ? save.rules : null;
   return (
     <li className="save" data-testid="save">
       <div className="save-banners" aria-hidden="true">
@@ -35,6 +39,9 @@ function SaveRow({ save }: { save: SaveSummary }): ReactElement {
       <div className="save-buttons">
         {save.resumable ? (
           <button type="button" className="primary" data-testid="continue" onClick={() => resume(save.id)}>{save.over ? T.ui.seeResult : T.ui.continueButton}</button>
+        ) : null}
+        {oldCopy !== null ? (
+          <button type="button" className="primary" data-testid="finish-old" onClick={() => location.assign(finishSaveUrl(oldCopy, save.id))}>{fill(T.ui.finishOld, { n: oldCopy })}</button>
         ) : null}
         {asking ? (
           <span className="confirm">
@@ -58,6 +65,7 @@ function OnlineRow({ entry }: { entry: OnlineEntry }): ReactElement {
   const [fa, fb] = entry.factions;
   const other = entry.names[entry.seat === 0 ? 1 : 0] ?? '';
   const toMove = entry.names[entry.current] ?? '';
+  const oldCopy = entry.rulesVersion !== RULES_VERSION && archivedRules().includes(entry.rulesVersion) ? entry.rulesVersion : null;
   return (
     <li className="save online-row" data-testid="online-row">
       <div className="save-banners" aria-hidden="true">
@@ -69,7 +77,11 @@ function OnlineRow({ entry }: { entry: OnlineEntry }): ReactElement {
         {entry.over || other === '' ? null : <p className="save-turn">{fill(T.ui.turnLine, { n: entry.round, name: toMove })}</p>}
       </div>
       <div className="save-buttons">
-        <button type="button" className="primary" data-testid="online-continue" onClick={() => openRoom(entry.code)}>{entry.over ? T.ui.seeResult : T.ui.continueButton}</button>
+        {oldCopy !== null ? (
+          <button type="button" className="primary" data-testid="finish-old-online" onClick={() => location.assign(finishRoomUrl(oldCopy, entry.code))}>{fill(T.ui.finishOld, { n: oldCopy })}</button>
+        ) : (
+          <button type="button" className="primary" data-testid="online-continue" onClick={() => openRoom(entry.code)}>{entry.over ? T.ui.seeResult : T.ui.continueButton}</button>
+        )}
         {asking ? (
           <span className="confirm">
             <span>{T.ui.forgetAsk}</span>
@@ -112,8 +124,11 @@ export function Home({ onCheck, install }: HomeProps): ReactElement {
 
   useEffect(() => { onCheck?.(); }, [onCheck]);
 
-  const advice = install === undefined ? 'none' : installAdvice(install);
-  const sorted = [...saves].sort((x, y) => y.updatedAt - x.updatedAt);
+  // A rules copy (see app/archive) only finishes its own matches: nothing new starts here, and nothing updates.
+  const archive = archiveRules();
+  const advice = install === undefined || archive !== null ? 'none' : installAdvice(install);
+  const sorted = [...saves].filter((s) => archive === null || s.resumable).sort((x, y) => y.updatedAt - x.updatedAt);
+  const rooms = archive === null ? onlineList : onlineList.filter((e) => e.rulesVersion === RULES_VERSION);
   const blocked = onlineBlocked();
   // The update notice names the online match it would put at risk.
   const other = (e: OnlineEntry): string => e.names[e.seat === 0 ? 1 : 0] ?? '';
@@ -136,24 +151,33 @@ export function Home({ onCheck, install }: HomeProps): ReactElement {
           action={{ label: T.ui.updateButton, testid: 'update-anyway', onClick: () => applyUpdate(true) }}
         />
       ) : notice !== null ? <NoticeLine notice={notice} onDismiss={dismissNotice} /> : null}
-      <button type="button" className="primary big" data-testid="new-match" onClick={openSetup}>{T.ui.newMatch}</button>
-      <div className="home-online">
-        <button type="button" className="paper" data-testid="play-online" disabled={blocked !== null} onClick={openOnline}>{T.ui.playOnline}</button>
-        <button type="button" className="paper" data-testid="join-with-code" disabled={blocked !== null} onClick={openJoin}>{T.ui.joinWithCode}</button>
-      </div>
-      {blocked !== null ? <p className="hint" data-testid="online-why">{T.ui[blocked]}</p> : null}
-      <button type="button" className="paper" data-testid="open-stats" onClick={openStats}>{T.stats.open}</button>
+      {archive !== null ? (
+        <>
+          <p className="notice" data-testid="archive-note"><InfoIcon /><span>{fill(T.ui.archiveNote, { n: archive })}</span></p>
+          <button type="button" className="primary big" data-testid="back-to-current" onClick={() => location.assign(currentGameUrl())}>{T.ui.backToCurrent}</button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="primary big" data-testid="new-match" onClick={openSetup}>{T.ui.newMatch}</button>
+          <div className="home-online">
+            <button type="button" className="paper" data-testid="play-online" disabled={blocked !== null} onClick={openOnline}>{T.ui.playOnline}</button>
+            <button type="button" className="paper" data-testid="join-with-code" disabled={blocked !== null} onClick={openJoin}>{T.ui.joinWithCode}</button>
+          </div>
+          {blocked !== null ? <p className="hint" data-testid="online-why">{T.ui[blocked]}</p> : null}
+          <button type="button" className="paper" data-testid="open-stats" onClick={openStats}>{T.stats.open}</button>
+        </>
+      )}
       <h2>{T.ui.savedMatches}</h2>
       {sorted.length === 0 ? <p className="empty">{T.ui.noSaves}</p> : <ul className="saves">{sorted.map((s) => <SaveRow key={s.id} save={s} />)}</ul>}
-      {onlineList.length > 0 ? (
+      {rooms.length > 0 ? (
         <>
           <h2>{T.ui.onlineMatches}</h2>
-          <ul className="saves">{onlineList.map((e) => <OnlineRow key={e.code} entry={e} />)}</ul>
+          <ul className="saves">{rooms.map((e) => <OnlineRow key={e.code} entry={e} />)}</ul>
         </>
       ) : null}
       <HomeScene />
       <div className="home-status">
-        {update.updateReady ? (
+        {update.updateReady && archive === null ? (
           <p className="notice" data-testid="update-ready">
             <InfoIcon />
             <span>{T.ui.updateReady}</span>

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { CONFIG, RULES_VERSION } from '../../engine';
 import { addCity, addUnit, blankMatch } from '../../engine/testkit';
 import { createAppStore, pairSetup } from '../../app/store';
@@ -90,6 +90,43 @@ test('home lists saves and explains notices', () => {
   const old = render(createAppStore(deps), <Home />);
   expect(old).toContain(T.ui.fromOlder);
   expect(old).not.toContain('data-testid="continue"');
+});
+
+afterEach(() => { vi.unstubAllEnvs(); });
+
+test('a save from older rules the site keeps a copy of offers to finish it there', () => {
+  const { store, deps, map } = fakeStore();
+  store.getState().startMatch(pairSetup(SETUP));
+  map.set('warbanners.save.m1', JSON.stringify({ ...JSON.parse(map.get('warbanners.save.m1')!) as object, rulesVersion: RULES_VERSION - 1 }));
+  vi.stubEnv('VITE_ARCHIVED_RULES', '');
+  expect(render(createAppStore(deps), <Home />)).not.toContain('data-testid="finish-old"');
+  vi.stubEnv('VITE_ARCHIVED_RULES', String(RULES_VERSION - 1));
+  const html = render(createAppStore(deps), <Home />);
+  expect(html).toContain('data-testid="finish-old"');
+  expect(html).toContain(fill(T.ui.finishOld, { n: RULES_VERSION - 1 }));
+  expect(html).not.toContain('data-testid="continue"');
+});
+
+test('a rules copy only finishes its own matches and offers no update', () => {
+  const { store, deps, map } = fakeStore();
+  store.getState().startMatch(pairSetup(SETUP));
+  vi.stubEnv('VITE_ARCHIVE', String(RULES_VERSION));
+  const copy = createAppStore(deps);
+  copy.setState({ update: { offlineReady: true, updateReady: true } });
+  const html = render(copy, <Home install={{ ua: 'iPhone', standalone: false, canPrompt: true, prompt: () => {} }} />);
+  expect(html).toContain('data-testid="archive-note"');
+  expect(html).toContain('data-testid="back-to-current"');
+  expect(html).not.toContain('data-testid="new-match"');
+  expect(html).not.toContain('data-testid="play-online"');
+  expect(html).not.toContain('data-testid="update"');
+  expect(html).not.toContain(T.ui.installIphone);
+  expect(html).toContain('data-testid="continue"');
+
+  // A match from other rules is not shown here at all.
+  map.set('warbanners.save.m1', JSON.stringify({ ...JSON.parse(map.get('warbanners.save.m1')!) as object, rulesVersion: RULES_VERSION + 1 }));
+  const other = render(createAppStore(deps), <Home />);
+  expect(other).not.toContain('data-testid="save"');
+  expect(other).not.toContain(T.ui.fromOlder);
 });
 
 test('home offers the update, the offline note and the install hint', () => {
