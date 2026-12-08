@@ -68,6 +68,9 @@ jobs:
       # The offline suite makes a second build in a temp folder, not in dist, but
       # rebuild anyway so the artifact is certainly the plain Pages build.
       - run: npm run build
+      # The rules copies under rules/<n>/, one per branch named in archive/rules.json, so a match begun
+      # before a rules change can still be finished (src/app/archive.ts).
+      - run: scripts/build-archives.sh
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
