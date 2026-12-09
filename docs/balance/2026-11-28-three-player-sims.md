@@ -73,3 +73,17 @@ Units see one tile farther over explored ground. 2 player, Normal against Normal
 No pairing moved past what 60 matches can tell apart (about 6 points either way). Spartans v Woodland moved the most,
 toward the Woodland, which leaves it closer to even. Match length is unchanged (median 33 to 43 rounds). Chain kills per
 match rose a little (Spartans v Mongols 7.05 to 8.57), as riders see targets one tile farther on explored ground.
+
+## Rules 16 against rules 15 (2026-12-09)
+
+Normal against Normal, 60 matches each (seed 200, seats swapped), win share first faction to second. Rules 16 has
+about a fifth fewer mountains.
+
+| Pairing | Rules 15 | Rules 16 |
+|---|---|---|
+| Spartans v Mongols | 46.7 to 50.0 | 33.3 to 62.5 |
+| Mongols v Woodland | 42.5 to 55.0 | 46.7 to 52.5 |
+| Spartans v Woodland | 41.7 to 48.3 | 48.3 to 45.8 |
+
+Spartans v Mongols looked moved, so it ran again on 120 more matches (seed 500): rules 15 40.0 to 54.2, rules 16
+41.3 to 56.3. No change past the noise; the first gap was chance.
