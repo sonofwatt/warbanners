@@ -63,7 +63,8 @@ export const CONFIG = deepFreeze({
   // extra on every level); only the provenance tests set it back.
   growthExtraFrom: 2,
   mapgen: {
-    field: 50, forest: 72, mountain: 86,
+    // rules 16: mountains 11 in 100 (14 before, 50/72/86): the three freed go to fields (2) and forests (1)
+    field: 52, forest: 75, mountain: 86,
     orchard: 20, cropland: 40, game: 30, ore: 40,
     // rules 8, cumulative after ore on the same roll: a mountain is ore below 40, jewels from 40 to below 55; water is
     // fish below 25. Placed only where the tree in play harvests them.

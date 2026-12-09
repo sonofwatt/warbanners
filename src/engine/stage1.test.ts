@@ -20,7 +20,7 @@ vi.mock('./data/config', async (orig) => {
   const b = m.CONFIG.buildings;
   return {
     CONFIG: {
-      ...m.CONFIG, startGold: [10, 10], closedFog: false, connectGrowth: 0, capitalMoves: false, hunker: { ...m.CONFIG.hunker, on: false }, mountain: { ...m.CONFIG.mountain, rangeBonus: 0, endsTurn: false, tech: null }, citySightExtra: 1, techTree: 'rules7', blockade: { ...m.CONFIG.blockade, on: false }, rewardGold: 6, growthExtraFrom: 1, relayFirstFull: false,
+      ...m.CONFIG, startGold: [10, 10], closedFog: false, connectGrowth: 0, capitalMoves: false, hunker: { ...m.CONFIG.hunker, on: false }, mountain: { ...m.CONFIG.mountain, rangeBonus: 0, endsTurn: false, tech: null }, citySightExtra: 1, techTree: 'rules7', blockade: { ...m.CONFIG.blockade, on: false }, rewardGold: 6, growthExtraFrom: 1, relayFirstFull: false, mapgen: { ...m.CONFIG.mapgen, field: 50, forest: 72 },
       buildings: { ...b, lumberCamp: { ...b.lumberCamp, cost: 3, growth: 1 }, market: { ...b.market, growth: 1 } },
     },
   };

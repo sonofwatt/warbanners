@@ -31,6 +31,8 @@
   --ink-mute: #7D6F55;        /* disabled labels, on --paper-sunk: 4.0 to 1 */
   --danger: #B4441C;          /* Resign, Delete: rust, apart from the Spartan crimson; white words 5.5 to 1 */
   --danger-side: #7E2E12;
+  --buy: #3D7424;             /* Buy, Train, Build, Research when the gold is there: white words 5.6 to 1 */
+  --buy-side: #2A5318;
   --on-colour: #FFFFFF;       /* words on a player colour, rust or green */
   --owned: #E4F2D3;           /* a known tech's rung */
   --edge-faint: rgba(42, 34, 22, 0.1);
@@ -132,6 +134,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 
 .primary { --face: var(--gold); --side: var(--gold-side); --label: var(--ink); }
 .player { --face: var(--player); --side: var(--player-dark); --label: var(--on-colour); }
+.buy { --face: var(--buy); --side: var(--buy-side); --label: var(--on-colour); }
+/* A price the player cannot pay yet: red, though disabled, so it reads at a glance. */
+button.short, button.short:disabled { --face: var(--danger); --side: var(--danger-side); --label: var(--on-colour); }
+button.short:disabled .icon { opacity: 1; }
 .danger { --face: var(--danger); --side: var(--danger-side); --label: var(--on-colour); }
 .paper { --face: var(--paper); --side: var(--paper-edge); --label: var(--ink); }
 .quiet { --face: var(--paper-2); --side: var(--paper-edge); --label: var(--ink-soft); font-weight: 700; }

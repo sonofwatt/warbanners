@@ -41,7 +41,7 @@ Seeded and deterministic. Work on the half `H` = tiles with `r > 0`, or `r = 0` 
 centre `(0,0)` is always a plain field.
 
 1. Terrain for each tile of `H`, in `range` order, from `rngInt(100)`:
-   under 50 field, under 72 forest, under 86 mountain, otherwise water.
+   under 52 field, under 75 forest, under 86 mountain, otherwise water (rules 16; 50, 72, 86 before).
 2. The capital tile is a field. Water next to a capital becomes field.
 3. Resource for each tile of `H` from `rngInt(100)`: field under 20 orchard (fruit), under 40
    cropland (wild grain); forest under 30 game; mountain under 40 ore, under 55 jewels (since
@@ -824,6 +824,13 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
   whatever its side sees, ranged units reach further without a spotter there: a Catapult
   (sight 1, range 3) now shoots at 2 on explored ground by itself, an Archer on a mountain
   at 3. Over unexplored ground nothing changes.
+
+## Rules 16 changes (2026-12-09, app 0.15.0)
+
+- About a fifth fewer mountains (David: 20% fewer outside the arid biome; there are no biomes yet, so every map
+  gets it). The terrain roll is under 52 field, under 75 forest, under 86 mountain, otherwise water: mountains
+  11 in 100 (14 before), fields 52 (50), forests 23 (22), water 14 (14).
+- Not a rule: buttons that spend gold are green, and red when the gold falls short (the tech sheet too).
 
 ## Four to six players (2026-12-05, app 0.13.0)
 

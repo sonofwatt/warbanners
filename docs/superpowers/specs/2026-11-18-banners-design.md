@@ -340,6 +340,9 @@ drawn as storybook raiders, not modelled on any real culture. **[Claude's call]*
   jungle. New looks and a different mapgen mix only: every tile plays the same as today. Biome play rules (snow slows,
   jungle blocks sight and so on) wait for a later major version. 1 to 3 biomes per map by size; a 1v1 map is one biome
   66% of the time, two otherwise. Mountain shapes are tied to biomes. Ships after rules 8, in its own rules version.
+- **Mountains by biome (David, 2026-12-09):** arid has far fewer mountains than the others; every other biome has
+  20% fewer than the rules 15 map. Rules 16 already took the 20% off the one map there is (11 in 100), so arid needs
+  its own lower share when biomes land (no number yet).
 - **Factions and biomes:** factions have different starting tech, and each has a best biome. At easier difficulty a
   player starts in their faction's best biome; at harder difficulty, outside it.
 - **Biome modifiers (David, 2026-11-24):** farmland is not a biome. Each core biome (arid, snow, grasslands, jungle)

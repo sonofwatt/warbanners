@@ -33,9 +33,14 @@ function Rung({ r, focus, focused, onResearch }: {
         <small>{r.unlocks.length === 0 ? T.ui.unlocksNone : `${T.ui.unlocks}: ${r.unlocks.join(', ')}`}</small>
       </div>
       {r.status === 'ready' ? (
-        <button type="button" className="primary" data-testid={`research-${r.tech}`} onClick={() => onResearch(r.tech)}>
+        <button type="button" className="buy" data-testid={`research-${r.tech}`} onClick={() => onResearch(r.tech)}>
           {T.ui.research}<Price n={r.price} />
         </button>
+      ) : r.status === 'costly' ? (
+        <span className="tech-state">
+          <button type="button" className="short" disabled data-testid={`research-short-${r.tech}`}>{T.ui.research}<Price n={r.price} /></button>
+          <small>{STATUS[r.status]}</small>
+        </span>
       ) : (
         <span className="tech-state">
           {r.status === 'owned' ? null : <Price n={r.price} />}

@@ -13,6 +13,8 @@ import { T, reasonText, techName, unlocks } from '../text';
 export interface Command {
   id: string; label: string; cost: number | null; enabled: boolean; why: string | null;
   action: Action | null; arm: Armed | null;
+  /** Refused only for want of gold: drawn red, so a price the player cannot pay yet shows at a glance. */
+  short?: boolean;
   /** A city's train command names the unit, so the city card can show it in its row of units. */
   unit?: UnitTypeId;
   /** Help text for the button (its title), where the label alone does not say what it does. */
@@ -96,8 +98,9 @@ export function cityCommands(cityId: number, state: MatchState, ix: ActionIndex)
     } else {
       const tech = unitTech(type);
       const missing = tech !== null && !player.techs.includes(tech) ? tech : null;
-      const why = missing !== null ? needs(missing) : reasonText(trainRefusal(state, cityId, type) ?? 'cannot train that');
-      out.push({ id: `train-${type}`, label, cost, enabled: false, why, action: null, arm: null, unit: type, ...(missing !== null ? { tech: missing } : {}) });
+      const refusal = missing !== null ? null : trainRefusal(state, cityId, type) ?? 'cannot train that';
+      const why = missing !== null ? needs(missing) : reasonText(refusal!);
+      out.push({ id: `train-${type}`, label, cost, enabled: false, why, action: null, arm: null, unit: type, ...(missing !== null ? { tech: missing } : {}), ...(refusal === 'not enough gold' ? { short: true } : {}) });
     }
   }
   // The row of units to train: what the city can train now first, then the rest, each part cheapest first (a stable
@@ -109,7 +112,7 @@ export function cityCommands(cityId: number, state: MatchState, ix: ActionIndex)
   } else {
     const refusal = wallsRefusal(state, cityId);
     if (refusal === 'missing tech') out.push({ ...walls, enabled: false, why: needs(wallsTech(), player.faction), action: null, tech: wallsTech() });
-    else if (refusal === 'not enough gold') out.push({ ...walls, enabled: false, why: reasonText(refusal), action: null });
+    else if (refusal === 'not enough gold') out.push({ ...walls, enabled: false, why: reasonText(refusal), action: null, short: true });
   }
   if (ix.rewards.includes(cityId) && city.pendingRewards[0] !== undefined) {
     const pair = rewardOptions(state, city, city.pendingRewards[0]);
@@ -128,7 +131,7 @@ export function tileCommands(at: HexKey, state: MatchState, ix: ActionIndex): Co
   const offer = (id: string, label: string, cost: number, tech: TechId, legal: boolean, action: Action, refusal: string | null, showTech: boolean): void => {
     const base = { id, label, cost, arm: null };
     if (legal) out.push({ ...base, enabled: true, why: null, action });
-    else if (refusal === 'not enough gold') out.push({ ...base, enabled: false, why: reasonText(refusal), action: null });
+    else if (refusal === 'not enough gold') out.push({ ...base, enabled: false, why: reasonText(refusal), action: null, short: true });
     else if (refusal === 'missing tech' && showTech) out.push({ ...base, enabled: false, why: needs(tech), action: null, tech });
   };
   const harvest = tile.resource === null ? null : harvestTech(tile.resource);

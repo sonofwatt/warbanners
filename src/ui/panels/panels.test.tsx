@@ -186,6 +186,24 @@ test('a command that waits only on a tech names it and stays tappable; one short
   const poor = renderToStaticMarkup(<TilePanel terrain="field" resource={null} building={null} road={false} commands={[broke]} onCommand={noop} />);
   expect(poor.match(/<button[^>]*data-testid="cmd-build-farm"[^>]*>/)![0]).toContain('disabled');
 });
+test('a price that can be paid is a green buy, one short of gold is red', () => {
+  const base = { label: 'Build Farm', why: null, arm: null };
+  const pay = { ...base, id: 'build-farm', cost: 5, enabled: true, action: { type: 'endTurn' } as const };
+  const short = { ...base, id: 'build-mine', cost: 9, enabled: false, why: 'Not enough gold', action: null, short: true };
+  const free = { ...base, id: 'hunker', cost: null, enabled: true, action: { type: 'endTurn' } as const };
+  const html = renderToStaticMarkup(<CommandList commands={[pay, short, free]} onCommand={noop} />);
+  const button = (id: string) => html.match(new RegExp(`<button[^>]*data-testid="cmd-${id}"[^>]*>`))![0];
+  expect(button('build-farm')).toContain('buy'); expect(button('build-farm')).not.toContain('short');
+  expect(button('build-mine')).toContain('short'); expect(button('build-mine')).toContain('disabled');
+  expect(button('hunker')).not.toContain('buy');
+  // the tech sheet: ready is a green Research, too costly is a red one that cannot be pressed
+  const rows = techRows(open, ix);
+  const ready = rows.find((r) => r.status === 'ready')!;
+  const costly = { ...ready, tech: 'farming' as TechId, status: 'costly' as const };
+  const sheet = renderToStaticMarkup(<TechSheet rows={[ready, costly]} onResearch={noop} onClose={noop} />);
+  expect(sheet).toMatch(new RegExp(`class="buy" data-testid="research-${ready.tech}"`));
+  expect(sheet).toMatch(/class="short" disabled="" data-testid="research-short-farming"/);
+});
 test('the tech sheet rings the tech it was opened for', () => {
   const html = renderToStaticMarkup(<TechSheet rows={techRows(open, ix)} focus="farming" onResearch={noop} onClose={noop} />);
   expect(html).toMatch(/class="tech [a-z]+ focus" data-testid="tech-farming"/);

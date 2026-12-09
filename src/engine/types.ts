@@ -1,5 +1,5 @@
 import type { HexKey } from './hex';
-export const RULES_VERSION = 15;   // rules 15: units see one tile farther over explored ground
+export const RULES_VERSION = 16;   // rules 16: about a fifth fewer mountains on the map
 export type PlayerId = number;
 export type FactionId = 'spartans' | 'mongols' | 'woodland';
 export type Terrain = 'field' | 'forest' | 'mountain' | 'water';

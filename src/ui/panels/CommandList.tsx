@@ -13,7 +13,11 @@ export function CommandList({ commands, onCommand, primary }: { commands: Comman
       {commands.map((c) => (
         <div className="command" key={c.id}>
           <button type="button" data-testid={`cmd-${c.id}`} disabled={!c.enabled && c.tech === undefined} title={c.hint}
-            className={[c.id === primary ? 'primary' : '', !c.enabled && c.tech !== undefined ? 'needs-tech' : '', c.pressed === true ? 'pressed' : ''].join(' ').trim() || undefined}
+            className={[c.id === primary ? 'primary' : '',
+              // Anything with a price is a buy: green when it can be paid, red when the gold falls short.
+              // (A priced command that is armed reads Cancel, with neither an action nor an arm: not a buy.)
+              c.cost !== null && c.enabled && (c.action !== null || c.arm !== null) ? 'buy' : '',
+              c.short === true ? 'short' : '', !c.enabled && c.tech !== undefined ? 'needs-tech' : '', c.pressed === true ? 'pressed' : ''].join(' ').trim() || undefined}
             aria-pressed={c.pressed === true ? true : undefined}
             onClick={() => onCommand(c)}>
             {c.pressed === true ? <ShieldIcon /> : null}

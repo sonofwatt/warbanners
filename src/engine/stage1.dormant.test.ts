@@ -27,6 +27,7 @@ vi.mock('./data/config', async (orig) => {
       rewardGold: 6,
       growthExtraFrom: 1,
       relayFirstFull: false,
+      mapgen: { ...m.CONFIG.mapgen, field: 50, forest: 72 },   // rules 16 made mountains rarer
       hunker: { ...m.CONFIG.hunker, on: false }, mountain: { ...m.CONFIG.mountain, rangeBonus: 0, endsTurn: false, tech: null }, citySightExtra: 1, techTree: 'rules7', blockade: { ...m.CONFIG.blockade, on: false },
       buildings: {
         ...m.CONFIG.buildings,
