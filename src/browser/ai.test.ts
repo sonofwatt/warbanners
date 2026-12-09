@@ -96,7 +96,7 @@ function savedRecord(page: Page, id: string): Promise<HardTurn['saved']> {
  * It throws only when the page does not behave (no Continue, no turn finishing in time), never on a slow turn.
  */
 async function measureHardTurn(): Promise<HardTurn> {
-  const { entries, state } = savedHardMatch(3, 80);   // 25 units (re-picked for rules 12's fishery, which left (3, 70) at 21; (3, 70) for rules 10's first relay tile, as speed.test.ts; (7, 56) for rules 9's level 2 Spartan capital, as speed.test.ts; (7, 66) for the unhunker action; (3, 82) for rules 8's tuning pass)
+  const { entries, state } = savedHardMatch(4, 58);   // 25 units (re-picked for rules 17's costs: (3, 80) has fewer than 24 now, and (1, 78) has a 133 to 168 ms task, (8, 86) 110, (2, 52) 118, (1, 72) 102; this one passed six runs of six; (3, 80) for rules 12's fishery, which left (3, 70) at 21; (3, 70) for rules 10's first relay tile, as speed.test.ts; (7, 56) for rules 9's level 2 Spartan capital, as speed.test.ts; (7, 66) for the unhunker action; (3, 82) for rules 8's tuning pass)
   const { page, context, close } = await openApp('', {
     beforeOpen: (c) => {
       void c.addInitScript((items: [string, string][]) => {
