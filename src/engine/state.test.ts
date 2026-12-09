@@ -24,7 +24,7 @@ test('rules 9: a Spartan capital starting at level 2 has no reward pending and t
     const mo = s.cities.find((c) => s.players[c.owner]!.faction === 'mongols')!;
     expect(sp).toMatchObject({ level: 2, growth: 0, pendingRewards: [], radius: 1 });
     expect(mo).toMatchObject({ level: 1, growth: 0, pendingRewards: [] });
-    expect([cityIncome(s, sp), unitCapacity(sp), growthNeeded(s, sp)]).toEqual([3, 3, 2]);   // level 2 + capital 1; 2 + 1; L with the Spartan -1
+    expect([cityIncome(s, sp), unitCapacity(sp), growthNeeded(s, sp)]).toEqual([3, 4, 2]);   // level 2 + capital 1; 2 + 1 + rules 17's start room 1; L with the Spartan -1
     expect([cityIncome(s, mo), unitCapacity(mo), growthNeeded(s, mo)]).toEqual([2, 2, 2]);
   }
 });

@@ -1,5 +1,5 @@
 import type { HexKey } from './hex';
-export const RULES_VERSION = 16;   // rules 16: about a fifth fewer mountains on the map
+export const RULES_VERSION = 17;   // rules 17: basic improvements cost 4, upgrades 6; the Spartan capital holds 4 units from the start
 export type PlayerId = number;
 export type FactionId = 'spartans' | 'mongols' | 'woodland';
 export type Terrain = 'field' | 'forest' | 'mountain' | 'water';

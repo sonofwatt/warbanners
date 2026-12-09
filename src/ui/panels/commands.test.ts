@@ -38,9 +38,9 @@ test('the units to train come trainable first, then the rest, each part cheapest
 });
 test('tile commands: legal ones, blocked ones with a reason, and nothing irrelevant', () => {
   // rules 8: the Spartans start with Prospecting, so the Mine waits on Mining, and tapping it opens the tree there
-  expect(byId(tileCommands('-2,4', open, ixOf(open)))['build-mine']).toMatchObject({ enabled: false, cost: 5, action: null, why: `Needs ${T.tech.mining}`, tech: 'mining' });
+  expect(byId(tileCommands('-2,4', open, ixOf(open)))['build-mine']).toMatchObject({ enabled: false, cost: 4, action: null, why: `Needs ${T.tech.mining}`, tech: 'mining' });
   const mined = structuredClone(open); mined.players[0]!.techs.push('mining');
-  expect(byId(tileCommands('-2,4', mined, ixOf(mined)))['build-mine']).toMatchObject({ enabled: true, cost: 5, action: { type: 'build', at: '-2,4', building: 'mine' } });
+  expect(byId(tileCommands('-2,4', mined, ixOf(mined)))['build-mine']).toMatchObject({ enabled: true, cost: 4, action: { type: 'build', at: '-2,4', building: 'mine' } });
   const s42 = createMatch({ seed: 42, factions: ['spartans', 'mongols'] });
   expect(tileCommands('-1,5', s42, ixOf(s42))).toEqual([
     expect.objectContaining({ id: 'harvest', label: T.harvestVerb.orchard, enabled: false, why: `Needs ${T.tech.foraging}` }),
@@ -174,12 +174,12 @@ test('rules 11: a Woodland capital offers only what the Woodland Nations train, 
   expect(c['train-woodlandHunter']).toBeDefined();
   expect(c['walls']).toMatchObject({ enabled: false, why: 'Needs Palisade', tech: 'walls' });
 });
-test('rules 12: a fish tile offers the Fishing boat, waiting on Boats, then for 5 gold', () => {
+test('rules 12: a fish tile offers the Fishing boat, waiting on Boats, then for 4 gold', () => {
   const s = blankMatch(); addCity(s, 0, 0, 0); give(s, 0, 'fishing');
   s.tiles['1,0'] = { ...s.tiles['1,0']!, terrain: 'water', resource: 'fish' };
   expect(byId(tileCommands('1,0', s, ixOf(s)))['build-fishery']).toMatchObject({
-    label: `${T.ui.build} Fishing boat`, enabled: false, cost: 5, why: `Needs ${T.tech.boats}`, tech: 'boats',
+    label: `${T.ui.build} Fishing boat`, enabled: false, cost: 4, why: `Needs ${T.tech.boats}`, tech: 'boats',
   });
   give(s, 0, 'boats');
-  expect(byId(tileCommands('1,0', s, ixOf(s)))['build-fishery']).toMatchObject({ enabled: true, cost: 5, action: { type: 'build', at: '1,0', building: 'fishery' } });
+  expect(byId(tileCommands('1,0', s, ixOf(s)))['build-fishery']).toMatchObject({ enabled: true, cost: 4, action: { type: 'build', at: '1,0', building: 'fishery' } });
 });

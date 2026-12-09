@@ -33,6 +33,7 @@ vi.mock('./data/config', async (orig) => {
         ...m.CONFIG.buildings,
         lumberCamp: { ...m.CONFIG.buildings.lumberCamp, cost: 3, growth: 1 },
         market: { ...m.CONFIG.buildings.market, growth: 1 },
+        farm: { ...m.CONFIG.buildings.farm, cost: 5 }, mine: { ...m.CONFIG.buildings.mine, cost: 5 },   // rules 17 made them 4
       },
       heroes: { ...m.CONFIG.heroes, thresholds: off, agogeThresholds: off },
       treasure: { ...m.CONFIG.treasure, table: ['gold', 'explore', 'unit'] },
@@ -42,7 +43,7 @@ vi.mock('./data/config', async (orig) => {
 
 vi.mock('./data/factions', async (orig) => {
   const m = await orig<typeof import('./data/factions')>();
-  return { FACTIONS: { ...m.FACTIONS, spartans: { ...m.FACTIONS.spartans, growthExtra: 0, capitalStartLevel: 1 }, mongols: { ...m.FACTIONS.mongols, growthExtra: 1, tributeVillage: 3, tributeCityBase: 3, territoryRiding: false, mountedMoveBonus: 2, relayMountedOnly: false, canBuildRoads: true } } };
+  return { FACTIONS: { ...m.FACTIONS, spartans: { ...m.FACTIONS.spartans, growthExtra: 0, capitalStartLevel: 1, capitalStartCapacity: 0 }, mongols: { ...m.FACTIONS.mongols, growthExtra: 1, tributeVillage: 3, tributeCityBase: 3, territoryRiding: false, mountedMoveBonus: 2, relayMountedOnly: false, canBuildRoads: true } } };
 });
 
 vi.mock('./data/units', async (orig) => {

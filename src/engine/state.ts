@@ -159,6 +159,8 @@ export function createMatch(settings: MatchSettings): MatchState {
   for (const p of s.players) foundCity(s, p.id, capitals[p.id]!, true);
   // rules 9: a capital may start above level 1 (the Spartans' at 2), set directly: no level-up, so no reward
   for (const p of s.players) s.cities[p.id]!.level = FACTIONS[p.faction].capitalStartLevel;
+  // rules 17: and may start with extra unit room (the Spartans' 1)
+  for (const p of s.players) s.cities[p.id]!.capacityBonus += FACTIONS[p.faction].capitalStartCapacity;
   for (const p of s.players) {
     const city = s.cities[p.id]!;
     const type = FACTIONS[p.faction].startUnit;

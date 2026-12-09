@@ -23,7 +23,7 @@ test('Boats needs Fishing and costs a column 2 price', () => {
   expect(t.players[0]!.gold).toBe(s.players[0]!.gold - techPrice(s, 0, 'boats'));
 });
 
-test('a Fishery goes on a fish tile in your territory, for 5 gold and 2 growth', () => {
+test('a Fishery goes on a fish tile in your territory, for 4 gold and 2 growth', () => {
   const s = blankMatch(); const c = addCity(s, 0, 0, 0);
   setTile(s, 1, 0, { terrain: 'water', resource: 'fish' });
   setTile(s, 0, 1, { terrain: 'water', resource: null });
@@ -36,8 +36,8 @@ test('a Fishery goes on a fish tile in your territory, for 5 gold and 2 growth',
   expect(applyAction(s, { type: 'build', at: '3,0', building: 'fishery' })).toEqual({ ok: false, reason: 'not your territory' });
   const gold = s.players[0]!.gold;
   const t = must(applyAction(s, { type: 'build', at: '1,0', building: 'fishery' }));
-  expect(CONFIG.buildings.fishery).toMatchObject({ cost: 5, growth: 2, income: 0 });
-  expect(t.players[0]!.gold).toBe(gold - 5);
+  expect(CONFIG.buildings.fishery).toMatchObject({ cost: 4, growth: 2, income: 0 });   // rules 17: 4 (was 5)
+  expect(t.players[0]!.gold).toBe(gold - 4);
   expect(t.tiles['1,0']).toMatchObject({ terrain: 'water', resource: 'fish', building: 'fishery' });
   expect(cityById(t, c.id)).toMatchObject({ level: 2, growth: 0 });   // the 2 growth fills level 1's bar of 2
   expect(applyAction(t, { type: 'build', at: '1,0', building: 'fishery' })).toEqual({ ok: false, reason: 'already built' });

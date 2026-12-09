@@ -131,16 +131,16 @@ export const CONFIG = deepFreeze({
   // `on` is the terrain; the tree says which resources a building stands on. rules 8: an upgrade replaces the
   // improvement it upgrades on the same tile, for more gold and more growth (first numbers, to be tuned by sims).
   buildings: {
-    farm: { cost: 5, growth: 2, on: 'field', upgrades: null, income: 0 },
+    farm: { cost: 4, growth: 2, on: 'field', upgrades: null, income: 0 },             // rules 17: cost 4 (was 5)
     lumberCamp: { cost: 4, growth: 2, on: 'forest', upgrades: null, income: 0 },   // rules 7: cost 4 (was 3), growth 2 (was 1)
-    mine: { cost: 5, growth: 2, on: 'mountain', upgrades: null, income: 0 },
+    mine: { cost: 4, growth: 2, on: 'mountain', upgrades: null, income: 0 },          // rules 17: cost 4 (was 5)
     market: { cost: 6, growth: 3, on: 'field', upgrades: null, income: 2 },         // rules 9: growth 3 (2 in rules 7 and 8, 1 before)
-    orchard: { cost: 5, growth: 2, on: 'field', upgrades: null, income: 0 },
-    plantation: { cost: 7, growth: 3, on: 'field', upgrades: 'orchard', income: 0 },
+    orchard: { cost: 4, growth: 2, on: 'field', upgrades: null, income: 0 },          // rules 17: cost 4 (was 5)
+    plantation: { cost: 6, growth: 3, on: 'field', upgrades: 'orchard', income: 0 },  // rules 17: cost 6 (was 7)
     lumberMill: { cost: 6, growth: 3, on: 'forest', upgrades: 'lumberCamp', income: 0 },
-    foundry: { cost: 7, growth: 3, on: 'mountain', upgrades: 'mine', income: 0 },
-    granary: { cost: 7, growth: 3, on: 'field', upgrades: 'farm', income: 0 },
-    fishery: { cost: 5, growth: 2, on: 'water', upgrades: null, income: 0 },        // rules 12: the fishing boat
+    foundry: { cost: 6, growth: 3, on: 'mountain', upgrades: 'mine', income: 0 },     // rules 17: cost 6 (was 7)
+    granary: { cost: 6, growth: 3, on: 'field', upgrades: 'farm', income: 0 },        // rules 17: cost 6 (was 7)
+    fishery: { cost: 4, growth: 2, on: 'water', upgrades: null, income: 0 },        // rules 12: the fishing boat; rules 17: cost 4 (was 5)
   },
   walls: { cost: 6 }, road: { cost: 1 },
   // rules 8, blockade: a city with enemy units on at least minTiles of the tiles next to it (seen or not, never its own

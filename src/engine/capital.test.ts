@@ -131,3 +131,16 @@ test('taking an ordinary city moves no capital', () => {
   expect(moved(r.events)).toEqual([]);
   expect(cityById(r.state, c.id)).toMatchObject({ owner: 0, capital: false });
 });
+
+// rules 17 (a playtester, 2026-12-09): the Spartan capital holds four units before any growth; no one else's changes.
+test('rules 17: the Spartan capital starts with room for 4 units, the others with their level plus 1', async () => {
+  const { createMatch: create } = await import('./state');
+  const { unitCapacity } = await import('./economy');
+  const s = create({ seed: 1, factions: ['spartans', 'mongols'] });
+  expect(s.cities[0]).toMatchObject({ level: 2, capacityBonus: 1 });
+  expect(unitCapacity(s.cities[0]!)).toBe(4);
+  expect(unitCapacity(s.cities[1]!)).toBe(2);
+  const w = create({ seed: 1, factions: ['woodland', 'spartans'] });
+  expect(unitCapacity(w.cities[0]!)).toBe(2);
+  expect(unitCapacity(w.cities[1]!)).toBe(4);
+});

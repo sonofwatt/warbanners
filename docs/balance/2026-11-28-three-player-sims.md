@@ -87,3 +87,17 @@ about a fifth fewer mountains.
 
 Spartans v Mongols looked moved, so it ran again on 120 more matches (seed 500): rules 15 40.0 to 54.2, rules 16
 41.3 to 56.3. No change past the noise; the first gap was chance.
+
+## Rules 17 against rules 16 (2026-12-09)
+
+Normal against Normal, 120 matches each (seed 200, seats swapped). Rules 17: basic improvements cost 4, upgrades 6,
+and the Spartan capital starts with room for 4 units.
+
+| Pairing | Rules 16 | Rules 17 |
+|---|---|---|
+| Spartans v Mongols | 32.5 to 62.1 | 32.5 to 65.0 |
+| Mongols v Woodland | 52.1 to 45.8 | 51.7 to 45.8 |
+| Spartans v Woodland | 47.9 to 44.6 | 50.0 to 43.8 |
+
+No pairing moved past the noise. Spartans v Mongols sits low on these seeds in both (seed 500 gave about 41 on
+rules 15 and 16): worth watching.

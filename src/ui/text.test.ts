@@ -97,8 +97,8 @@ test('rules 8: the mountain text names every ranged type from the unit data and 
   expect(T.ui.mountainBlurb).toContain(`${Math.round(CONFIG.mountain.longShotScale * 100)}% of the damage`);
   for (const t of (Object.keys(UNITS) as UnitTypeId[]).filter((x) => UNITS[x].range < 2)) expect(T.ui.mountainBlurb).not.toContain(`${T.unit[t].name},`);
 });
-test('rules 16 (0.15.0): whatsNew is two sentences about fewer mountains and the buy colours', () => {
+test('rules 17 (0.16.0): whatsNew is two sentences about the new improvement costs', () => {
   expect(T.ui.whatsNew.match(/[.!?](\s|$)/g)).toHaveLength(2);
-  expect(T.ui.whatsNew).toContain('rules 16');
-  expect(T.ui.whatsNew).toContain('mountains');
+  expect(T.ui.whatsNew).toContain('rules 17');
+  expect(T.ui.whatsNew).toContain('costs 6');
 });

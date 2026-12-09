@@ -21,7 +21,7 @@ with an optional Three.js 3D look (`src/ui/terrain3d`).
 
 ## Where things stand
 
-Live: **0.15.0, rules 16** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
+Live: **0.16.0, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
 Everything on `main` is deployed; nothing is half-merged.
 
 | Version | Date | What |
@@ -38,10 +38,11 @@ Everything on `main` is deployed; nothing is half-merged.
 | 0.13.3 | 12-05 | 3D tap lag: level tiles skip the ground solve, shaders finish linking at load, figures set off after 60 ms (was 140) |
 | 0.14.0 | 12-06 | Rules 15: units see one tile farther over explored ground (never reveals new land); ranged units reach further there without a spotter. Sims: no pairing moved past the noise |
 
+| 0.16.0 | 12-09 | Rules 17: basic improvements cost 4, upgrades 6; Spartan capital starts with room for 4 units (playtester). Copy at `rules/16/` |
 | 0.15.0 | 12-09 | Rules 16: mountains 11 in 100 (14 before), fields and forests take the rest. Buy buttons green, red when short of gold (tech sheet too). Rules copies now `rules/14/` and `rules/15/` |
 | (no bump) | 12-08 | Rules copies: `rules/14/` keeps the rules 14 game, and Home offers "Finish on rules 14" for older saves and online matches (`src/app/archive.ts`, `archive/rules.json`, branch `rules-14`) |
 
-None of 0.12.1 to 0.15.0 has been checked on a real phone yet (unit, browser and CI only).
+None of 0.12.1 to 0.16.0 has been checked on a real phone yet (unit, browser and CI only).
 
 Why the rules copies exist: a playtester on an iPhone kept losing matches. The service worker holds an update while the
 game is open, but iOS closes the game in the background, and on the next open the waiting update takes over. Saves
@@ -80,7 +81,7 @@ Rules 13 has no copy (its saves list predates six seats and could drop newer sav
 - **Tutorial** for new players (David, 2026-11-25): not started. Brainstorm with David first.
 - **Phone check** of 0.12.1 to 0.14.0 on the Pixel (six seat setup, out lines, the always-on bar, and whether 3D taps
   and walks now feel quick; GPU frame cost in 3D was never measured, no ADB on ClaudeComputer).
-- Balance: 1v1v1 Woodland near 37% after rules 13 (watch); six seat balance not measured.
+- Balance: Spartans v Mongols 33 to 41% on Normal sims (rules 16 and 17, watch); 1v1v1 Woodland near 37% after rules 13 (watch); six seat balance not measured.
 - **CQB**: David's named idea for a small crowded map. Not approved.
 - Sounds: the v2 drafts (`scratch/audio` in the workspace repo) wait for David's listen.
 - The 3D "cannot start" reason on a playtester's iPhone is still unknown.

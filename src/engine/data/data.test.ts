@@ -48,7 +48,7 @@ test('rules 8: five branches; column 1 forks into a top and a bottom row, each o
   expect(TECH_TREE.walls).toBe('walls'); expect(TECH_TREE.road).toBe('riding'); expect(CONFIG.mountain.tech).toBe('prospecting');
   expect(TECH_TREE.buildings.market!.tech).toBe('granary');
   expect(TECH_TREE.buildings.fishery).toEqual({ tech: 'boats', on: ['fish'] });
-  expect(CONFIG.buildings.fishery).toEqual({ cost: 5, growth: 2, on: 'water', upgrades: null, income: 0 });
+  expect(CONFIG.buildings.fishery).toEqual({ cost: 4, growth: 2, on: 'water', upgrades: null, income: 0 });
   // the rules 7 provenance tree has neither
   expect(TECH_TREES.rules7.buildings.fishery).toBeUndefined();
   expect(TECH_TREES.rules7.techs.boats).toBeUndefined();

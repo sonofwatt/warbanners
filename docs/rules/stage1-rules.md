@@ -144,15 +144,15 @@ and fish are harvested from the city like any other resource: no unit need stand
 | Gather jewels (on a mountain) | tech `prospecting` | 2 | +1 |
 | Harvest wild grain (cropland) | tech `gathering` | 2 | +1 |
 | Catch fish (on water) | tech `fishing` | 2 | +1 |
-| Build Orchard on fruit, harvested or not | tech `orchards` | 5 | +2 |
-| Build Plantation on an Orchard, replacing it | tech `plantations` | 7 | +3 |
+| Build Orchard on fruit, harvested or not | tech `orchards` | 4 (5 before rules 17) | +2 |
+| Build Plantation on an Orchard, replacing it | tech `plantations` | 6 (7 before rules 17) | +3 |
 | Build Lumber camp on a forest tile with no resource or with game | tech `logging` | 4 (3 before rules 7) | +2 (+1 before rules 7) |
 | Build Lumber mill on a Lumber camp, replacing it | tech `milling` | 6 | +3 |
-| Build Mine on ore | tech `mining` | 5 | +2 |
-| Build Foundry on a Mine, replacing it | tech `foundry` | 7 | +3 |
-| Build Farm on cropland, harvested or not | tech `farming` | 5 | +2 |
-| Build Granary on a Farm, replacing it | tech `granary` | 7 | +3 |
-| Build Fishery (a fishing boat) on fish, harvested or not (rules 12) | tech `boats` | 5 | +2 |
+| Build Mine on ore | tech `mining` | 4 (5 before rules 17) | +2 |
+| Build Foundry on a Mine, replacing it | tech `foundry` | 6 (7 before rules 17) | +3 |
+| Build Farm on cropland, harvested or not | tech `farming` | 4 (5 before rules 17) | +2 |
+| Build Granary on a Farm, replacing it | tech `granary` | 6 (7 before rules 17) | +3 |
+| Build Fishery (a fishing boat) on fish, harvested or not (rules 12) | tech `boats` | 4 (5 before rules 17) | +2 |
 | Build Market on a field with no resource, one per city | tech `granary` | 6 | +3 (+2 in rules 7 and 8, +1 before), and +2 income |
 | Build Walls (the city itself, not Spartans) | tech `walls` | 6 | none |
 | Road, on any field or forest tile that is yours or unclaimed (not Mongols, since rules 8) | tech `riding` | 1 | none |
@@ -831,6 +831,15 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
   gets it). The terrain roll is under 52 field, under 75 forest, under 86 mountain, otherwise water: mountains
   11 in 100 (14 before), fields 52 (50), forests 23 (22), water 14 (14).
 - Not a rule: buttons that spend gold are green, and red when the gold falls short (the tech sheet too).
+
+## Rules 17 changes (2026-12-09, app 0.16.0)
+
+- Prices line up (David): every basic improvement costs 4 (Farm, Orchard, Mine, Fishing boat, as the Lumber camp
+  already did; they were 5), and every upgrade costs 6 (Plantation, Foundry, Granary; they were 7; the Lumber mill
+  was already 6). Market and Walls stay 6.
+- The Spartan capital starts with room for 4 units (a playtester wanted four units before any growth): one extra
+  unit room on top of its level 2 (`capitalStartCapacity`), kept by that city like a capacity reward. Its income
+  and growth are unchanged, and the other factions' capitals are unchanged.
 
 ## Four to six players (2026-12-05, app 0.13.0)
 

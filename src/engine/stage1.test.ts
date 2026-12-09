@@ -21,7 +21,7 @@ vi.mock('./data/config', async (orig) => {
   return {
     CONFIG: {
       ...m.CONFIG, startGold: [10, 10], closedFog: false, connectGrowth: 0, capitalMoves: false, hunker: { ...m.CONFIG.hunker, on: false }, mountain: { ...m.CONFIG.mountain, rangeBonus: 0, endsTurn: false, tech: null }, citySightExtra: 1, techTree: 'rules7', blockade: { ...m.CONFIG.blockade, on: false }, rewardGold: 6, growthExtraFrom: 1, relayFirstFull: false, mapgen: { ...m.CONFIG.mapgen, field: 50, forest: 72 },
-      buildings: { ...b, lumberCamp: { ...b.lumberCamp, cost: 3, growth: 1 }, market: { ...b.market, growth: 1 } },
+      buildings: { ...b, lumberCamp: { ...b.lumberCamp, cost: 3, growth: 1 }, market: { ...b.market, growth: 1 }, farm: { ...b.farm, cost: 5 }, mine: { ...b.mine, cost: 5 } },
     },
   };
 });
@@ -31,7 +31,7 @@ vi.mock('./data/units', async (orig) => {
 });
 vi.mock('./data/factions', async (orig) => {
   const m = await orig<typeof import('./data/factions')>();
-  return { FACTIONS: { ...m.FACTIONS, spartans: { ...m.FACTIONS.spartans, growthExtra: 0, capitalStartLevel: 1 }, mongols: { ...m.FACTIONS.mongols, growthExtra: 1, tributeVillage: 3, tributeCityBase: 3, territoryRiding: false, mountedMoveBonus: 2, relayMountedOnly: false, canBuildRoads: true } } };
+  return { FACTIONS: { ...m.FACTIONS, spartans: { ...m.FACTIONS.spartans, growthExtra: 0, capitalStartLevel: 1, capitalStartCapacity: 0 }, mongols: { ...m.FACTIONS.mongols, growthExtra: 1, tributeVillage: 3, tributeCityBase: 3, territoryRiding: false, mountedMoveBonus: 2, relayMountedOnly: false, canBuildRoads: true } } };
 });
 
 // Strip what plan 5, rules 6, rules 7 (with hunker and momentum) and rules 8 (turnEnded, the harvested tile flag) added, so a stage 1 state hashes as it did on rules 3.
