@@ -21,7 +21,7 @@ with an optional Three.js 3D look (`src/ui/terrain3d`).
 
 ## Where things stand
 
-Live: **0.16.0, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
+Live: **0.16.1, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
 Everything on `main` is deployed; nothing is half-merged.
 
 | Version | Date | What |
@@ -37,6 +37,7 @@ Everything on `main` is deployed; nothing is half-merged.
 | 0.13.2 | 12-05 | Tech, Next and End turn always show, in a slimmer bar |
 | 0.13.3 | 12-05 | 3D tap lag: level tiles skip the ground solve, shaders finish linking at load, figures set off after 60 ms (was 140) |
 | 0.14.0 | 12-06 | Rules 15: units see one tile farther over explored ground (never reveals new land); ranged units reach further there without a spotter. Sims: no pairing moved past the noise |
+| 0.16.1 | 12-10 | 3D Spartan cities show their level: hall alone at 1, a building at 2, 3, 4, earth bank at 5, moat with bridges at 6, a hall storey a level 7 to 10 (`spartanPlan` in `townLayout.ts`). Mongol and Woodland cities unchanged |
 
 | 0.16.0 | 12-09 | Rules 17: basic improvements cost 4, upgrades 6; Spartan capital starts with room for 4 units (playtester). Copy at `rules/16/` |
 | 0.15.0 | 12-09 | Rules 16: mountains 11 in 100 (14 before), fields and forests take the rest. Buy buttons green, red when short of gold (tech sheet too). Rules copies now `rules/14/` and `rules/15/` |
@@ -57,6 +58,7 @@ Rules 13 has no copy (its saves list predates six seats and could drop newer sav
 - No cap on AI think time in big matches (up to about 7 s a turn with 40 to 70 units; `scripts/sim6-turns.ts`, `APP=1`).
 - Online stays at two seats. 2v1 stays as a handicap mode.
 - Art changes are 3D only (the 2D fishing boat was a one-off exception).
+- Spartan city looks by level (2026-12-10): hall, then three smaller buildings (2 to 4), bank (5), moat (6), a hall storey per level 7 to 10. No towers or two storey houses. Mongols and Woodland may get the same treatment next.
 - David hears every sound change before it ships.
 - Work stays on ClaudeComputer, not a claude.ai Project (the Project cannot reach the sim LXC, phones or Firebase login).
 

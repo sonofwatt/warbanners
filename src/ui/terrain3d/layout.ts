@@ -315,7 +315,8 @@ export function tileSetup(map: GlMap, k: HexKey): Setup {
   }
   if (city) {
     if (t.town !== null) {
-      out.town = townPlan(t.town, q, r);
+      const roads = EDGE_NB.flatMap(([dq, dr], e) => { const nt = map.tiles[`${q + dq},${r + dr}`]; return nt && (nt.road || nt.city) ? [e] : []; });
+      out.town = townPlan(t.town, q, r, roads);
       for (const p of out.town.pieces) out.blobs.push([p.x, p.z, p.foot * 1.15, 0.24]);
     }
     return out;

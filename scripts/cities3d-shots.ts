@@ -31,7 +31,7 @@ function saveOf(state: MatchState, name: string): [string, string][] {
 }
 
 const hexLen = ([q, r]: [number, number]): number => (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-type Spot = { name: string; tile: Partial<Tile>; city?: Partial<City> };
+type Spot = { name: string; tile: Partial<Tile>; city?: Partial<City>; roads?: number[] };
 
 /** A board with the given showcase on tiles two apart, everything else cleared round them. */
 function showcase(spots: Spot[], opts: { borders?: boolean; clearAround?: boolean } = {}): { entries: [string, string][]; keys: Map<string, HexKey> } {
@@ -68,6 +68,15 @@ function showcase(spots: Spot[], opts: { borders?: boolean; clearAround?: boolea
       state.tiles[k]!.cityId = c.id;
     }
     keys.set(s.name, k);
+    if (s.roads !== undefined) {
+      // A road on the neighbours across these edges (the 3D look's edge order), coming in to the city.
+      const [q, r] = k.split(',').map(Number) as [number, number];
+      const nb = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const;
+      for (const e of s.roads) {
+        const nk = `${q + nb[e]![0]},${r + nb[e]![1]}`;
+        if (state.tiles[nk] !== undefined) state.tiles[nk] = { ...state.tiles[nk]!, terrain: 'field', resource: null, building: null, village: false, treasure: false, road: true };
+      }
+    }
     if (opts.clearAround === true) {
       // Plain fields round it, so nothing in front hides the close-up.
       const [q, r] = k.split(',').map(Number) as [number, number];
@@ -156,7 +165,39 @@ ${r.cells.map((c) => `<figure style="margin:0;text-align:center"><img src="${img
   await sheetPage.close();
 }
 
-if (what === 'sheet') {
+if (what === 'spartan') {
+  // David, 2026-12-10: the Spartan city by level, 1 to 10, plus walls, the capital, and roads crossing the moat.
+  const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const spots: Spot[] = levels.map((level) => ({ name: `l${level}`, tile: { terrain: 'field' }, city: { owner: 0, level } }));
+  spots.push(
+    { name: 'walls5', tile: { terrain: 'field' }, city: { owner: 0, level: 5, walls: true } },
+    { name: 'walls8', tile: { terrain: 'field' }, city: { owner: 0, level: 8, walls: true } },
+    { name: 'cap10', tile: { terrain: 'field' }, city: { owner: 0, level: 10, capital: true, walls: true } },
+    { name: 'roads7', tile: { terrain: 'field' }, city: { owner: 0, level: 7 }, roads: [0, 3, 4] },
+  );
+  const { entries, keys } = showcase(spots);
+  const app = await open(entries, 1900, 1800, 2);
+  try {
+    const { page } = app;
+    await on3d(page);
+    await zoom(page, 3);
+    const files = new Map<string, string>();
+    for (const [name, k] of keys) {
+      const c = await centreOf(page, k);
+      if (c === null) continue;
+      const step = 150;
+      const file = join(out, `spartan-${name}.png`);
+      await page.screenshot({ path: file, clip: { x: c.x - step * 0.75, y: c.y - step * 1.05, width: step * 1.5, height: step * 1.5 } });
+      files.set(name, file);
+    }
+    const cell = (n: string, label: string) => ({ label, png: files.get(n)! });
+    await sheet(page, join(out, 'sheet-spartan-levels.png'), 'Spartan cities by level, 3D look', [
+      { label: 'Levels 1 to 5', cells: [1, 2, 3, 4, 5].map((l) => cell(`l${l}`, `level ${l}`)) },
+      { label: 'Levels 6 to 10', cells: [6, 7, 8, 9, 10].map((l) => cell(`l${l}`, `level ${l}`)) },
+      { label: 'More', cells: [cell('walls5', 'level 5, walls'), cell('walls8', 'level 8, walls'), cell('cap10', 'capital 10, walls'), cell('roads7', 'level 7, 3 roads')] },
+    ]);
+  } finally { await app.close(); }
+} else if (what === 'sheet') {
   const levels = [1, 2, 3, 4, 5];
   const spots: Spot[] = [];
   for (const [owner, f] of [[0, 'spartans'], [1, 'mongols']] as const) {

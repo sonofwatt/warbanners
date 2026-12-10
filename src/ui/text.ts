@@ -298,7 +298,7 @@ const ui = {
   connectedToCapital: 'Connected to the capital', levelOf: 'Level {n}',
   // rules 8 (0.6.0) in two sentences, its numbers and names from CONFIG and the tables
   // rules 10 (0.8.0) in three sentences
-  whatsNew: `New in rules 17: farms, orchards, mines and fishing boats cost 4 gold and every upgrade costs 6. The Spartan capital starts with room for 4 units.`,
+  whatsNew: `New in rules 17: basic improvements cost 4 gold, upgrades 6, and the Spartan capital starts with room for 4 units. In 3D, Spartan cities now show their level with new buildings, an earth bank, a moat and a taller hall.`,
   relayRiding: 'Rides Mongol land',
   relayRidingBlurb: 'In Mongol territory the first tile it enters each turn costs the usual, and every later one only what a road costs, whether the move starts inside it or rides in. Outside it, a normal move.',
   chainEnded: 'Chain ends',
