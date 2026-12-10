@@ -10,7 +10,7 @@ import type { FactionId } from '../../engine';
 import { ACCENT, PLAYER_COLOURS, SHADE_ACCENT, SHADE_COLOUR } from '../art/palette';
 import { coloured, repaint } from './geom';
 import { hash2 } from './layout';
-import { BERM, FIRE_RING, FURNACE, hallDoor, MOAT, STOREY_H, houseSize, hutSize, LANTERN, LANTERN_WALL, MINE, yurtGap, yurtRadius } from './townLayout';
+import { FIRE_RING, FURNACE, hallDoor, STOREY_H, houseSize, hutSize, LANTERN, LANTERN_WALL, MINE, yurtGap, yurtRadius } from './townLayout';
 import type { TownPiece, TownPlan, WallPlan } from './townLayout';
 
 const TOWN = {
@@ -22,7 +22,6 @@ const TOWN = {
   rock: '#7F786E', rockLight: '#958D80', rockDark: '#635D55', tunnel: '#3B2B20', tunnelDeep: '#1F1814', floor: '#3A2B20',
   timber: '#8C5D35', timberDark: '#6E4528', rail: '#7D7A80', sleeper: '#6B4A2B', iron: '#3A3532', glass: '#FFD98A',
   ore: '#4E4B58', crystal: '#BFE3FA', spoil: '#6E6A78', spoilDark: '#55525E',
-  bank: '#7FB04E', bankSide: '#9C7A4C', kerb: '#CFC4AA', moat: '#3F8FC4', plank: '#B98A55', plankDark: '#8C6239',
   furnace: '#8F887C', furnaceDark: '#77716A', ember: '#F28C28', emberHot: '#FFD45E', smoke: '#D9D5CE',
 } as const;
 
@@ -273,7 +272,7 @@ function pennant(colour: Colour): Kit {
   return k;
 }
 
-function walls(w: WallPlan, spartan: boolean, lift = 0): Kit {
+function walls(w: WallPlan, spartan: boolean): Kit {
   const k = new Kit();
   const H = spartan ? 4.6 : 5.2;
   for (const [x0, z0, x1, z1] of w.runs) {
@@ -284,12 +283,12 @@ function walls(w: WallPlan, spartan: boolean, lift = 0): Kit {
     if (spartan) {
       const g = new BoxGeometry(L, H, 2.2);
       g.rotateY(rot);
-      g.translate(mx, H / 2 - 0.6 + lift, mz);
+      g.translate(mx, H / 2 - 0.6, mz);
       k.add(g, TOWN.stone, 0.45);
       const n = Math.max(2, Math.floor(L / 2.6));
       for (let i = 0; i < n; i++) {
         const u = (i + 0.5) / n - 0.5;
-        k.box(1.3, 1.2, 2.2, mx + (dx * u), H - 0.6 + lift, mz + (dz * u), TOWN.stoneDark, 0.2, rot);
+        k.box(1.3, 1.2, 2.2, mx + (dx * u), H - 0.6, mz + (dz * u), TOWN.stoneDark, 0.2, rot);
       }
     } else {
       // A palisade: one run of pointed stakes, cut from a single sawtooth outline.
@@ -316,11 +315,11 @@ function walls(w: WallPlan, spartan: boolean, lift = 0): Kit {
   }
   for (const [x, z] of w.towers) {
     if (spartan) {
-      const t = new CylinderGeometry(2.4, 2.7, 7 + lift, 8);
-      t.translate(x, (7 + lift) / 2 - 0.6, z);
+      const t = new CylinderGeometry(2.4, 2.7, 7, 8);
+      t.translate(x, (7) / 2 - 0.6, z);
       k.add(t, TOWN.stone, 0.5);
       const cap = new CylinderGeometry(2.9, 2.9, 1.1, 8);
-      cap.translate(x, 6.9 + lift, z);
+      cap.translate(x, 6.9, z);
       k.add(cap, TOWN.stoneDark, 0.3);
     } else {
       const t = new CylinderGeometry(1.2, 1.3, 7, 6);
@@ -336,106 +335,11 @@ function walls(w: WallPlan, spartan: boolean, lift = 0): Kit {
   const ux = Math.cos(rot), uz = Math.sin(rot);
   for (const s of [-1, 1]) {
     const px = x + ux * 4.4 * s, pz = z + uz * 4.4 * s;
-    if (spartan) k.box(2.4, H + 2 + lift, 2.8, px, -0.6, pz, TOWN.stone, 0.45, -rot);
+    if (spartan) k.box(2.4, H + 2, 2.8, px, -0.6, pz, TOWN.stone, 0.45, -rot);
     else k.box(1.6, H + 1.6, 1.6, px, -0.6, pz, TOWN.woodDark, 0.3, -rot);
   }
-  k.box(10.4, 1.4, spartan ? 2.8 : 1.6, x, H + lift + (spartan ? 1.4 : 1.0), z, spartan ? TOWN.stoneDark : TOWN.woodDark, 0.35, -rot);
+  k.box(10.4, 1.4, spartan ? 2.8 : 1.6, x, H + (spartan ? 1.4 : 1.0), z, spartan ? TOWN.stoneDark : TOWN.woodDark, 0.35, -rot);
   return k;
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// A Spartan city's bank and moat: rings that follow the hex, each side its own part (so its outline hugs it).
-
-/** Where a ring at distance d from the middle (its inradius) is, a fraction t along side s (normal at 60 s degrees). */
-function ringAt(d: number, s: number, t: number): [number, number] {
-  const c = (j: number): [number, number] => {
-    const a = ((30 + 60 * j) * Math.PI) / 180, R = d / Math.cos(Math.PI / 6);
-    return [R * Math.cos(a), R * Math.sin(a)];
-  };
-  const [ax, az] = c(s - 1), [bx, bz] = c(s);
-  return [ax + (bx - ax) * t, az + (bz - az) * t];
-}
-
-/**
- * One side's stretch of a ring, from t0 to t1 along it: the closed cross-section `profile` ([distance, height]
- * points) swept along the side, its open ends capped. Every face is turned to face away from the solid's middle.
- */
-function ringSide(profile: readonly [number, number][], s: number, t0: number, t1: number): BufferGeometry {
-  const at = (j: number, t: number): [number, number, number] => {
-    const [d, y] = profile[j]!;
-    const [x, z] = ringAt(d, s, t);
-    return [x, y, z];
-  };
-  const md = profile.reduce((a, p) => a + p[0], 0) / profile.length, my = profile.reduce((a, p) => a + p[1], 0) / profile.length;
-  const tris: number[] = [];
-  const tri = (a: number[], b: number[], c: number[], inside: [number, number, number]): void => {
-    const u = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], v = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
-    const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
-    const out = n[0]! * (a[0]! - inside[0]) + n[1]! * (a[1]! - inside[1]) + n[2]! * (a[2]! - inside[2]);
-    tris.push(...a, ...(out >= 0 ? b : c), ...(out >= 0 ? c : b));
-  };
-  for (let j = 0; j < profile.length; j++) {
-    const j2 = (j + 1) % profile.length;
-    const a = at(j, t0), b = at(j2, t0), c = at(j2, t1), e = at(j, t1);
-    // The inside: the middle of the cross-section, halfway along the stretch.
-    const [ix, iz] = ringAt(md, s, (t0 + t1) / 2);
-    tri(a, b, c, [ix, my, iz]);
-    tri(a, c, e, [ix, my, iz]);
-  }
-  for (const [t, dir] of [[t0, 1], [t1, -1]] as const) {
-    if ((dir === 1 && t0 <= 0) || (dir === -1 && t1 >= 1)) continue;
-    const pts = profile.map((_, j) => at(j, t));
-    const [ix, iz] = ringAt(md, s, t + dir * 0.02);
-    for (let j = 1; j < pts.length - 1; j++) tri(pts[0]!, pts[j]!, pts[j + 1]!, [ix, my, iz]);
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(tris, 3));
-  return g;
-}
-
-/** The stretches of side s a ring keeps: all of it, or the two ends either side of a gap `gap` wide in its middle. */
-function stretches(d: number, s: number, gaps: readonly number[], gap: number): [number, number][] {
-  if (!gaps.includes(s % 6)) return [[0, 1]];
-  const len = 2 * d * Math.tan(Math.PI / 6);
-  const h = gap / len / 2;
-  return [[0, 0.5 - h], [0.5 + h, 1]];
-}
-
-/** The earth bank: sloping turf sides with a flat grassy top, opening where a way comes in. */
-function berm(k: Kit, gaps: readonly number[]): void {
-  const { inner: a, outer: b, top } = BERM;
-  const body: [number, number][] = [[a, -0.6], [a + 1.1, top], [b - 1.1, top], [b, -0.6]];
-  const turf: [number, number][] = [[a + 1.0, top - 0.1], [a + 1.0, top + 0.25], [b - 1.0, top + 0.25], [b - 1.0, top - 0.1]];
-  for (let s = 1; s <= 6; s++) {
-    for (const [t0, t1] of stretches(b, s, gaps, 9)) {
-      k.add(ringSide(body, s, t0, t1), TOWN.bankSide, 0.25);
-      k.add(ringSide(turf, s, t0, t1), TOWN.bank, 0.1);
-    }
-  }
-}
-
-/** The moat: water between two stone kerbs at the tile's edge, a plank bridge over it wherever a way comes in. */
-function moat(k: Kit, bridges: readonly number[]): void {
-  const { inner: a, outer: b } = MOAT;
-  const kerb = (d0: number, d1: number): [number, number][] => [[d0, -0.5], [d0, 0.8], [d1, 0.8], [d1, -0.5]];
-  const water: [number, number][] = [[a + 0.45, -0.5], [a + 0.45, 0.35], [b - 0.45, 0.35], [b - 0.45, -0.5]];
-  for (let s = 1; s <= 6; s++) {
-    k.add(ringSide(kerb(a, a + 0.45), s, 0, 1), TOWN.kerb, 0.2);
-    k.add(ringSide(kerb(b - 0.45, b), s, 0, 1), TOWN.kerb, 0.2);
-    const w = ringSide(water, s, 0, 1);
-    k.add(w, TOWN.moat, 0.05, 0.7);
-  }
-  for (const e of bridges) {
-    const th = (e * Math.PI) / 3, ry = Math.PI / 2 - th;
-    const mid = (a + b) / 2, len = b - a + 1.6;
-    const x = Math.cos(th) * mid, z = Math.sin(th) * mid;
-    k.box(6, 0.7, len, x, 0.6, z, TOWN.plank, 0.3, ry);
-    // A low rail on each side of the deck.
-    for (const side of [-1, 1]) {
-      const ox = Math.cos(th + Math.PI / 2) * 2.8 * side, oz = Math.sin(th + Math.PI / 2) * 2.8 * side;
-      k.box(0.5, 1.1, len, x + ox, 1.3, z + oz, TOWN.plankDark, 0.15, ry);
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -504,13 +408,7 @@ export function townParts(plan: TownPlan, cx: number, cz: number, height: (lx: n
   for (const p of plan.pieces) out.push(...piece(p, colour, accent, spartan).done(cx + p.x, height(p.x, p.z), cz + p.z, p.rot));
   if (plan.banner !== null) out.push(...banner(colour, accent, plan.banner.h).done(cx + plan.banner.x, height(plan.banner.x, plan.banner.z), cz + plan.banner.z, 0));
   if (plan.pennant !== null) out.push(...pennant(colour).done(cx + plan.pennant.x, plan.pennant.y, cz + plan.pennant.z, 0));
-  if (plan.walls !== null) out.push(...walls(plan.walls, spartan, plan.berm !== undefined ? BERM.top - 0.2 : 0).done(cx, 0, cz, 0));
-  if (plan.berm !== undefined || plan.moat !== undefined) {
-    const k = new Kit();
-    if (plan.berm !== undefined) berm(k, plan.berm);
-    if (plan.moat !== undefined) moat(k, plan.moat);
-    out.push(...k.done(cx, 0, cz, 0));
-  }
+  if (plan.walls !== null) out.push(...walls(plan.walls, spartan).done(cx, 0, cz, 0));
   if (plan.fire !== null) {
     const k = new Kit();
     bonfire(k);

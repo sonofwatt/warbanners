@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import type { GlMap, GlTile, GlTown } from './input';
-import { COS_E, edgeDist, INR, SQUASH, tileSetup } from './layout';
+import { COS_E, edgeDist, SQUASH, tileSetup } from './layout';
 import {
   housesFor, LANTERN, LANTERN_SWING, LANTERN_WALL, lanternFlicker, lanternSpots, MAX_HOUSES, MINE, pieceFits, tallFor, towersFor, townPlan,
-  villagePlan, WALL_R, BERM, MOAT, STOREY_H,
+  villagePlan, WALL_R, STOREY_H,
 } from './townLayout';
 
 const town = (p: Partial<GlTown> = {}): GlTown => ({ faction: 'spartans', level: 1, capital: false, walls: false, ...p });
@@ -28,41 +28,24 @@ test('a Mongol city grows with its level: more tents, then taller ones, then tow
   expect(housesFor(20)).toBe(MAX_HOUSES);
 });
 
-test('a Spartan city by level: the hall, a building at 2, 3 and 4, a bank at 5, a moat at 6, a storey a level to 10', () => {
+test('a Spartan city by level: the hall, a building at each of 2 to 5, a storey on the hall at each of 6 to 10', () => {
   const at = (level: number, p: Partial<GlTown> = {}) => townPlan(town({ level, ...p }), 2, -1);
   const shown = (level: number) => {
     const plan = at(level);
-    return { houses: plan.pieces.filter((p) => p.kind === 'house').length, berm: plan.berm !== undefined, moat: plan.moat !== undefined, storeys: plan.pieces[0]!.storeys ?? 0 };
+    return { houses: plan.pieces.filter((p) => p.kind === 'house').length, storeys: plan.pieces[0]!.storeys ?? 0 };
   };
-  expect(shown(1)).toEqual({ houses: 0, berm: false, moat: false, storeys: 0 });
-  expect(shown(2)).toEqual({ houses: 1, berm: false, moat: false, storeys: 0 });
-  expect(shown(3)).toEqual({ houses: 2, berm: false, moat: false, storeys: 0 });
-  expect(shown(4)).toEqual({ houses: 3, berm: false, moat: false, storeys: 0 });
-  expect(shown(5)).toEqual({ houses: 3, berm: true, moat: false, storeys: 0 });
-  expect(shown(6)).toEqual({ houses: 3, berm: true, moat: true, storeys: 0 });
-  for (let level = 7; level <= 10; level++) expect(shown(level)).toEqual({ houses: 3, berm: true, moat: true, storeys: level - 6 });
+  for (let level = 1; level <= 5; level++) expect(shown(level)).toEqual({ houses: level - 1, storeys: 0 });
+  for (let level = 6; level <= 10; level++) expect(shown(level)).toEqual({ houses: 4, storeys: level - 5 });
   expect(shown(14)).toEqual(shown(10));
   for (let level = 1; level <= 10; level++) {
     const plan = at(level);
     expect(plan.pieces.every((p) => p.kind === 'hall' || p.kind === 'house')).toBe(true);
-    expect(plan.pieces[0]!.h).toBe(17 + Math.min(4, Math.max(0, level - 6)) * STOREY_H);
+    expect(plan.pieces[0]!.h).toBe(17 + Math.min(5, Math.max(0, level - 5)) * STOREY_H);
     expect(plan.pennant!.y).toBe(plan.pieces[0]!.h + 1);
   }
   // The capital's banner stays above its hall, however tall.
   const cap = at(10, { capital: true });
   expect(cap.banner!.h).toBeGreaterThan(cap.pieces[0]!.h + 5);
-  // The ways in: always the gate's side (1, toward the viewer), and every side a road comes in by.
-  expect(at(6).moat).toEqual([1]);
-  expect(townPlan(town({ level: 6 }), 0, 0, [4, 1, 0]).berm).toEqual([0, 1, 4]);
-  // The bank stands clear of every building and of the moat; the moat ends at the tile's edge.
-  for (const p of at(10).pieces) {
-    for (let e = 0; e < 6; e++) {
-      const a = (e * Math.PI) / 3;
-      expect(p.x * Math.cos(a) + p.z * Math.sin(a) + p.foot * 0.75, `${p.kind}`).toBeLessThanOrEqual(BERM.inner);
-    }
-  }
-  expect(BERM.outer).toBeLessThan(MOAT.inner);
-  expect(MOAT.outer).toBeLessThanOrEqual(INR);
 });
 
 test('the capital has the grand hall and the tall banner; another city a small pennant on its hall', () => {

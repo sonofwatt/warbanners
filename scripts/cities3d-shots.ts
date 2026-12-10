@@ -166,7 +166,7 @@ ${r.cells.map((c) => `<figure style="margin:0;text-align:center"><img src="${img
 }
 
 if (what === 'spartan') {
-  // David, 2026-12-10: the Spartan city by level, 1 to 10, plus walls, the capital, and roads crossing the moat.
+  // David, 2026-12-10: the Spartan city by level, 1 to 10, plus walls, the capital, and roads coming in.
   const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const spots: Spot[] = levels.map((level) => ({ name: `l${level}`, tile: { terrain: 'field' }, city: { owner: 0, level } }));
   spots.push(

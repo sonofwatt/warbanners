@@ -21,7 +21,7 @@ with an optional Three.js 3D look (`src/ui/terrain3d`).
 
 ## Where things stand
 
-Live: **0.16.1, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
+Live: **0.16.2, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
 Everything on `main` is deployed; nothing is half-merged.
 
 | Version | Date | What |
@@ -37,6 +37,7 @@ Everything on `main` is deployed; nothing is half-merged.
 | 0.13.2 | 12-05 | Tech, Next and End turn always show, in a slimmer bar |
 | 0.13.3 | 12-05 | 3D tap lag: level tiles skip the ground solve, shaders finish linking at load, figures set off after 60 ms (was 140) |
 | 0.14.0 | 12-06 | Rules 15: units see one tile farther over explored ground (never reveals new land); ranged units reach further there without a spotter. Sims: no pairing moved past the noise |
+| 0.16.2 | 12-10 | 3D Spartan cities, David's revision after mock-ups: a building at each of levels 2 to 5 (hall + 4), a hall storey at each of 6 to 10; earth bank and moat removed |
 | 0.16.1 | 12-10 | 3D Spartan cities show their level: hall alone at 1, a building at 2, 3, 4, earth bank at 5, moat with bridges at 6, a hall storey a level 7 to 10 (`spartanPlan` in `townLayout.ts`). Mongol and Woodland cities unchanged |
 
 | 0.16.0 | 12-09 | Rules 17: basic improvements cost 4, upgrades 6; Spartan capital starts with room for 4 units (playtester). Copy at `rules/16/` |

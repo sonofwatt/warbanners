@@ -52,10 +52,6 @@ export interface TownPlan {
   walls: WallPlan | null;
   /** A village's bonfire, in the open ground between its huts (local x, z); null in a city. */
   fire: { x: number; z: number } | null;
-  /** A Spartan city's earth bank round its buildings (level 5 up): the edges where it opens for a way in. */
-  berm?: number[];
-  /** A Spartan city's moat at the tile's edge (level 6 up): the edges where a bridge crosses it. */
-  moat?: number[];
 }
 
 /** The open square in the middle of a city, where a unit stands: no building reaches into it. */
@@ -139,22 +135,19 @@ export function woodlandPieces(level: number, seed: (i: number) => number): Town
   return pieces;
 }
 
-// A Spartan city by level (David, 2026-12-10): the hall alone at level 1; a smaller building at each of levels 2, 3
-// and 4; an earth bank round the city at 5; a moat at the tile's edge at 6; then a storey on the hall at each level
-// to 10. Distances are from the tile's middle to a hex ring's sides (its inradius), world units.
+// A Spartan city by level (David, 2026-12-10): the hall alone at level 1; a smaller building at each of levels 2 to
+// 5; then a storey on the hall at each level from 6 to 10.
 export const STOREY_H = 5.2;
-export const MAX_STOREYS = 4;
-export const BERM = { inner: 19.4, outer: 23.2, top: 2.3 } as const;
-export const MOAT = { inner: 23.5, outer: 25.9 } as const;
-/** The smaller buildings, in the order levels 2, 3 and 4 add them. */
-const SPARTAN_HOUSES: readonly [number, number, number][] = [HOUSE_SLOTS[0]!, HOUSE_SLOTS[1]!, HOUSE_SLOTS[2]!];
-/** The Spartan pieces for a level: the hall's storeys, the smaller buildings, and whether the bank and moat show. */
-export const spartanLevel = (level: number): { houses: number; berm: boolean; moat: boolean; storeys: number } => {
+export const MAX_STOREYS = 5;
+/** The smaller buildings, in the order levels 2 to 5 add them. */
+const SPARTAN_HOUSES: readonly [number, number, number][] = [HOUSE_SLOTS[0]!, HOUSE_SLOTS[1]!, HOUSE_SLOTS[2]!, HOUSE_SLOTS[3]!];
+/** The Spartan pieces for a level: the smaller buildings and the hall's extra storeys. */
+export const spartanLevel = (level: number): { houses: number; storeys: number } => {
   const L = Math.max(1, Math.trunc(level));
-  return { houses: Math.min(3, L - 1), berm: L >= 5, moat: L >= 6, storeys: Math.min(MAX_STOREYS, Math.max(0, L - 6)) };
+  return { houses: Math.min(SPARTAN_HOUSES.length, L - 1), storeys: Math.min(MAX_STOREYS, Math.max(0, L - 5)) };
 };
 
-function spartanPlan(town: GlTown, q: number, r: number, roads: readonly number[]): TownPlan {
+function spartanPlan(town: GlTown, q: number, r: number): TownPlan {
   const seed = (i: number): number => hash(q * 3.1 + i, r * 1.7 - i);
   const lv = spartanLevel(town.level);
   const hallH = (town.capital ? 22 : 17) + lv.storeys * STOREY_H;
@@ -166,20 +159,17 @@ function spartanPlan(town: GlTown, q: number, r: number, roads: readonly number[
     const [x, z, rot] = SPARTAN_HOUSES[i]!;
     pieces.push({ kind: 'house', x, z, rot: rot + (seed(i + 1) - 0.5) * 0.2, foot: 4.8, h: 11.5, seed: seed(i + 1) });
   }
-  // The ways in: the gate's side (1, the front right, facing the viewer) and every side a road comes in by.
-  const ways = [...new Set([1, ...roads])].sort((a, b) => a - b);
   return {
     faction: town.faction, ...(town.mirror !== undefined ? { mirror: town.mirror } : {}), pieces,
     banner: town.capital ? { x: 9, z: -7, h: Math.max(40, hallH + 10) } : null,
     pennant: town.capital ? null : { x: HALL[0], y: hallH + 1, z: HALL[1] },
     walls: town.walls ? wallPlan() : null, fire: null,
-    ...(lv.berm ? { berm: ways } : {}), ...(lv.moat ? { moat: ways } : {}),
   };
 }
 
-/** A city's buildings, banner and walls. `roads`: the edges a road comes in by (a Spartan moat bridges them). */
-export function townPlan(town: GlTown, q: number, r: number, roads: readonly number[] = []): TownPlan {
-  if (town.faction === 'spartans') return spartanPlan(town, q, r, roads);
+/** A city's buildings, banner and walls. */
+export function townPlan(town: GlTown, q: number, r: number): TownPlan {
+  if (town.faction === 'spartans') return spartanPlan(town, q, r);
   if (town.faction === 'woodland') {
     const seed = (i: number): number => hash(q * 3.1 + i, r * 1.7 - i);
     const pieces = woodlandPieces(town.level, seed);
