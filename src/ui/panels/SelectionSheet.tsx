@@ -7,8 +7,9 @@ import { T } from '../text';
 // would move the board). In portrait it is a card pulled up from the bottom: it opens showing only its top (the
 // `.card-peek` part of the panel: the title, the numbers, the actions, a city's row of units), and the player pulls
 // it up by its handle or its top to see the rest, or taps the handle. Pulled down past its collapsed height, it
-// slides down out of sight and closes, which ends the selection (`onClose`). A new selection opens it collapsed
-// again. In landscape it is the side column, whole, as before.
+// sinks out of sight but the selection stays (David, 2026-12-10): only its handle is left at the bottom, and a tap
+// on it or a pull up brings the card back. A new selection opens it collapsed again. In landscape it is the side
+// column, whole, as before.
 
 /** The landscape layout with the side column (theme.css uses the same query). */
 export const SIDE_QUERY = '(orientation: landscape) and (min-width: 560px)';
@@ -24,7 +25,7 @@ const PULL_START_PX = 6;
 export const PULL_FROM_BUTTON_PX = 16;
 /** A pull this far settles the card the way it went; a shorter one settles to the nearer end. */
 const PULL_DECIDES_PX = 36;
-/** A pull down this far below the collapsed card closes it; a shorter one slides it back up. */
+/** A pull down this far below the collapsed card sends it away; a shorter one slides it back up. */
 export const CLOSE_PULL_PX = 56;
 
 export interface SheetApi {
@@ -49,7 +50,8 @@ function useSide(): boolean {
   return side;
 }
 
-interface Sizes { collapsed: number; expanded: number }
+/** `away`: the card sent away, its handle alone (and the card's top border). */
+interface Sizes { collapsed: number; expanded: number; away: number }
 
 /** The card's two heights, from its content as laid out now (whatever height it is drawn at). */
 function measure(el: HTMLElement): Sizes {
@@ -65,25 +67,29 @@ function measure(el: HTMLElement): Sizes {
     : more !== null ? borderTop + more.offsetTop
     : borderTop + peek.offsetTop + peek.offsetHeight + padBottom;
   const expanded = Math.round(Math.min(full, room));
-  return { collapsed: Math.round(Math.min(top, expanded)), expanded };
+  const away = Math.round(borderTop + (el.querySelector<HTMLElement>('.sheet-handle')?.offsetHeight ?? 0));
+  return { collapsed: Math.round(Math.min(top, expanded)), expanded, away };
 }
 
-export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }: {
+export function SelectionSheet({ resetKey, apiRef, onCover, children }: {
   resetKey: string;
   apiRef: MutableRefObject<SheetApi | null>;
   onCover: () => void;
-  /** Called when the card is pulled down and away (portrait only). */
-  onClose?: () => void;
   children: ReactNode;
 }): ReactElement {
   const side = useSide();
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
+  // Pulled down and away: only the handle shows, the selection stays.
+  const [away, setAway] = useState(false);
+  const awayRef = useRef(false);
+  awayRef.current = away;
   // Each new selection opens collapsed.
   const [shownKey, setShownKey] = useState(resetKey);
   if (shownKey !== resetKey) {
     setShownKey(resetKey);
     setOpen(false);
+    setAway(false);
   }
   const [sizes, setSizes] = useState<Sizes | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
@@ -94,7 +100,7 @@ export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }:
     const el = ref.current;
     if (el === null) return;
     const next = measure(el);
-    setSizes((was) => (was !== null && was.collapsed === next.collapsed && was.expanded === next.expanded ? was : next));
+    setSizes((was) => (was !== null && was.collapsed === next.collapsed && was.expanded === next.expanded && was.away === next.away ? was : next));
   }, []);
   useLayoutEffect(() => {
     remeasure();
@@ -123,7 +129,7 @@ export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }:
           const r = el.getBoundingClientRect();
           return { top: 0, right: Math.max(0, Math.min(slot.width, slot.right - r.left)), bottom: 0, left: 0 };
         }
-        return { top: 0, right: 0, bottom: Math.min(slot.height, measure(el).collapsed), left: 0 };
+        return { top: 0, right: 0, bottom: Math.min(slot.height, (awayRef.current ? measure(el).away : measure(el).collapsed)), left: 0 };
       },
     };
     return () => { apiRef.current = null; };
@@ -137,15 +143,13 @@ export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }:
   }, [collapsed, side, onCover]);
 
   const canPull = !side && sizes !== null && sizes.expanded > sizes.collapsed + 1;
-  const canClose = !side && sizes !== null && onClose !== undefined;
-  const canDrag = canPull || canClose;
-  // While dragged, how tall the card would be; below its collapsed height (a pull to close) it keeps that height
-  // and slides down by the difference instead, so its top part stays whole as it goes.
-  const lowest = canClose ? 0 : sizes?.collapsed ?? 0;
+  const canAway = !side && sizes !== null && sizes.away > 0 && sizes.collapsed > sizes.away;
+  const canDrag = canPull || canAway;
+  // While dragged, how tall the card would be: down to its handle alone (a pull away), up to all of it.
+  const lowest = canAway && sizes !== null ? sizes.away : sizes?.collapsed ?? 0;
   const highest = sizes === null ? 0 : canPull ? sizes.expanded : sizes.collapsed;
   const dragged = (h: number): number => Math.min(highest, Math.max(lowest, h));
-  const height = sizes === null ? undefined : drag !== null ? Math.max(drag, sizes.collapsed) : open && canPull ? sizes.expanded : sizes.collapsed;
-  const slide = sizes !== null && drag !== null && drag < sizes.collapsed ? sizes.collapsed - drag : 0;
+  const height = sizes === null ? undefined : drag !== null ? drag : away && canAway ? sizes.away : open && canPull ? sizes.expanded : sizes.collapsed;
 
   // The pull: a press on the handle or the card's top that moves up or down follows the finger, then settles.
   const press = useRef<{ id: number; y: number; x: number; h: number; pulling: boolean; start: number } | null>(null);
@@ -177,9 +181,19 @@ export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }:
     setTimeout(() => { swallowClick.current = false; }, 0);
     const moved = p.y - e.clientY;
     const now = dragged(p.h + moved);
-    if (canClose && now <= sizes.collapsed - CLOSE_PULL_PX) {
+    if (away) {
+      // From the handle alone: a pull up brings the card back, all of it if pulled well past its top part.
       setDrag(null);
-      onClose?.();
+      if (moved <= PULL_START_PX) return;
+      setAway(false);
+      setOpen(canPull && now > sizes.collapsed + PULL_DECIDES_PX);
+      return;
+    }
+    if (canAway && now <= sizes.collapsed - CLOSE_PULL_PX) {
+      setDrag(null);
+      setOpen(false);
+      setAway(true);
+      ref.current?.scrollTo?.({ top: 0 });
       return;
     }
     const up = canPull && (moved > PULL_DECIDES_PX ? true : moved < -PULL_DECIDES_PX ? false : now - sizes.collapsed > sizes.expanded - now);
@@ -188,23 +202,26 @@ export function SelectionSheet({ resetKey, apiRef, onCover, onClose, children }:
     if (!up) ref.current?.scrollTo?.({ top: 0 });
   };
   const toggle = (): void => {
+    if (away) { setAway(false); return; }
     if (!canPull) return;
     if (open) ref.current?.scrollTo?.({ top: 0 });
     setOpen(!open);
   };
 
-  const cls = ['selection', side ? '' : 'pull', open && canPull ? 'open' : '', drag !== null ? 'dragging' : ''].filter(Boolean).join(' ');
+  const isAway = away && canAway && !side;
+  const cls = ['selection', side ? '' : 'pull', open && canPull && !isAway ? 'open' : '', isAway ? 'away' : '', drag !== null ? 'dragging' : ''].filter(Boolean).join(' ');
+  const state = side ? 'side' : isAway ? 'away' : open && canPull ? 'expanded' : 'collapsed';
   return (
     <aside
-      ref={ref} className={cls} data-testid="selection" data-selection={resetKey} data-sheet={side ? 'side' : open && canPull ? 'expanded' : 'collapsed'} data-ready={ready ? 'true' : undefined}
-      style={height === undefined || side ? undefined : ({ '--sheet-h': `${height}px`, ...(slide > 0 ? { transform: `translateY(${slide}px)` } : {}) } as CSSProperties)}
+      ref={ref} className={cls} data-testid="selection" data-selection={resetKey} data-sheet={state} data-ready={ready ? 'true' : undefined}
+      style={height === undefined || side ? undefined : ({ '--sheet-h': `${height}px` } as CSSProperties)}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={settle} onPointerCancel={settle}
       onClickCapture={(e) => { if (swallowClick.current) { e.stopPropagation(); e.preventDefault(); swallowClick.current = false; } }}
     >
       {side ? null : (
         <button
-          type="button" className="sheet-handle" data-testid="sheet-handle" aria-expanded={open && canPull} disabled={!canDrag} data-pull={canPull ? undefined : 'close'}
-          aria-label={open && canPull ? T.ui.sheetLess : T.ui.sheetMore} onClick={toggle}
+          type="button" className="sheet-handle" data-testid="sheet-handle" aria-expanded={state === 'expanded'} disabled={!canDrag} data-pull={canPull ? undefined : 'close'}
+          aria-label={isAway ? T.ui.sheetBack : state === 'expanded' ? T.ui.sheetLess : T.ui.sheetMore} onClick={toggle}
         >
           <span aria-hidden="true" />
         </button>

@@ -129,7 +129,6 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
   const last = useApp((s) => s.last);
   const run = useApp((s) => s.run);
   const tap = useApp((s) => s.tap);
-  const select = useApp((s) => s.select);
   const nextUnit = useApp((s) => s.nextUnit);
   const arm = useApp((s) => s.arm);
   const goHome = useApp((s) => s.goHome);
@@ -459,7 +458,7 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
       {/* The bottom of the screen: the selection's card while something is selected, and the turn buttons always, under
           the card when there is one (David, 2026-12-05: they show all the time). */}
       {cardShown ? (
-        <SelectionSheet resetKey={selectionKey} apiRef={sheetApi} onCover={onCover} onClose={() => select({ kind: 'none' })}>{panel}</SelectionSheet>
+        <SelectionSheet resetKey={selectionKey} apiRef={sheetApi} onCover={onCover}>{panel}</SelectionSheet>
       ) : null}
       <ActionBar
         barRef={barRef} colour={seat.main} dark={seat.dark} faction={player.faction}

@@ -78,7 +78,7 @@ async function intoMatch(): Promise<Awaited<ReturnType<typeof openApp>>> {
 const SHOTS = process.env.SHOT_DIR;
 
 describe.runIf(process.env.BROWSER === '1')('the pull-up selection card', () => {
-  test('a unit: collapsed shows its numbers and actions, not its traits; the handle and a pull open and close it; the board never moves', async () => {
+  test('a unit: collapsed shows its numbers and actions, not its traits; the handle and a pull open and close it; a long pull down sends it away and keeps the unit; the board never moves', async () => {
     const { page, close } = await intoMatch();
     try {
       await page.touchscreen.tap(...Object.values(mid(await box(page, '[data-unit="0"]'))) as [number, number]);
@@ -139,10 +139,28 @@ describe.runIf(process.env.BROWSER === '1')('the pull-up selection card', () => 
       await settled(page);
       expect(await state(page)).toBe('collapsed');
 
-      // A longer pull down from the card's top slides it away and ends the selection; the turn buttons stay.
+      // A longer pull down from the card's top sends it away but keeps the selection (David, 2026-12-10): only the
+      // handle is left, on the turn buttons, and the board stays put.
+      const selected = await page.getByTestId('selection').getAttribute('data-selection');
       await pull(page, mid(await box(page, '.selection .card-head h2')), 200);
-      await expect.poll(() => page.locator('.selection').count()).toBe(0);
+      expect(await state(page)).toBe('away');
+      expect(await page.getByTestId('selection').getAttribute('data-selection')).toBe(selected);
+      expect((await box(page, '[data-testid="selection"]')).height).toBeLessThan(60);
+      expect(await shows(page, '[data-testid="sheet-handle"]')).toBe(true);
       await page.getByTestId('action-bar').waitFor();
+      expect(await camera(page)).toBe(cam);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/unit-away-412x915.png` });
+      // A tap on the handle brings the card back, collapsed.
+      await page.getByTestId('sheet-handle').click();
+      await settled(page);
+      expect(await state(page)).toBe('collapsed');
+      expect((await box(page, '[data-testid="selection"]')).height).toBeCloseTo(collapsed.height, 0);
+      // Away again, then a long pull up on the handle brings back the whole card.
+      await pull(page, mid(await box(page, '[data-testid="sheet-handle"]')), 200);
+      expect(await state(page)).toBe('away');
+      await pull(page, mid(await box(page, '[data-testid="sheet-handle"]')), -300);
+      expect(await state(page)).toBe('expanded');
+      expect(await page.getByTestId('selection').getAttribute('data-selection')).toBe(selected);
     } finally {
       await close();
     }

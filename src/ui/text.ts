@@ -293,7 +293,7 @@ const ui = {
   whatsNewLabel: 'What is new',
   trainUnits: 'Units to train',
   shopHint: 'Tap a unit to see it and train it.',
-  sheetMore: 'Show more', sheetLess: 'Show less',
+  sheetMore: 'Show more', sheetLess: 'Show less', sheetBack: 'Show the card',
   turnActions: 'Your turn',
   connectedToCapital: 'Connected to the capital', levelOf: 'Level {n}',
   // rules 8 (0.6.0) in two sentences, its numbers and names from CONFIG and the tables
