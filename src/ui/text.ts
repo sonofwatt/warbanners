@@ -298,7 +298,7 @@ const ui = {
   connectedToCapital: 'Connected to the capital', levelOf: 'Level {n}',
   // rules 8 (0.6.0) in two sentences, its numbers and names from CONFIG and the tables
   // rules 10 (0.8.0) in three sentences
-  whatsNew: `New in rules 17: basic improvements cost 4 gold, upgrades 6, and the Spartan capital starts with room for 4 units. In 3D, Spartan cities now show their level: a new building at each of levels 2 to 5, then a taller hall up to level 10.`,
+  whatsNew: `New in rules 17: basic improvements cost 4 gold, upgrades 6, and the Spartan capital starts with room for 4 units. A hurt unit can now Hunker until healed: Next unit passes it by until it is back to full health, and a plain Hunker stays in the round.`,
   relayRiding: 'Rides Mongol land',
   relayRidingBlurb: 'In Mongol territory the first tile it enters each turn costs the usual, and every later one only what a road costs, whether the move starts inside it or rides in. Outside it, a normal move.',
   chainEnded: 'Chain ends',
@@ -329,6 +329,10 @@ const ui = {
   hunkeredBlurb: `Dug in: +${CONFIG.hunker.def} defence when attacked, and it heals ${CONFIG.hunker.healAtTurnEnd ? 'at the end of each of its turns' : 'at the start of its next turn'}, ${CONFIG.hunker.restBonus} more than a rest (a little even with an enemy beside it), and ${CONFIG.hunker.abilityHealBonus} more from a Heal. It ends when the unit moves or acts${CONFIG.hunker.drinkKeepsHunker ? '; drinking a draught does not end it' : ' or drinks a draught'}.`,
   // rules 9
   unhunkerHint: 'Hunkered now. Tap to come out of the hunker: it gives back no movement this turn, and the unit cannot hunker again until next turn.',
+  hunkerHeal: 'Hunker until healed',
+  hunkerHealHint: 'Dig in until the unit is back to full health. Next unit passes it by while it heals; once healed it stays hunkered and is back in the round.',
+  healingTag: 'Until healed',
+  healingBlurb: 'Resting until it is back to full health: Next unit passes it by until then.',
   hunkerHint: `Dig in for the turn: +${CONFIG.hunker.def} defence when attacked, and it heals ${CONFIG.hunker.healAtTurnEnd ? 'at the end of this turn' : 'at the start of your next turn'}.`,
 } as const;
 

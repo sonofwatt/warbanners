@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { hashState, playerView, replay, RULES_VERSION } from '../engine';
+import { hashState, maxHpOf, playerView, replay, RULES_VERSION } from '../engine';
 import { adaptStep, betweenMatches, gapOf } from '../ai/adapt';
 import type { AdaptState } from '../ai/adapt';
 import { planTurn } from '../ai/plan';
@@ -9,6 +9,8 @@ import { isOffered, NONE, offered } from '../ui/interaction';
 import { SupersededError } from './aiClient';
 import type { AiClient } from './aiClient';
 import { readDial } from './aiMemory';
+import { readHealing } from './healing';
+import { matchKey } from './stats';
 import { browserDeps, createAppStore, pairSetup } from './store';
 import type { Deps, PairSetup } from './store';
 import type { Updater } from './update';
@@ -91,6 +93,36 @@ test('Next unit selects a unit that can still act, and does nothing when none ca
   get().nextUnit();
   expect(get().selection).toEqual({ kind: 'tile', at: '-2,4' });              // none can act: nothing changes
   expect(get().record!.actions).toHaveLength(1);
+});
+test('Hunker until healed marks the unit, Next unit passes it by, and the mark goes once it is healed', () => {
+  const { get, store, d } = started(); get().ready();
+  const hurt = structuredClone(get().state!); hurt.units[0]!.hp -= 2;
+  store.setState({ state: hurt });
+  get().hunkerUntilHealed(0);
+  expect(get().state!.units[0]!.hunkered).toBe(true);
+  expect(get().healing).toEqual([0]);
+  expect(readHealing(d.kv, matchKey(get().record!))).toEqual([0]);
+  get().select(NONE);
+  get().nextUnit();
+  expect(get().selection).toEqual(NONE);                                     // resting: nothing to go to
+  // Kept on the phone: a reopened game still has the mark.
+  const again = createAppStore(d); again.getState().resume('m1'); again.getState().ready();
+  expect(again.getState().healing).toEqual([0]);
+  // Healed: the mark goes, the unit stays hunkered and is back in the round, and a later hit does not bring it back.
+  const healed = structuredClone(get().state!); healed.units[0]!.hp = maxHpOf(healed.units[0]!);
+  store.setState({ state: healed });
+  expect(get().healing).toEqual([]);
+  expect(readHealing(d.kv, matchKey(get().record!))).toEqual([]);
+  expect(get().state!.units[0]!.hunkered).toBe(true);
+  const hit = structuredClone(get().state!); hit.units[0]!.hp -= 1;
+  store.setState({ state: hit });
+  expect(get().healing).toEqual([]);
+});
+test('Hunker until healed does nothing for a unit at full health', () => {
+  const { get } = started(); get().ready();
+  get().hunkerUntilHealed(0);
+  expect(get().healing).toEqual([]);
+  expect(get().state!.units[0]!.hunkered).toBe(false);
 });
 test('a refused action changes nothing', () => {
   const { get } = started(); get().ready(); const before = get().state;

@@ -152,6 +152,19 @@ test('rules 7: Hunker is offered to a unit that has done nothing, never to a Cat
     { id: 'hunker', label: T.ui.hunker, cost: null, enabled: true, why: null, action: { type: 'hunker', unit: idle.id }, arm: null, hint: T.ui.hunkerHint });
   for (const u of [cat, moved, dug]) expect(unitCommands(unitSel(u.id), s, ix).some(c => c.id === 'hunker')).toBe(false);
 });
+test('Hunker until healed is offered next to Hunker, only to a hurt unit that can hunker', () => {
+  const s = seeAll(blankMatch()); addCity(s, 0, 0, 3); addCity(s, 1, 0, -3);
+  const whole = addUnit(s, 'warrior', 0, 2, 0);
+  const hurt = addUnit(s, 'warrior', 0, -2, 0); hurt.hp -= 3;
+  const dug = addUnit(s, 'warrior', 0, 2, -2, { hunkered: true }); dug.hp -= 3;
+  const ix = ixOf(s);
+  const ids = (id: number) => unitCommands(unitSel(id), s, ix).map(c => c.id);
+  expect(ids(whole.id)).not.toContain('hunkerHeal');
+  expect(ids(hurt.id).slice(-2)).toEqual(['hunker', 'hunkerHeal']);
+  expect(ids(dug.id)).not.toContain('hunkerHeal');
+  expect(unitCommands(unitSel(hurt.id), s, ix).find(c => c.id === 'hunkerHeal')).toEqual(
+    { id: 'hunkerHeal', label: T.ui.hunkerHeal, cost: null, enabled: true, why: null, action: { type: 'hunker', unit: hurt.id }, arm: null, hint: T.ui.hunkerHealHint, untilHealed: true });
+});
 test('rules 9: a hunkered unit shows Unhunker, pressed, where Hunker would be; an idle one shows Hunker; never off turn', () => {
   const s = seeAll(blankMatch()); addCity(s, 0, 0, 3); addCity(s, 1, 0, -3);
   const idle = addUnit(s, 'warrior', 0, 2, 0);

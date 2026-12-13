@@ -204,19 +204,21 @@ test("a pathfinder's step into the fog is marked as a move that ends the turn", 
   expect(m['1,0']).toBe('move');
 });
 
-test('Next unit skips a hunkered unit below full health, and nothing is left when all are resting', () => {
+test('Next unit skips a unit hunkered until healed while it is hurt; a plain hunker stays in the round', () => {
   const s = seeAll(blankMatch()); addCity(s, 0, 0, 3); addCity(s, 1, 0, -3);
   const a = addUnit(s, 'warrior', 0, -2, 0), b = addUnit(s, 'warrior', 0, 0, 0), c = addUnit(s, 'warrior', 0, 2, 0);
   const ix = indexActions(legalActions(s));
   const v = () => playerView(s, 0);
-  b.hunkered = true; b.hp -= 1;                                                 // resting: skipped
-  expect(nextUnit(unitSel(a.id), ix, v())).toEqual(unitSel(c.id));
-  expect(nextUnit(unitSel(b.id), ix, v())).toEqual(unitSel(c.id));              // a skipped selected unit still moves on
-  b.hp += 1;                                                                    // hunkered at full health: still offered
-  expect(nextUnit(unitSel(a.id), ix, v())).toEqual(unitSel(b.id));
-  b.hunkered = false; b.hp -= 1;                                                // wounded but not hunkered: still offered
-  expect(nextUnit(unitSel(a.id), ix, v())).toEqual(unitSel(b.id));
+  b.hunkered = true; b.hp -= 1;
+  expect(nextUnit(unitSel(a.id), ix, v())).toEqual(unitSel(b.id));             // plain hunker, hurt: still offered
+  const healing = [b.id];
+  expect(nextUnit(unitSel(a.id), ix, v(), healing)).toEqual(unitSel(c.id));     // until healed: skipped
+  expect(nextUnit(unitSel(b.id), ix, v(), healing)).toEqual(unitSel(c.id));     // a skipped selected unit still moves on
+  b.hp += 1;                                                                    // healed, still hunkered: offered again
+  expect(nextUnit(unitSel(a.id), ix, v(), healing)).toEqual(unitSel(b.id));
+  b.hunkered = false; b.hp -= 1;                                                // came out of the hunker: offered
+  expect(nextUnit(unitSel(a.id), ix, v(), healing)).toEqual(unitSel(b.id));
   for (const u of [a, b, c]) { u.hunkered = true; u.hp -= 1; }                  // all resting: as when none can act
-  expect(nextUnit(NONE, ix, v())).toBeNull();
-  expect(nextUnit(unitSel(a.id), ix, v())).toBeNull();
+  expect(nextUnit(NONE, ix, v(), [a.id, b.id, c.id])).toBeNull();
+  expect(nextUnit(unitSel(a.id), ix, v(), [a.id, b.id, c.id])).toBeNull();
 });

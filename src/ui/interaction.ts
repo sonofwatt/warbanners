@@ -203,10 +203,12 @@ export function tap(sel: Selection, hit: Hit, view: PlayerView, ix: ActionIndex)
 }
 
 // Next unit: the viewer's units that can still act, in id order. The one after the selected unit, wrapping round;
-// the first when the selection is anything else. Null when none can act. With a view, a unit that is hunkered and
-// below full health is resting to heal and is skipped; if that leaves none, the answer is null, as when none can act.
-export function nextUnit(sel: Selection, ix: ActionIndex, view?: PlayerView): Selection | null {
+// the first when the selection is anything else. Null when none can act. A unit hunkered until healed (its id in
+// healing, while the view shows it hunkered and below full health) is resting and is skipped; if that leaves none,
+// the answer is null, as when none can act. A plain hunker stays in the round.
+export function nextUnit(sel: Selection, ix: ActionIndex, view?: PlayerView, healing: readonly number[] = []): Selection | null {
   const resting = (id: number): boolean => {
+    if (!healing.includes(id)) return false;
     const u = view === undefined ? undefined : unitById(view, id);
     return u !== undefined && u.hunkered && u.hp < maxHpOf(u);
   };

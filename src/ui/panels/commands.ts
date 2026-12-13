@@ -1,7 +1,7 @@
 // What a player can do with a selected unit, city or tile. Everything offered comes from the engine's legal
 // actions; a refusal from the engine becomes a disabled command with its reason, or is hidden when it would be noise.
 import {
-  CONFIG, TECHS, UNITS, buildRefusal, factionUnits, buildingTech, harvestRefusal, harvestTech, rewardOptions, roadRefusal, roadTech, techPrice, trainRefusal,
+  CONFIG, TECHS, UNITS, maxHpOf, buildRefusal, factionUnits, buildingTech, harvestRefusal, harvestTech, rewardOptions, roadRefusal, roadTech, techPrice, trainRefusal,
   unitCost, unitTech, wallsRefusal, wallsTech,
 } from '../../engine';
 import type {
@@ -23,6 +23,8 @@ export interface Command {
   tech?: TechId;
   /** rules 9: a toggle that is on now (Unhunker on a hunkered unit): drawn pressed in, with aria-pressed. */
   pressed?: boolean;
+  /** Hunker until healed: run through the store's hunkerUntilHealed, which marks the unit as it hunkers. */
+  untilHealed?: boolean;
 }
 
 // The tech as the faction names it, where one is given (rules 11: the Woodland Nations' walls are a Palisade).
@@ -75,6 +77,10 @@ export function unitCommands(sel: Extract<Selection, { kind: 'unit' }>, state: M
   // rules 7: last, so a unit's own moves and abilities come first
   if (ix.hunkers.includes(unit.id)) {
     out.push({ id: 'hunker', label: T.ui.hunker, cost: null, enabled: true, why: null, action: { type: 'hunker', unit: unit.id }, arm: null, hint: T.ui.hunkerHint });
+    // Hunker until healed: only for a hurt unit, as the same hunker plus the screen's mark that Next unit skips
+    if (unit.hp < maxHpOf(unit)) {
+      out.push({ id: 'hunkerHeal', label: T.ui.hunkerHeal, cost: null, enabled: true, why: null, action: { type: 'hunker', unit: unit.id }, arm: null, hint: T.ui.hunkerHealHint, untilHealed: true });
+    }
   }
   // rules 9: a hunkered unit shows Unhunker in the same place, drawn pressed in, so the card says it is hunkered
   if (ix.unhunkers.includes(unit.id)) {

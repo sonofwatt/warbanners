@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
-import { applyAction, areFoes, createMatch, hashState, playerView, winners, MAX_SEATS } from '../engine';
+import { applyAction, areFoes, createMatch, hashState, maxHpOf, playerView, winners, MAX_SEATS } from '../engine';
 import type { Action, FactionId, GameEvent, MatchSettings, MatchState, PlayerId } from '../engine';
 import { adaptStep, betweenMatches, gapOf } from '../ai/adapt';
 import type { AdaptState } from '../ai/adapt';
@@ -26,6 +26,7 @@ import { createAiClient, isSuperseded } from './aiClient';
 import { createOnlineSide, onPageVisible, realTimer, setRoomInUrl } from './onlineStore';
 import type { AiClient } from './aiClient';
 import { readDial, writeDial } from './aiMemory';
+import { readHealing, stillHealing, writeHealing } from './healing';
 import { digestFor } from './digest';
 import type { DigestLine, TurnStep } from './digest';
 import { append, isPerson, newRecord, overForPeople, resignToAi, restore, setAdapt } from './record';
@@ -128,6 +129,8 @@ export interface AppState {
   ready(): void;                    // the player named on the curtain now has the phone
   tap(hit: Hit): void; run(action: Action): void; arm(armed: Armed | null): void; select(sel: Selection): void;
   nextUnit(): void;                 // selects the next of the viewer's units that can still act
+  healing: number[];                // hunker until healed: units resting until healed, which Next unit skips (healing.ts)
+  hunkerUntilHealed(unit: number): void;   // hunkers the unit and marks it resting until it is healed
   setUpdate(s: UpdateState): void;
   applyUpdate(confirmed?: boolean): void;   // a new build is applied only from home; with an unfinished online match, only once confirmed === true
   goHome(): void; dismissNotice(): void; dismissDigest(): void;
@@ -437,7 +440,7 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       screen: 'home', record: null, state: null, viewer: null, selection: NONE, last: null, digest: [],
       notice: null, saves: listSaves(kv), update: { offlineReady: false, updateReady: false }, aiBusy: false,
 
-      statLines: [], names: [],
+      statLines: [], names: [], healing: [],
       openSetup: () => set({ screen: 'setup', names: recentNames(kv) }),
       openStats: () => { pruneLines(kv, deps.now()); set({ screen: 'stats', statLines: readLines(kv, deps.now()) }); },
       forgetPlayer: name => { forgetStats(kv, name); set({ statLines: readLines(kv, deps.now()), names: recentNames(kv) }); },
@@ -498,8 +501,21 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
       nextUnit: () => {
         const { screen, state, viewer, selection, aiBusy } = get();
         if (screen !== 'match' || state === null || viewer === null || !canAct(state, viewer) || aiBusy) return;
-        const next = nextUnitOf(selection, offered(state, viewer), playerView(state, viewer));
+        const next = nextUnitOf(selection, offered(state, viewer), playerView(state, viewer), get().healing);
         if (next !== null) set({ selection: next });
+      },
+
+      // The mark goes on first, so it is there when the hunker lands (online, once the server takes it); a hunker
+      // that is refused leaves a mark on a unit that is not hunkered, which the next prune drops.
+      hunkerUntilHealed: unit => {
+        const { screen, state, viewer, record, healing, aiBusy } = get();
+        if (screen !== 'match' || state === null || record === null || viewer === null || viewer !== state.current || aiBusy) return;
+        const u = state.units.find(x => x.id === unit);
+        if (u === undefined || u.owner !== viewer || u.hp >= maxHpOf(u)) return;
+        const marks = healing.includes(unit) ? healing : [...healing, unit];
+        writeHealing(kv, matchKey(record), marks);
+        set({ healing: marks });
+        accept({ type: 'hunker', unit });
       },
 
       arm: armed => {
@@ -565,6 +581,23 @@ export function createAppStore(deps: Deps): StoreApi<AppState> {
     } catch { seen.add(key); /* the stats are lost for this match, never the match */ }
   };
   store.subscribe(recordIfOver);
+
+  // Hunker until healed: the marks are read when a match opens and pruned on every new state, so a unit that healed
+  // (or moved, unhunkered or fell) loses its mark at once, before a later hit could make it look hurt again.
+  let healingFor: { key: string; state: MatchState | null } | null = null;
+  const pruneHealing = (s: AppState): void => {
+    const { record, state } = s;
+    if (record === null) { healingFor = null; if (s.healing.length > 0) store.setState({ healing: [] }); return; }
+    const key = matchKey(record);
+    const opened = healingFor === null || healingFor.key !== key;
+    if (!opened && healingFor!.state === state) return;
+    healingFor = { key, state };
+    const from = opened ? readHealing(kv, key) : s.healing;
+    const kept = state === null ? from : stillHealing(state, from);
+    if (kept.length !== from.length) writeHealing(kv, key, kept);
+    if (opened || kept.length !== s.healing.length) store.setState({ healing: kept });
+  };
+  store.subscribe(pruneHealing);
 
   // A room named in the address, or one remembered before an update's reload, opens at once. The address keeps the
   // room while the player is in it (a reload comes back to it) and loses it when they leave (a reload then goes Home).

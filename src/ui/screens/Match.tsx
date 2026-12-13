@@ -130,6 +130,8 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
   const run = useApp((s) => s.run);
   const tap = useApp((s) => s.tap);
   const nextUnit = useApp((s) => s.nextUnit);
+  const hunkerUntilHealed = useApp((s) => s.hunkerUntilHealed);
+  const healing = useApp((s) => s.healing);
   const arm = useApp((s) => s.arm);
   const goHome = useApp((s) => s.goHome);
   const dismissDigest = useApp((s) => s.dismissDigest);
@@ -303,7 +305,8 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
       if (c.tech !== undefined) { setTechFocus(c.tech); setSheet('tech'); }
       return;
     }
-    if (c.action !== null) run(c.action);
+    if (c.untilHealed === true && c.action?.type === 'hunker') hunkerUntilHealed(c.action.unit);
+    else if (c.action !== null) run(c.action);
     else arm(c.arm);
   };
 
@@ -322,7 +325,7 @@ export function Match({ openSheet = 'none' }: { openSheet?: Sheet } = {}): React
         ? Object.fromEntries(DEEDS.map((d) => [d, thresholdOf(state, u, d)])) as Record<DeedId, number> : null;
       panel = (
         <UnitPanel unit={u} faction={owner} look={seatLook(data.factions, u.owner)} stats={statsOf(believed, u)} rangeCause={rangeCauseOf(believed, u, viewer)} myth={myth} braced={isBraced(believed, u)} veiled={veil} thresholds={thresholds}
-          commands={commands} onCommand={onCommand} />
+          healing={u.owner === viewer && healing.includes(u.id) && u.hunkered} commands={commands} onCommand={onCommand} />
       );
     }
   } else if (selection.kind === 'city') {
