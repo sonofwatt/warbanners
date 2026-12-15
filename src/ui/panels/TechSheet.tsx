@@ -31,16 +31,15 @@ function Rung({ r, focus, focused, onResearch }: {
       <div className="tech-info">
         <strong>{r.name}</strong>
         <small>{r.unlocks.length === 0 ? T.ui.unlocksNone : `${T.ui.unlocks}: ${r.unlocks.join(', ')}`}</small>
+        {/* Too costly: said under the name, so the Research button stands where a ready one does (David, 2026-12-15). */}
+        {r.status === 'costly' ? <small className="tech-short">{STATUS[r.status]}</small> : null}
       </div>
       {r.status === 'ready' ? (
         <button type="button" className="buy" data-testid={`research-${r.tech}`} onClick={() => onResearch(r.tech)}>
           {T.ui.research}<Price n={r.price} />
         </button>
       ) : r.status === 'costly' ? (
-        <span className="tech-state">
-          <button type="button" className="short" disabled data-testid={`research-short-${r.tech}`}>{T.ui.research}<Price n={r.price} /></button>
-          <small>{STATUS[r.status]}</small>
-        </span>
+        <button type="button" className="short" disabled data-testid={`research-short-${r.tech}`}>{T.ui.research}<Price n={r.price} /></button>
       ) : (
         <span className="tech-state">
           {r.status === 'owned' ? null : <Price n={r.price} />}

@@ -21,7 +21,7 @@ with an optional Three.js 3D look (`src/ui/terrain3d`).
 
 ## Where things stand
 
-Live: **0.16.4, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
+Live: **0.16.5, rules 17** (`RULES_VERSION` in `src/engine/types.ts`, `APP_VERSION` in `src/version.ts`).
 Everything on `main` is deployed; nothing is half-merged.
 
 | Version | Date | What |
@@ -37,6 +37,7 @@ Everything on `main` is deployed; nothing is half-merged.
 | 0.13.2 | 12-05 | Tech, Next and End turn always show, in a slimmer bar |
 | 0.13.3 | 12-05 | 3D tap lag: level tiles skip the ground solve, shaders finish linking at load, figures set off after 60 ms (was 140) |
 | 0.14.0 | 12-06 | Rules 15: units see one tile farther over explored ground (never reveals new land); ranged units reach further there without a spotter. Sims: no pairing moved past the noise |
+| 0.16.5 | 12-15 | Home art (David): the board strip is a 3D floating island picture (`src/ui/art/home-strip.webp`, rendered by `scripts/home3d-shots.ts` with ISLAND=1 SCALE=3 DEPTH=36; tile sides drawn under the bottom edge, units at full turn so none is shaded spent). The title banner (BannerTile, also on Pass and Result) is a waving forked fanion (`src/ui/art/fanion.ts`, SMIL, still with reduced motion). The app icon keeps the old flag. Fixes from David's Windows Chromium play: the city's unit strip no longer snaps with a mouse (a scrollbar arrow step snapped back to the same card), and a too-costly Research button stands where a ready one does ("Too costly now" moved under the name). 3D snow freezing there is by design (rests after 20 s, still under reduced motion). No rules change |
 | 0.16.4 | 12-13 | Hunker until healed: a second button for a hurt unit; Next unit skips only marked units until full health, then the unit stays hunkered and is back in the round; plain Hunker stays in the round. Marks are per match on the phone, no rules change (`src/app/healing.ts`, store `hunkerUntilHealed`) |
 | 0.16.3 | 12-10 | Portrait selection card: a long swipe down hides it but keeps the selection; its handle stays on the turn buttons, tap or pull up to bring it back (`SelectionSheet.tsx`) |
 | 0.16.2 | 12-10 | 3D Spartan cities, David's revision after mock-ups: a building at each of levels 2 to 5 (hall + 4), a hall storey at each of 6 to 10; earth bank and moat removed |
@@ -81,7 +82,7 @@ Rules 13 has no copy (its saves list predates six seats and could drop newer sav
 
 ## Open items
 
-- **Next rules version: biomes** (David 2026-12-09: arid gets far fewer mountains than the rest; snow slows, jungle blocks sight, sand cannot be farmed, best biome per faction tied
+- **Next rules version: biomes** (on hold, David 2026-12-15: "chill on the biomes stuff for now"; he wants biomes to change where you settle and how you fight) (David 2026-12-09: arid gets far fewer mountains than the rest; snow slows, jungle blocks sight, sand cannot be farmed, best biome per faction tied
   to difficulty). Design notes in the memory and the mountain specs; needs a design pass with David.
 - **Tutorial** for new players (David, 2026-11-25): not started. Brainstorm with David first.
 - **Phone check** of 0.12.1 to 0.14.0 on the Pixel (six seat setup, out lines, the always-on bar, and whether 3D taps

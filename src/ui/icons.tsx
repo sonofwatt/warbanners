@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { FANION_DISC_R, FANION_REST, fanionFrame, fanionFrames } from './art/fanion';
 import { ACCENT, GROUND, PLAYER_COLOURS, SKIN } from './art/palette';
 
 // The chrome's small pictures, drawn in the board's flat style: filled shapes, no gradients, no outlines but
@@ -353,9 +354,43 @@ export function BannerMark({ colour, accent }: { colour: { main: string; dark: s
   );
 }
 
+/** How long one wave of the fanion takes, and the frames it steps through. */
+const FANION_WAVE = '1.8s';
+const FANION_STEPS = 12;
+
 /**
- * The game's emblem: the banner standing on a thick grass tile, the same drawing as the app icon
- * (public/icon.svg) without its sky, in the given player's colours.
+ * The title banner's forked fanion (David, 2026-12-15): two tails with a deep fork, waving from the pole out. It holds
+ * still at its resting frame when the phone asks for less motion. Geometry in art/fanion.ts.
+ */
+function Fanion({ main, dark, accent }: { main: string; dark: string; accent: string }): ReactElement {
+  const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const rest = fanionFrame(FANION_REST);
+  if (still) {
+    return (
+      <g data-fanion="still">
+        <polygon points={rest.flag} fill={main} />
+        <polygon points={rest.shade} fill={dark} />
+        <circle cx={rest.disc.cx} cy={rest.disc.cy} r={FANION_DISC_R} fill={accent} />
+      </g>
+    );
+  }
+  const f = fanionFrames(FANION_STEPS);
+  const wave = { dur: FANION_WAVE, repeatCount: 'indefinite', calcMode: 'linear' } as const;
+  return (
+    <g data-fanion="waving">
+      <polygon points={rest.flag} fill={main}><animate attributeName="points" values={f.map((x) => x.flag).join(';')} {...wave} /></polygon>
+      <polygon points={rest.shade} fill={dark}><animate attributeName="points" values={f.map((x) => x.shade).join(';')} {...wave} /></polygon>
+      <circle cx={rest.disc.cx} cy={rest.disc.cy} r={FANION_DISC_R} fill={accent}>
+        <animate attributeName="cx" values={f.map((x) => x.disc.cx.toFixed(1)).join(';')} {...wave} />
+        <animate attributeName="cy" values={f.map((x) => x.disc.cy.toFixed(1)).join(';')} {...wave} />
+      </circle>
+    </g>
+  );
+}
+
+/**
+ * The game's emblem: the banner standing on a thick grass tile, in the given player's colours. The app icon
+ * (public/icon.svg) is the same drawing with its sky, but keeps the older square-tailed flag, still.
  */
 export function BannerTile({ colour, accent, className }: { colour: { main: string; dark: string }; accent: string; className?: string }): ReactElement {
   return (
@@ -367,9 +402,7 @@ export function BannerTile({ colour, accent, className }: { colour: { main: stri
       <ellipse cx="256" cy="392" rx="62" ry="20" fill={GROUND.grass[1]} />
       <rect x="244" y="86" width="22" height="316" rx="6" fill={accent} />
       <circle cx="255" cy="76" r="22" fill={accent} />
-      <polygon points="266,104 432,104 384,168 432,232 266,232" fill={colour.main} />
-      <polygon points="266,196 410,196 384,232 266,232" fill={colour.dark} />
-      <circle cx="330" cy="150" r="26" fill={accent} />
+      <Fanion main={colour.main} dark={colour.dark} accent={accent} />
     </svg>
   );
 }

@@ -205,9 +205,9 @@ input:focus { border-color: var(--blue); }
 .home-status { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s2); }
 /* Home sits in the middle of a tall screen, so the strip of board under the saves never floats far below them. */
 .screen.home { justify-content: safe center; }
-/* A strip of the board under the saved matches: decoration only. */
+/* An island of the board under the saved matches, a 3D picture: decoration only. */
 /* It takes the room left over, up to its own size, and gives it up first on a short screen. */
-.home-scene { display: block; width: 100%; max-width: 420px; flex: 1 1 0; min-height: 0; max-height: 166px; margin: var(--s2) auto 0; }
+.home-scene { display: block; width: 100%; max-width: 420px; height: auto; flex: 1 1 0; min-height: 0; max-height: 166px; margin: var(--s2) auto 0; object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 /* Quiet but legible: 13px, ink on the sky (8 to 1) on Home, soft ink on paper inside the Menu sheet. */
 .version { text-align: center; font-size: var(--t-s); font-weight: 650; padding: var(--s3) var(--s3) var(--s4); color: var(--ink); overflow-wrap: anywhere; }
 .menu .version { color: var(--ink-soft); padding: var(--s3) 0 0; margin: 0; }
@@ -489,6 +489,9 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 .shop { margin-top: var(--s3); scroll-margin-top: var(--s2); }
 .shop-strip { list-style: none; margin: 0; padding: 4px 4px var(--s2); display: flex; gap: var(--s2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
 .shop-strip li { flex: none; scroll-snap-align: start; display: flex; }
+/* With a mouse the strip does not snap: a scrollbar arrow's small step was pulled straight back to the same card, so
+   only quick repeated clicks moved it (David, 2026-12-15, Chromium on Windows). Fingers keep the snap. */
+@media (hover: hover) and (pointer: fine) { .shop-strip { scroll-snap-type: none; } }
 /* Every card in the row is as tall as the tallest (a two-line name), with the costs on one line along the bottom. */
 .shop-item { flex-direction: column; gap: 2px; width: 86px; min-height: 0; padding: var(--s1) var(--s1) calc(var(--s1) + var(--thick)); font-size: var(--t-xs); line-height: 1.1; }
 .shop-item[aria-pressed="true"] { --face: var(--gold); --side: var(--gold-side); }
@@ -634,6 +637,7 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 .tech-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .tech-info strong { font-weight: 850; font-size: var(--t-base); }
 .tech-info small { font-size: var(--t-xs); color: var(--ink-soft); font-weight: 600; line-height: 1.25; }
+.tech-info small.tech-short { font-weight: 750; color: var(--ink); }
 .tech-state { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; }
 .tech-state small { font-size: var(--t-xs); font-weight: 700; color: var(--ink-soft); }
 .price { display: inline-flex; align-items: center; gap: 3px; font-weight: 850; font-variant-numeric: tabular-nums; }
@@ -719,7 +723,7 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
   /* The words take the column's full width, so the title's inline-size container never collapses to zero. */
   .home-hero > div { align-self: stretch; flex: none; }
   .home-scene {
-    width: calc(100% + 2 * var(--s4)); max-width: none; aspect-ratio: 220 / 104;
+    width: calc(100% + 2 * var(--s4)); max-width: none; aspect-ratio: 1020 / 380;
     margin: var(--s3) calc(-1 * var(--s4)) 0;
   }
 }

@@ -1,43 +1,14 @@
 import type { ReactElement } from 'react';
-import type { HexKey } from '../../engine';
-import { FIGURES } from '../art/factionUnits';
-import { CityMark, ResourceMark, TerrainFeature } from '../art/features';
-import { ACCENT, playerColour } from '../art/palette';
-import type { Ground } from '../art/palette';
-import { TileBase } from '../art/tiles';
-import { depthOrder, hexToBoard } from '../board/layout';
+import strip from '../art/home-strip.webp';
 
-// A little strip of the board at the foot of Home, built from the board's own pieces: a Spartan capital and a
-// Mongol town with a soldier of each people between mountain, orchard, forest and water. Decoration only.
+// A little island of the board at the foot of Home, drawn in the 3D look (David, 2026-12-15): a Spartan capital and a
+// Mongol town with a soldier of each people between mountain, orchard, forest and water, the tiles' sides showing
+// under them. A still picture, so Home opens without the 3D engine; scripts/home3d-shots.ts renders it from the game
+// (ISLAND=1 SCALE=3 DEPTH=36). Decoration only.
 
-const SPARTANS = { colour: playerColour('spartans'), accent: ACCENT.spartans };
-const MONGOLS = { colour: playerColour('mongols'), accent: ACCENT.mongols };
-
-const TILES: readonly { k: HexKey; ground: Ground; art: () => ReactElement | null }[] = [
-  { k: '-2,0', ground: 'water', art: () => <TerrainFeature terrain="water" variant={1} /> },
-  { k: '-1,0', ground: 'rock', art: () => <TerrainFeature terrain="mountain" variant={0} /> },
-  { k: '0,0', ground: 'sand', art: () => <CityMark faction="spartans" colour={SPARTANS.colour} level={2} capital walls={false} pending={false} /> },
-  { k: '1,0', ground: 'grass', art: () => <TerrainFeature terrain="forest" variant={2} /> },
-  { k: '2,0', ground: 'sand', art: () => <CityMark faction="mongols" colour={MONGOLS.colour} level={1} capital={false} walls={false} pending={false} /> },
-  { k: '-2,1', ground: 'grass', art: () => FIGURES.hoplite(SPARTANS) },
-  { k: '-1,1', ground: 'grass', art: () => <ResourceMark resource="orchard" /> },
-  { k: '0,1', ground: 'water', art: () => <TerrainFeature terrain="water" variant={0} /> },
-  { k: '1,1', ground: 'grass', art: () => FIGURES.horseArcher(MONGOLS) },
-];
+/** The picture's own width and height, so the page keeps its room before it loads. */
+export const HOME_STRIP_SIZE = { width: 1020, height: 380 } as const;
 
 export function HomeScene(): ReactElement {
-  const sorted = [...TILES].sort((a, b) => depthOrder(a.k, b.k));
-  return (
-    <svg className="home-scene" viewBox="-132 -46 264 104" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      {sorted.map(({ k, ground, art }) => {
-        const c = hexToBoard(k);
-        return (
-          <g key={k} transform={`translate(${c.x} ${c.y})`}>
-            <TileBase ground={ground} />
-            {art()}
-          </g>
-        );
-      })}
-    </svg>
-  );
+  return <img className="home-scene" src={strip} width={HOME_STRIP_SIZE.width} height={HOME_STRIP_SIZE.height} alt="" aria-hidden="true" draggable={false} decoding="async" />;
 }
