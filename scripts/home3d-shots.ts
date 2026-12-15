@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { newRecord } from '../src/app/record';
 import type { MatchRecord } from '../src/app/record';
 import { writeSave } from '../src/app/saves';
-import { createMatch, hashState } from '../src/engine';
-import { spawnUnit } from '../src/engine/state';
+import { createMatch, freshDeeds, hashState, maxHpOf, momentumStart } from '../src/engine';
+import type { PlayerId, Unit, UnitTypeId } from '../src/engine';
 import type { City, HexKey, MatchState, Tile } from '../src/engine';
 import { deselect, frames, openApp, tapTile } from '../src/browser/harness';
 
@@ -125,9 +125,18 @@ const city = (k: HexKey, c: Partial<City>): void => {
 city(at(0, 0), { owner: 0, level: Number(process.env.SPL ?? 2), capital: true });
 city(at(2, 0), { owner: 1, level: Number(process.env.MOL ?? 1) });
 // Both with a full turn left: a unit with nothing left to do is drawn darker (spent).
-for (const u of [spawnUnit(state, 'hoplite', 0, at(-2, 1), null), spawnUnit(state, 'horseArcher', 1, at(1, 1), null)]) {
-  u.fresh = false; u.mp = 4; u.attacks = 1;
-}
+// (Built here: the app reaches the engine only through its index, and spawnUnit is not in it.)
+const unit = (type: UnitTypeId, owner: PlayerId, pos: HexKey): void => {
+  const u: Unit = {
+    id: state.nextUnitId++, type, owner, pos, hp: 0, mp: 4, bonusMp: 0, attacks: 1, home: null, enteredTurn: state.stamp,
+    moved: false, acted: false, rested: false, taunted: false, blinded: false, lure: null, fresh: false, deeds: freshDeeds(),
+    heroTraits: [], item: null, itemTurn: null, hunkered: false, momentum: momentumStart(type), turnEnded: false,
+  };
+  u.hp = maxHpOf(u);
+  state.units.push(u);
+};
+unit('hoplite', 0, at(-2, 1));
+unit('horseArcher', 1, at(1, 1));
 
 const W = 412, H = 915;
 const SCALE = Number(process.env.SCALE ?? 2);
