@@ -51,3 +51,13 @@ test('effects never take a tap', () => {
     /<g class="fx" pointer-events="none"/,
   );
 });
+
+test('rules 18: a sold unit fades without tipping over, and its coin is drawn over it', () => {
+  const html = draw([
+    { kind: 'fall', unit: 9, unitType: 'warrior', owner: 1, at: '1,0', delay: 0, sold: true },
+    { kind: 'coin', at: '1,0', delay: 0 },
+  ]);
+  expect(html).toContain('fx-fall fx-sold');
+  expect(html).toContain('data-coin-at="1,0"');
+  expect(html.indexOf('fx-coin')).toBeGreaterThan(html.indexOf('fx-sold'));
+});

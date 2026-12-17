@@ -1,5 +1,5 @@
 import type { HexKey } from './hex';
-export const RULES_VERSION = 17;   // rules 17: basic improvements cost 4, upgrades 6; the Spartan capital holds 4 units from the start
+export const RULES_VERSION = 18;   // rules 18: a unit may be sold for a third of its price (at least 1 gold)
 export type PlayerId = number;
 export type FactionId = 'spartans' | 'mongols' | 'woodland';
 export type Terrain = 'field' | 'forest' | 'mountain' | 'water';
@@ -65,7 +65,7 @@ export interface Unit {
   item: ItemId | null;                   // a carried one-use item; public
   hunkered: boolean;                     // rules 7: dug in until it moves or acts of its own accord; public
   momentum: number;                      // rules 7: a chain unit's momentum left this turn (0 for any other unit); public
-  turnEnded: boolean;                    // rules 8: a step onto or off a mountain ended its turn; nothing, not even haste, lets it move again; public
+  turnEnded: boolean;                    // rules 8: a step onto a mountain ended its turn (rules 18: after a step off one it may still attack and act); nothing, not even haste, lets it move again; public
   // rules 9: stamp of the turn it last unhunkered (absent until it first does, so older states hash as before); a unit
   // that unhunkered this turn may not hunker again this turn; public
   unhunkeredTurn?: number;
@@ -124,6 +124,7 @@ export type Action =
   | { type: 'useItem'; unit: number }
   | { type: 'hunker'; unit: number }
   | { type: 'unhunker'; unit: number }                               // rules 9: the owner ends a unit's hunker
+  | { type: 'sell'; unit: number }                                   // rules 18: the owner sells a unit in friendly territory that has not moved or acted
   | { type: 'train'; city: number; unitType: UnitTypeId }
   | { type: 'campTrain'; unit: number; unitType: UnitTypeId; to: HexKey }
   | { type: 'harvest'; at: HexKey }
@@ -156,6 +157,7 @@ export type GameEvent =
   | { type: 'usedItem'; unit: number; item: ItemId }
   | { type: 'hunkered'; unit: number }                              // rules 7
   | { type: 'hunkerEnded'; unit: number }                           // rules 7: it moved, acted or was lured; rules 9: or its owner unhunkered it
+  | { type: 'sold'; unit: number; gold: number }                    // rules 18: its owner sold it for gold (it did not die)
   | { type: 'restHealed'; unit: number; hp: number }                // rules 8: a hunkered unit healed hp at the end of its owner's turn
   | { type: 'blockaded'; city: number; enemies: number; gold: number }  // rules 8: the city's income was cut by gold as its owner's turn began
   | { type: 'connected'; city: number; capital: number }           // rules 7: roads first joined the city to the capital

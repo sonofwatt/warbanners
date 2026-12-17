@@ -43,8 +43,10 @@ test('Mongol riders pay 1 inside their own territory over a forest, but a mounta
   setTile(s, 2, 0, { terrain: 'forest' }); setTile(s, 1, 0, { terrain: 'mountain' });
   setTile(s, -1, 0, { terrain: 'mountain' });
   const h = addUnit(s, 'horseman', 1, 0, 0, { moved: true, mp: 3 });
-  expect(reachable(s, h.id)['-1,0']).toBeUndefined();               // outside the territory: a moved unit cannot climb
-  expect(reachable(s, h.id)['1,0']).toBeUndefined();                // nor inside it: relay riding never skips the climb
+  expect(reachable(s, h.id)['-1,0']).toBe(0);                       // rules 18: a moved unit climbs too, for everything left
+  expect(reachable(s, h.id)['1,0']).toBe(0);                        // inside its territory as well: relay riding never skips the climb
+  h.mp = 1;
+  expect(reachable(s, h.id)['1,0']).toBeUndefined();                // and never makes it cheaper: it needs a field's cost
   const fresh = addUnit(s, 'horseman', 1, 0, 1, { mp: 3 });
   expect(reachable(s, fresh.id)['1,0']).toBe(0);                    // a first step climbs, for everything left
   const g = addUnit(s, 'horseman', 1, 4, 0, { moved: true, mp: 3 });

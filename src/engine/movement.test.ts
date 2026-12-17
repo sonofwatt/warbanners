@@ -19,7 +19,7 @@ test('forest costs two tiles of movement, but one step is always allowed', () =>
   const w = addUnit(s, 'warrior', 0, 0, 2); setTile(s, 1, 2, { terrain: 'forest' });
   expect(reachable(s, w.id)['1,2']).toBe(0);
 });
-test('mountain needs a fresh unit and ends the move; water is closed', () => {
+test('a mountain ends the move; water is closed', () => {
   const s = blankMatch(); const k = addUnit(s, 'horseman', 0, 0, 0); give(s, 0, CONFIG.mountain.tech!);   // may climb (rules 8)
   setTile(s, 1, 0, { terrain: 'mountain' }); setTile(s, -1, 0, { terrain: 'water' });
   const r = reachable(s, k.id);
@@ -71,13 +71,13 @@ test('unknown, spent and acted units reach nothing; a retreat unit may move afte
   expect(reachable(s, addUnit(s, 'warrior', 0, 0, 2, { acted: true }).id)).toEqual({});
   expect(Object.keys(reachable(s, addUnit(s, 'horseman', 0, 0, -2, { acted: true }).id)).length).toBeGreaterThan(0);
 });
-test('a unit that has already moved may not step onto a mountain or over budget', () => {
-  const s = blankMatch(); const w = addUnit(s, 'warrior', 0, 0, 0, { moved: true, mp: 1 });
+test('a unit that has already moved may not go over budget, onto a mountain included', () => {
+  const s = blankMatch(); give(s, 0, CONFIG.mountain.tech!); const w = addUnit(s, 'warrior', 0, 0, 0, { moved: true, mp: 1 });
   setTile(s, 1, 0, { terrain: 'mountain' });
   const r = reachable(s, w.id);
   expect(r['1,0']).toBeUndefined(); expect(r['-1,0']).toBeUndefined();   // field costs 2, only 1 left
   const f = addUnit(s, 'knight', 0, 0, 2, { moved: true, mp: 6 }); setTile(s, 1, 2, { terrain: 'mountain' });
-  expect(reachable(s, f.id)['1,2']).toBeUndefined();
+  expect(reachable(s, f.id)['1,2']).toBe(0);                             // rules 18: with movement left it climbs
 });
 test('road to a city tile costs 1 for anyone', () => {
   const s = blankMatch(); const w = addUnit(s, 'warrior', 0, 0, 0, { mp: 2 });

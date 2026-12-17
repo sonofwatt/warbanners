@@ -298,7 +298,7 @@ const ui = {
   connectedToCapital: 'Connected to the capital', levelOf: 'Level {n}',
   // rules 8 (0.6.0) in two sentences, its numbers and names from CONFIG and the tables
   // rules 10 (0.8.0) in three sentences
-  whatsNew: `New in rules 17: basic improvements cost 4 gold, upgrades 6, and the Spartan capital starts with room for 4 units. A hurt unit can now Hunker until healed: Next unit passes it by until it is back to full health, and a plain Hunker stays in the round.`,
+  whatsNew: `New in rules 18: sell a unit for a third of its price, at least 1 gold, while it stands in friendly territory and has not moved or acted. Units can climb any mountain within their movement, ending their turn there, and after stepping off one they can still attack.`,
   relayRiding: 'Rides Mongol land',
   relayRidingBlurb: 'In Mongol territory the first tile it enters each turn costs the usual, and every later one only what a road costs, whether the move starts inside it or rides in. Outside it, a normal move.',
   chainEnded: 'Chain ends',
@@ -320,7 +320,7 @@ const ui = {
   wallsBlockade: `Walls: a blockade takes ${pct(CONFIG.blockade.cutWalls)}% of a walled city's income, not ${pct(CONFIG.blockade.cut)}%`,
   storesBlockade: `Every city: a blockade takes ${pct(CONFIG.blockade.cutSpartanTech)}% of its income, not ${pct(CONFIG.blockade.cut)}%`,
   harvestedBlurb: 'Already harvested, so it gives no more growth by itself, but it can still be built on.',
-  mountainBlurb: `${climbLine()}Stepping onto or off a mountain takes a unit's whole turn. From up here ranged units (${rangedNames()}) shoot ${tilesWord(CONFIG.mountain.rangeBonus)} farther, for ${longShotPercent()}% of the damage at the farthest tile, every unit sees ${tilesWord(CONFIG.mountainSightBonus)} farther, and attacks on it do less damage.`,
+  mountainBlurb: `${climbLine()}Climbing a mountain ends a unit's turn. Stepping off one, a unit moves a single tile, then may still attack or act. From up here ranged units (${rangedNames()}) shoot ${tilesWord(CONFIG.mountain.rangeBonus)} farther, for ${longShotPercent()}% of the damage at the farthest tile, every unit sees ${tilesWord(CONFIG.mountainSightBonus)} farther, and attacks on it do less damage.`,
   hunker: 'Hunker', unhunker: 'Unhunker', hunkered: 'Hunkered', braced: 'Braced',
   veiledWord: 'Veiled', veiled: 'Veiled', veiledBlurb: (turns: string) => `Hidden in smoke ${turns}, even off a forest. It ends when this unit attacks.`,
   veiledThisTurn: 'until the end of this turn', veiledNextTurn: 'until the end of your next turn',
@@ -329,6 +329,10 @@ const ui = {
   hunkeredBlurb: `Dug in: +${CONFIG.hunker.def} defence when attacked, and it heals ${CONFIG.hunker.healAtTurnEnd ? 'at the end of each of its turns' : 'at the start of its next turn'}, ${CONFIG.hunker.restBonus} more than a rest (a little even with an enemy beside it), and ${CONFIG.hunker.abilityHealBonus} more from a Heal. It ends when the unit moves or acts${CONFIG.hunker.drinkKeepsHunker ? '; drinking a draught does not end it' : ' or drinks a draught'}.`,
   // rules 9
   unhunkerHint: 'Hunkered now. Tap to come out of the hunker: it gives back no movement this turn, and the unit cannot hunker again until next turn.',
+  // rules 18
+  sell: (gold: number) => `Sell for ${gold} gold`,
+  sellConfirm: (gold: number) => `Yes, sell for ${gold} gold`,
+  sellHint: 'Sell this unit for a third of its price, at least 1 gold. Only in your land or an ally\'s, before it moves or acts this turn.',
   hunkerHeal: 'Hunker until healed',
   hunkerHealHint: 'Dig in until the unit is back to full health. Next unit passes it by while it heals; once healed it stays hunkered and is back in the round.',
   healingTag: 'Until healed',

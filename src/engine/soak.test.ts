@@ -85,7 +85,7 @@ test.each([1, 2, 3, 4, 5, 6])('seed %i: abilities in random play keep every inva
   for (let turn = 0; turn < 60 && s.winner === null; turn++) {
     const used = new Set<number>();
     for (let n = 0; n < 40; n++) {
-      const acts = legalActions(s).filter(a => a.type !== 'resign' && a.type !== 'endTurn');
+      const acts = legalActions(s).filter(a => a.type !== 'resign' && a.type !== 'endTurn' && a.type !== 'sell');   // rules 18: the placed casters are not sold off; the soak above covers sales
       if (acts.length === 0) break;
       const abilities = acts.filter(a => a.type === 'ability' && !used.has(a.unit));
       const pool = abilities.length > 0 ? abilities : acts;

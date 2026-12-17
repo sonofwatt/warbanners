@@ -157,10 +157,15 @@ function explore(s: MatchState, u: Unit): Explored {
       if (!climbs && tile.terrain === 'mountain') continue;   // rules 8: climbing needs CONFIG.mountain.tech
       let step: Step | null;
       let open = cur.open;
-      if (offMountain || (CONFIG.mountain.endsTurn && tile.terrain === 'mountain')) {
-        // rules 8: onto or off a mountain only as the first step, for everything left; it ends the turn (moveHandler).
+      if (offMountain) {
+        // rules 8: off a mountain only as the first step, for everything left, so it goes one tile and no farther.
         // Before the road and relay costs, should a city or road ever stand on a mountain.
         if (!firstStep) continue;
+        step = { cost: left, forced: true };
+      } else if (CONFIG.mountain.endsTurn && tile.terrain === 'mountain') {
+        // rules 18: a mountain within the unit's movement may be climbed, as the last step of its move: a field's cost
+        // must be left (a first step always climbs), and then nothing is; it ends the turn (moveHandler).
+        if (!firstStep && left < CONFIG.terrain.mountain.enterCost) continue;
         step = { cost: left, forced: true };
       } else if (relays && tile.cityId !== null && cityById(s, tile.cityId)?.owner === u.owner) {
         if (open) step = { cost: CONFIG.relayCost, forced: false };
@@ -206,11 +211,20 @@ export function canClimb(s: Pick<MatchState, 'players'>, player: number): boolea
   return tech === null || s.players[player]?.techs.includes(tech) === true;
 }
 
-// rules 8: does a move from `from` to `to` step onto or off a mountain, and so end the unit's turn? Takes anything with
-// tiles, so a player's view works too (the UI marks such moves).
-export function mountainStep(s: Pick<MatchState, 'tiles'>, from: HexKey, to: HexKey): boolean {
+// rules 8 and 18: what a move or a kill advance from `from` to `to` does to the unit's turn. 'climb': it ends on a
+// mountain, which ends the turn. 'descend': it leaves a mountain for other ground, which takes all its movement for the
+// turn, but not its attack or actions. null: neither. Takes anything with tiles, so a player's view works too.
+export function mountainStep(s: Pick<MatchState, 'tiles'>, from: HexKey, to: HexKey): 'climb' | 'descend' | null {
   const isPeak = (k: HexKey): boolean => hasOwn(s.tiles, k) && s.tiles[k]!.terrain === 'mountain';
-  return CONFIG.mountain.endsTurn && (isPeak(from) || isPeak(to));
+  if (!CONFIG.mountain.endsTurn) return null;
+  return isPeak(to) ? 'climb' : isPeak(from) ? 'descend' : null;
+}
+
+// Spends what a mountain step takes. Either way the unit moves no more this turn, not even with haste (turnEnded).
+export function spendMountainStep(s: MatchState, u: Unit, step: 'climb' | 'descend' | null): void {
+  if (step === null) return;
+  u.mp = 0; u.bonusMp = 0; u.turnEnded = true;
+  if (step === 'climb') { u.attacks = 0; u.acted = true; u.itemTurn = s.stamp; }
 }
 
 // rules 11, snare (here rather than in woodland.ts, which must not import state.ts): `u` has entered its tile by its own move, a lure or a kill advance. If an enemy snare is there it is
@@ -323,10 +337,8 @@ export const moveHandler: Handler<Extract<Action, { type: 'move' }>> = (s, a, ev
   u.pos = to; u.mp = left; u.moved = true; u.enteredTurn = s.stamp;
   // rules 6: a pathfinder that ends a move in the fog has spent its turn: no more moving, attacking or abilities
   if (CONFIG.closedFog && intoFog) { u.mp = 0; u.attacks = 0; u.acted = true; u.itemTurn = s.stamp; }
-  // rules 8: a step onto or off a mountain ends the turn the same way, and for good: not even haste moves it again
-  if (mountainStep(s, from, to)) {
-    u.mp = 0; u.bonusMp = 0; u.attacks = 0; u.acted = true; u.itemTurn = s.stamp; u.turnEnded = true;
-  }
+  // rules 8: a step onto a mountain ends the turn the same way; rules 18: a step off one ends only its movement
+  spendMountainStep(s, u, mountainStep(s, from, to));
   // The tiles it went through, for the board to walk it along them (never through an obstacle).
   const path = way.slice(0, (stop === undefined ? way.length : way.indexOf(stop) + 1)).map((w) => w.k);
   ev.push({ type: 'moved', unit: u.id, from, to, path });

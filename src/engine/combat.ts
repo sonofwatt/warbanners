@@ -8,7 +8,7 @@ import { applyCredits, credit, maxHpOf, mythTouched } from './heroes';
 import type { Credits } from './heroes';
 import { hunkerDef } from './hunker';
 import { cityAt, hasTrait, isEnterable, removeUnit, tileAt, unitAt, unitById } from './state';
-import { canClimb, maxMp, mountainStep, springSnare } from './movement';
+import { canClimb, maxMp, mountainStep, spendMountainStep, springSnare } from './movement';
 import { canSeeUnit, unitSight, visibleTiles } from './vision';
 import { bowShot, chargeTile, forestEyeReach, isHidden, normalRange } from './woodland';
 import { areFoes } from './teams';
@@ -282,7 +282,7 @@ const attackInner: Handler<Extract<Action, { type: 'attack' }>> = (s, a, ev) => 
   ev.push({ type: 'attacked', unit: attacker.id, target: target.id, damage, counter });
   let kills = 0;                                  // units this attack killed, for the attacker's fight deed
   let chainGranted = 0;                           // extra attacks the chain trait granted for those kills
-  let climbed = false;                            // rules 8: the advance stepped onto or off a mountain
+  let peak: ReturnType<typeof mountainStep> = null;   // rules 8: the advance stepped onto or off a mountain
   let advanced = false;                           // rules 11: the killer stepped into the tile (a snare may be there)
   const splashed: Unit[] = [];
 
@@ -306,7 +306,7 @@ const attackInner: Handler<Extract<Action, { type: 'attack' }>> = (s, a, ev) => 
     if (UNITS[attacker.type].range === 1 && !shot && !hasTrait(attacker, 'splash') && !climbBarred && isEnterable(s, tileKey) && unitAt(s, tileKey) === undefined) {
       attacker.pos = tileKey; attacker.enteredTurn = s.stamp;
       ev.push({ type: 'advanced', unit: attacker.id, from: attackerFrom, to: tileKey });
-      climbed = mountainStep(s, attackerFrom, tileKey);
+      peak = mountainStep(s, attackerFrom, tileKey);
       advanced = true;
     }
     if (paid && price > 0) ev.push({ type: 'momentum', unit: attacker.id, spent: price, left: attacker.momentum });
@@ -359,12 +359,11 @@ const attackInner: Handler<Extract<Action, { type: 'attack' }>> = (s, a, ev) => 
   attacker.acted = true;
   if (!hasTrait(attacker, 'retreat')) attacker.mp = 0;
 
-  // rules 8: a kill advance onto or off a mountain ends the turn as a climb does: no chain attack, no retreat move.
-  // The kill still counts (deeds above, momentum paid).
-  if (climbed) {
-    if (chainGranted > 0 && !chainTakenBack) ev.push({ type: 'chainEnded', unit: attacker.id });
-    attacker.mp = 0; attacker.bonusMp = 0; attacker.attacks = 0; attacker.itemTurn = s.stamp; attacker.turnEnded = true;
-  }
+  // rules 8: a kill advance onto a mountain ends the turn as a climb does: no chain attack, no retreat move. The kill
+  // still counts (deeds above, momentum paid). rules 18: one off a mountain ends only the movement: a chain goes on.
+  const climbed = peak === 'climb';
+  if (climbed && chainGranted > 0 && !chainTakenBack) ev.push({ type: 'chainEnded', unit: attacker.id });
+  spendMountainStep(s, attacker, peak);
 
   // rules 11: a kill advance onto an enemy snare springs it, after the attack's credits, so the kill and its momentum
   // count. A chain unit's chain ends there, as on a mountain advance (a snare is never on a mountain, but the advance

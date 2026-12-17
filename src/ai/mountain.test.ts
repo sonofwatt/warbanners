@@ -59,7 +59,7 @@ test('rules 8: a rider that only climbed earns no raid credit; one that acted ot
   expect(at(false) - at(true)).toBeCloseTo(PERSONAS.mongols.raid, 6);
 });
 
-test('rules 8: after a kill advance off a mountain the planner plans no second attack for the Knight, and every action is legal', () => {
+test('rules 18: after a kill advance off a mountain the planner may chain the Knight on but never moves it, and every action is legal', () => {
   for (const dial of [0.5, 0.85, 1]) for (const seed of [1, 2, 3]) {
     const s = field();
     setTile(s, 0, 0, { terrain: 'mountain' });
@@ -70,8 +70,8 @@ test('rules 8: after a kill advance off a mountain the planner plans no second a
     const plan = planTurn(input, { dial, seed, refused: [] });
     let b = believedState(input);
     for (const a of plan.actions) { const r = applyAction(b, a); expect(r.ok).toBe(true); if (!r.ok) break; b = r.state; }
-    const knightAttacks = plan.actions.filter((a) => a.type === 'attack' && a.unit === k.id);
-    expect(knightAttacks.length).toBeLessThanOrEqual(1);
+    const first = plan.actions.findIndex((a) => a.type === 'attack' && a.unit === k.id);
+    if (first >= 0) expect(plan.actions.slice(first).some((a) => a.type === 'move' && a.unit === k.id)).toBe(false);
   }
 });
 
@@ -104,4 +104,17 @@ test('rules 8: a Mongol planner with the roads tech and gold plans no road', () 
     expect(roadRefusal(s, '1,3')).toBe('your faction cannot build roads');
     expect(playLegal(s, 0, dial, seed).some((a) => a.type === 'road')).toBe(false);
   }
+});
+
+test('rules 18: moveScore knows a step off a mountain leaves the attack: it is the change in valueOf the engine gives', () => {
+  const s = field();
+  setTile(s, 0, 0, { terrain: 'mountain' });
+  const w = addUnit(s, 'warrior', 0, 0, 0);
+  addUnit(s, 'warrior', 1, 2, 0);
+  const ctx = makeCtx(s, 0, LEVEL_DIAL.normal);
+  const r = applyAction(s, { type: 'move', unit: w.id, to: '1,0' });
+  if (!r.ok) throw new Error(r.reason);
+  expect(r.state.units.find((u) => u.id === w.id)).toMatchObject({ attacks: 1, mp: 0, turnEnded: true });
+  const fresh = r.state.players[0]!.explored.length - s.players[0]!.explored.length;
+  expect(moveScore(s, ctx, w.id, '1,0', 0)).toBeCloseTo(valueOf(r.state, ctx) - valueOf(s, ctx) + 0.9 * fresh, 6);
 });

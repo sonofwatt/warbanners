@@ -2,7 +2,7 @@
 // actions; a refusal from the engine becomes a disabled command with its reason, or is hidden when it would be noise.
 import {
   CONFIG, TECHS, UNITS, maxHpOf, buildRefusal, factionUnits, buildingTech, harvestRefusal, harvestTech, rewardOptions, roadRefusal, roadTech, techPrice, trainRefusal,
-  unitCost, unitTech, wallsRefusal, wallsTech,
+  sellPrice, unitCost, unitTech, wallsRefusal, wallsTech,
 } from '../../engine';
 import type {
   AbilityId, Action, BranchId, BuildingId, FactionId, HexKey, MatchState, TechId, UnitTypeId,
@@ -34,6 +34,7 @@ const abilityIds = Object.keys(T.ability) as AbilityId[];
 
 function sameArm(a: Armed | null, b: Armed): boolean {
   if (a === null || a.kind !== b.kind) return false;
+  if (a.kind === 'sell') return true;
   return a.kind === 'ability' ? a.ability === (b as typeof a).ability : a.unitType === (b as typeof a).unitType;
 }
 
@@ -48,6 +49,13 @@ export function unitCommands(sel: Extract<Selection, { kind: 'unit' }>, state: M
     if ((ix.lures[unit.id] ?? []).includes(target)) out.push({ id: 'attack-lure', label: T.ui.attackLure, cost: null, enabled: true, why: null, action: { type: 'attack', unit: unit.id, target, lure: true }, arm: null });
     if (dash) out.push({ id: 'attack-dash', label: T.ui.attackDash, cost: null, enabled: true, why: null, action: { type: 'attack', unit: unit.id, target, dash: true }, arm: null });
     return out;
+  }
+  // rules 18: a sale cannot be taken back, so the card asks first: only the sale and Cancel show.
+  if (sel.armed?.kind === 'sell' && ix.sells.includes(unit.id)) {
+    return [
+      { id: 'sell-confirm', label: T.ui.sellConfirm(sellPrice(state, unit)), cost: null, enabled: true, why: null, action: { type: 'sell', unit: unit.id }, arm: null },
+      { id: 'sell-cancel', label: T.ui.cancel, cost: null, enabled: true, why: null, action: null, arm: null },
+    ];
   }
   const out: Command[] = [];
   // An armed command turns into Cancel, which disarms: tapping it again must not arm the same thing once more.
@@ -85,6 +93,10 @@ export function unitCommands(sel: Extract<Selection, { kind: 'unit' }>, state: M
   // rules 9: a hunkered unit shows Unhunker in the same place, drawn pressed in, so the card says it is hunkered
   if (ix.unhunkers.includes(unit.id)) {
     out.push({ id: 'unhunker', label: T.ui.unhunker, cost: null, enabled: true, why: null, action: { type: 'unhunker', unit: unit.id }, arm: null, hint: T.ui.unhunkerHint, pressed: true });
+  }
+  // rules 18: after everything else, and only while the unit has its whole turn
+  if (ix.sells.includes(unit.id)) {
+    out.push({ id: 'sell', label: T.ui.sell(sellPrice(state, unit)), cost: null, enabled: true, why: null, action: null, arm: { kind: 'sell' }, hint: T.ui.sellHint });
   }
   return out;
 }

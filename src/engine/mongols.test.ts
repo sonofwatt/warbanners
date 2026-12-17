@@ -238,7 +238,7 @@ describe('rules 8 Mongol riding', () => {
   test('the mountain rule still wins over the relay cost', () => {
     const s = home(); give(s, 0, CONFIG.mountain.tech!); setTile(s, 1, 0, { terrain: 'mountain' });
     const moved = addUnit(s, 'horseman', 0, -1, 0, { moved: true, mp: 3 });
-    expect(reachable(s, moved.id)['1,0']).toBeUndefined();
+    expect(reachable(s, moved.id)['1,0']).toBeUndefined();                      // half a tile left after its first relay tile: no climb for a relay's 1
     const h = addUnit(s, 'horseman', 0, 0, 1);
     expect(reachable(s, h.id)['1,0']).toBe(0);                                  // a first step climbs, for everything left
   });

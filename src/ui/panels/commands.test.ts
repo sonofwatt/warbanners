@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { applyAction, createMatch, legalActions, playerView, techPrice } from '../../engine';
 import type { MatchState } from '../../engine';
 import { addCity, addUnit, blankMatch, give, must } from '../../engine/testkit';
-import { indexActions } from '../interaction';
-import type { Selection } from '../interaction';
+import { indexActions, tap } from '../interaction';
+import type { Armed, Selection } from '../interaction';
 import { T } from '../text';
 import { cityCommands, techRows, tileCommands, unitCommands } from './commands';
 import type { Command } from './commands';
@@ -99,7 +99,7 @@ test('unit commands: abilities arm, a camp lists what it can train, a lure asks,
   const cix = ixOf(cs);
   const cc = unitCommands(unitSel(camp.id), cs, cix);
   expect(cc.slice(0, -1).every(c => c.id.startsWith('camp-'))).toBe(true);
-  expect(cc.at(-1)!.id).toBe('hunker');
+  expect(cc.at(-1)!.id).toBe('hunker');   // rules 18: no Sell out in neutral land
   expect(byId(cc)['camp-warrior']).toMatchObject({ cost: 2, arm: { kind: 'campTrain', unitType: 'warrior' } });
   expect(unitCommands(unitSel(taker.id), cs, cix)).toEqual([
     expect.objectContaining({ id: 'capture', action: { type: 'capture', unit: taker.id } }), expect.objectContaining({ id: 'hunker' }),
@@ -195,4 +195,20 @@ test('rules 12: a fish tile offers the Fishing boat, waiting on Boats, then for 
   });
   give(s, 0, 'boats');
   expect(byId(tileCommands('1,0', s, ixOf(s)))['build-fishery']).toMatchObject({ enabled: true, cost: 4, action: { type: 'build', at: '1,0', building: 'fishery' } });
+});
+
+test('rules 18: Sell comes last, asks first, and only the confirm sells', () => {
+  const s = blankMatch(); addCity(s, 0, 0, 0); addCity(s, 1, 3, 0);
+  const u = addUnit(s, 'knight', 0, -1, 0), moved = addUnit(s, 'warrior', 0, -1, 1, { moved: true });
+  const ix = indexActions(legalActions(s));
+  const sel = (id: number, armed: Armed | null = null) => ({ kind: 'unit', id, armed, askLure: null }) as const;
+  expect(unitCommands(sel(u.id), s, ix).at(-1)).toMatchObject({ id: 'sell', label: 'Sell for 2 gold', action: null, arm: { kind: 'sell' } });
+  expect(unitCommands(sel(moved.id), s, ix).some((c) => c.id === 'sell')).toBe(false);
+  const asked = unitCommands(sel(u.id, { kind: 'sell' }), s, ix);
+  expect(asked.map((c) => c.id)).toEqual(['sell-confirm', 'sell-cancel']);
+  expect(asked[0]!.action).toEqual({ type: 'sell', unit: u.id });
+  expect(asked[1]).toMatchObject({ action: null, arm: null });
+  // a tap on the board while it asks sells nothing and takes the question away
+  const view = playerView(s, 0);
+  expect(tap(sel(u.id, { kind: 'sell' }), { unit: null, hex: '-1,-1' }, view, ix)).toEqual({ selection: sel(u.id), action: null });
 });

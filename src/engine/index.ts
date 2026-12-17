@@ -12,6 +12,7 @@ export { abilityTargets } from './abilities';
 export { canCapture, canClaimTreasure } from './capture';
 export { canUseItem, useItemRefusal } from './items';
 export { canHunker, canUnhunker, hunkerRefusal, unhunkerRefusal } from './hunker';
+export { canSell, sellPrice, sellRefusal } from './sell';
 export { restHealAt } from './turn';
 export { freshDeeds, thresholdOf, canEarnTraits, isHero, addDeed, grantTrait, maxHpOf, mythTouched } from './heroes';
 export { trainable, unitCost, factionUnits } from './training';

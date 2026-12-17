@@ -242,8 +242,10 @@ describe('matches between two AIs end', () => {
   // Spartans first in 30 (the Mongols win both), so Mongols first gets 44, the same four rounds of margin, and
   // Spartans first keeps 41. Rules 13 (the Hoplite costs 4): Mongols first ends in round 43 and Spartans first in 47
   // (the Spartans win both), so they get 47 and 51, the same four rounds of margin. Rules 14 (a move into an unseen
-  // enemy finds it): Mongols first ends in round 54 and Spartans first in 41 (the Mongols win both), so 58 and 45.
-  test.each([['mongols', 'spartans', 58], ['spartans', 'mongols', 45]] as [FactionId, FactionId, number][])(
+  // enemy finds it): Mongols first ends in round 54 and Spartans first in 41 (the Mongols win both), so 58 and 45. Rules 18 (climbing at the end of a longer move, acting
+  // after a step off a mountain): Mongols first ends in round 37 and Spartans first in 53 (the Spartans win both), so
+  // Mongols first keeps 58 and Spartans first gets 57, the same four rounds of margin.
+  test.each([['mongols', 'spartans', 58], ['spartans', 'mongols', 57]] as [FactionId, FactionId, number][])(
     'at hard on a seeded map, %s first against %s, the match reaches a winner within %i rounds', (first, second, bound) => {
       expect(aiMatch(3, [first, second], LEVEL_DIAL.hard, bound).winner).not.toBeNull();
     }, 120_000);

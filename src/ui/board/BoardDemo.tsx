@@ -18,7 +18,7 @@ export function advance(start: MatchState, turns: number): MatchState {
   let s = start;
   let ended = 0;
   for (let i = 0; ended < turns && i < turns * MAX_ACTIONS_PER_TURN; i++) {
-    const actions = legalActions(s).filter((a) => a.type !== 'resign');
+    const actions = legalActions(s).filter((a) => a.type !== 'resign' && a.type !== 'sell');
     if (actions.length === 0) break;
     const action = actions[(i * 7) % actions.length]!;
     const r = applyAction(s, action);

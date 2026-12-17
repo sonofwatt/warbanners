@@ -5,7 +5,8 @@ import { aiInputFor, believedState } from '../ai/input';
 import type { Mark } from './board/mark';
 
 export type Hit = { unit: number | null; hex: HexKey | null };
-export type Armed = { kind: 'ability'; ability: AbilityId } | { kind: 'campTrain'; unitType: UnitTypeId };
+export type Armed = { kind: 'ability'; ability: AbilityId } | { kind: 'campTrain'; unitType: UnitTypeId }
+  | { kind: 'sell' };   // rules 18: the sale waits for its confirm button; it has no target on the board
 export type Selection =
   | { kind: 'none' }
   | { kind: 'unit'; id: number; armed: Armed | null; askLure: HexKey | null }
@@ -20,6 +21,7 @@ export interface ActionIndex {
   captures: number[]; claims: number[]; items: number[];   // items: unit ids with a legal useItem (not counted in activeUnits)
   hunkers: number[];                                       // unit ids with a legal hunker (not counted in activeUnits)
   unhunkers: number[];                                     // rules 9: hunkered unit ids with a legal unhunker (not counted in activeUnits)
+  sells: number[];                                         // rules 18: unit ids with a legal sell (not counted in activeUnits)
   campTrain: Record<number, Partial<Record<UnitTypeId, HexKey[]>>>;
   train: Record<number, UnitTypeId[]>; walls: number[]; rewards: number[];
   harvest: HexKey[]; build: Record<HexKey, BuildingId[]>; road: HexKey[]; research: TechId[];
@@ -56,7 +58,7 @@ function push<T>(map: Record<number | string, T[]>, k: number | string, v: T): v
 
 export function indexActions(actions: readonly Action[]): ActionIndex {
   const ix: ActionIndex = {
-    moves: {}, attacks: {}, lures: {}, dashes: {}, abilities: {}, captures: [], claims: [], items: [], hunkers: [], unhunkers: [], campTrain: {}, train: {},
+    moves: {}, attacks: {}, lures: {}, dashes: {}, abilities: {}, captures: [], claims: [], items: [], hunkers: [], unhunkers: [], sells: [], campTrain: {}, train: {},
     walls: [], rewards: [], harvest: [], build: {}, road: [], research: [], activeUnits: [],
   };
   const active = new Set<number>();
@@ -80,6 +82,7 @@ export function indexActions(actions: readonly Action[]): ActionIndex {
       case 'useItem': if (!ix.items.includes(a.unit)) ix.items.push(a.unit); break;
       case 'hunker': if (!ix.hunkers.includes(a.unit)) ix.hunkers.push(a.unit); break;
       case 'unhunker': if (!ix.unhunkers.includes(a.unit)) ix.unhunkers.push(a.unit); break;
+      case 'sell': if (!ix.sells.includes(a.unit)) ix.sells.push(a.unit); break;
       case 'campTrain': {
         const per = ix.campTrain[a.unit] ?? (ix.campTrain[a.unit] = {});
         const list = per[a.unitType] ?? (per[a.unitType] = []);
@@ -105,7 +108,7 @@ const isMine = (view: PlayerView, u: { owner: number } | undefined) => u !== und
 
 function armedTargets(sel: Extract<Selection, { kind: 'unit' }>, ix: ActionIndex): HexKey[] {
   const a = sel.armed;
-  if (a === null) return [];
+  if (a === null || a.kind === 'sell') return [];
   return (a.kind === 'ability' ? ix.abilities[sel.id]?.[a.ability] : ix.campTrain[sel.id]?.[a.unitType]) ?? [];
 }
 
@@ -133,10 +136,10 @@ export function marksFor(sel: Selection, view: PlayerView, ix: ActionIndex): Rec
     } else if (sel.askLure !== null) {
       marks[sel.askLure] = 'attack';
     } else {
-      // A move that ends the unit's turn: onto or off a mountain (rules 8), or a pathfinder's step into the fog (rules 6:
+      // A move that ends the unit's turn: onto a mountain (rules 8), or a pathfinder's step into the fog (rules 6:
       // the view holds only explored tiles)
       for (const h of ix.moves[sel.id] ?? []) {
-        marks[h] = mountainStep(view, u.pos, h) || !Object.hasOwn(view.tiles, h) ? 'moveEnds' : 'move';
+        marks[h] = mountainStep(view, u.pos, h) === 'climb' || !Object.hasOwn(view.tiles, h) ? 'moveEnds' : 'move';
       }
       for (const h of ix.attacks[sel.id] ?? []) marks[h] = 'attack';
     }
@@ -157,8 +160,8 @@ export function tap(sel: Selection, hit: Hit, view: PlayerView, ix: ActionIndex)
     const id = sel.id;
     const keep = (): Selection => ({ kind: 'unit', id, armed: null, askLure: null });
     if (sel.armed !== null) {
-      if (armedTargets(sel, ix).includes(hex)) {
-        const a = sel.armed;
+      const a = sel.armed;
+      if (a.kind !== 'sell' && armedTargets(sel, ix).includes(hex)) {
         const action: Action = a.kind === 'ability'
           ? { type: 'ability', unit: id, ability: a.ability, target: hex }
           : { type: 'campTrain', unit: id, unitType: a.unitType, to: hex };

@@ -25,7 +25,7 @@ export const CONFIG = deepFreeze({
   terrain: {
     field: { enterCost: 2, cover: 1 },
     forest: { enterCost: 4, cover: 1.25 },
-    mountain: { enterCost: 0, cover: 1.5 },   // 0 means "all remaining, only as the first step of a unit that has not moved"
+    mountain: { enterCost: 2, cover: 1.5 },   // rules 18: a field's cost to be in reach, then everything left is gone (mountain.endsTurn)
     water: { enterCost: null, cover: 0 },
   },
   roadCost: 1, relayCost: 1, wallsCover: 2, mountainSightBonus: 1,
@@ -34,8 +34,9 @@ export const CONFIG = deepFreeze({
   relayFirstFull: true,
   // rules 8: a ranged unit (range 2 or more) on a mountain has +rangeBonus range for its own attacks (never its
   // counter), and a shot at a target beyond its normal range does longShotScale of the damage, rounded, never below 1.
-  // With endsTurn, a step onto or off a mountain ends the unit's turn, and a unit leaves a mountain only as the first
-  // step of a move. rangeBonus 0 and endsTurn false replay rules 7; only the provenance tests turn them off.
+  // With endsTurn, a step onto a mountain ends the unit's turn. rules 18: the climb may be the last step of a longer move,
+  // and a step off a mountain takes all the movement but leaves the unit's attack and actions (both were a first step
+  // only, and both ended the turn, in rules 8 to 17). rangeBonus 0 and endsTurn false replay rules 7; only the provenance tests turn them off.
   // tech: a unit steps onto a mountain (by a move or a kill advance) only once its owner has researched it; stepping
   // off needs none. null replays rules 7 (no tech needed).
   mountain: { rangeBonus: 1, longShotScale: 0.8, endsTurn: true, tech: 'prospecting' as TechId | null },
@@ -89,6 +90,9 @@ export const CONFIG = deepFreeze({
   // rules 9, unhunker: the owner may end a unit's hunker on their turn (CONFIG.hunker.unhunker). Off replays rules 8
   // (no such action); only the provenance tests turn it off.
   hunker: { on: true, def: 1, restBonus: 1, abilityHealBonus: 1, besideEnemyShare: 0.5, healAtTurnEnd: true, drinkKeepsHunker: true, unhunker: true },
+  // rules 18, sell: a unit sells for its owner's price over divisor, rounded down, but at least min gold
+  // (src/engine/sell.ts). Off replays rules 17 (no such action).
+  sell: { on: true, divisor: 3, min: 1 },
   // rules 7, phalanx brace: a phalanx unit with at least `mates` friendly phalanx units beside it is braced. Against a
   // chain attacker it has +def defence (before cover), and it costs the momentum bracedPrice in place of its own price.
   brace: { mates: 2, def: 2 },
@@ -183,6 +187,7 @@ export const CONFIG = deepFreeze({
   counterFactor: number; steadfastFactor: number; damageScale: number; splashDivisor: number;
   restHeal: { home: number; neutral: number; enemy: number }; abilityHeal: number; hastenMp: number; phalanxMax: number; phalanxBonus: number; tauntRange: number; inspireAtk: number; dustStormRange: number;
   hunker: { on: boolean; def: number; restBonus: number; abilityHealBonus: number; besideEnemyShare: number; healAtTurnEnd: boolean; drinkKeepsHunker: boolean; unhunker: boolean };
+  sell: { on: boolean; divisor: number; min: number };
   brace: { mates: number; def: number };
   momentum: { start: Partial<Record<UnitTypeId, number>>; price: Record<UnitTypeId, number>; bracedPrice: number };
   treasure: {

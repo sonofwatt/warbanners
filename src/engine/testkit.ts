@@ -99,7 +99,8 @@ export function randomPlayoutLog(seed: number, playerTurns: number): { state: Ma
   };
   for (let turns = 0; s.winner === null && turns < playerTurns; turns++) {
     for (let n = 0; n < MAX_ACTIONS_PER_TURN && s.winner === null; n++) {
-      const acts = legalActions(s).filter((a) => a.type !== 'resign' && a.type !== 'endTurn');
+      // never a sale: a player choosing at random would sell its army (soak.test.ts covers sales)
+      const acts = legalActions(s).filter((a) => a.type !== 'resign' && a.type !== 'endTurn' && a.type !== 'sell');
       if (acts.length === 0) break;
       const [i, next] = rngInt(pick, acts.length);
       pick = next;

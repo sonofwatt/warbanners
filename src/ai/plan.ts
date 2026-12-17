@@ -81,9 +81,10 @@ function actionKey(a: Action): string {
 // Could this unit kill a seen enemy this turn, judged by the damage formula alone (no probe)?
 function canKillThisTurn(b: MatchState, u: Unit): boolean {
   if (u.fresh || u.attacks <= 0 || UNITS[u.type].atk === 0 || UNITS[u.type].range === 0) return false;
-  // rules 8: a unit on a mountain ends its turn if it steps off, so it strikes only from where it stands
+  // rules 18: a unit on a mountain steps off one tile at most, and may strike from there (one that has moved cannot)
   const perched = CONFIG.mountain.endsTurn && b.tiles[u.pos]?.terrain === 'mountain';
-  const reach = canMove(u) && !perched ? u.mp / 2 + UNITS[u.type].range : attackReach(b, u);
+  const reach = !canMove(u) ? attackReach(b, u)
+    : perched ? Math.max(attackReach(b, u), u.moved || has(u, 'siege') ? 0 : 1 + UNITS[u.type].range) : u.mp / 2 + UNITS[u.type].range;
   const at = parseKey(u.pos);
   const atk = attackOf(b, u) * healthFactor(u);
   return b.units.some((e) => foe(b, e.owner, u.owner) && distance(at, parseKey(e.pos)) <= reach

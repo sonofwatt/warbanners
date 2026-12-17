@@ -23,7 +23,7 @@ If this file and the engine's data files disagree, the data files are wrong.
 |---|---|---|---|
 | Field | 2 | 1 | |
 | Forest | 4 | 1.25 | |
-| Mountain | all remaining, only as the first step of a unit that has not moved this turn; ends the unit's turn (rules 8). Since rules 8 only a player who has researched `prospecting` (`CONFIG.mountain.tech`) may step onto one | 1.5 | A unit standing here sees 1 tile farther. A ranged unit here shoots 1 tile farther (section 10). Stepping off is also a first step only and ends the turn (section 9), and needs no tech |
+| Mountain | 2 to be in reach, then all remaining; ends the unit's turn (rules 18; only as a first step in rules 8 to 17). Since rules 8 only a player who has researched `prospecting` (`CONFIG.mountain.tech`) may step onto one | 1.5 | A unit standing here sees 1 tile farther. A ranged unit here shoots 1 tile farther (section 10). Stepping off goes one tile and takes all the movement, but not the attack or actions (section 9), and needs no tech |
 | Water | cannot enter | | Ships arrive in stage 4 |
 | Road to road | 1 | | Both the tile left and the tile entered have a road or a city |
 | City tile | 2 | 1.5 (2 with Walls, 2 for a Spartan city) | Cover applies to the owner's unit only |
@@ -75,7 +75,7 @@ centre `(0,0)` is always a plain field.
 
 Players alternate. On your turn, in any order and any number of times while legal:
 move, attack, use an ability, hunker (since rules 7, see 11) or unhunker (since rules 9), capture, claim a
-treasure, train, harvest, build, lay a road, build walls, research, choose a city
+treasure, sell a unit (since rules 18), train, harvest, build, lay a road, build walls, research, choose a city
 reward. Then end the turn.
 
 At the start of each of your turns except your first: you are paid income, and your
@@ -242,17 +242,19 @@ The Sellsword joins only from a treasure: see stage 2 (`stage2-rules.md` section
 - Mountains (since rules 8): a unit may step onto a mountain only if its owner has
   researched `prospecting` (`CONFIG.mountain.tech`; without it a mountain is closed to
   that player's units, for moves and kill advances alike). Stepping off needs no
-  tech. A step onto a mountain uses all the movement left and
-  is allowed only as the first step of a unit that has not moved this turn (as
-  before), and a step off a mountain is allowed only the same way: as the first step
-  of a unit that has not moved this turn, for all its movement. Either step ends the
-  unit's turn: it has no movement and no attacks left, and may not use an ability,
-  hunker, capture, claim a treasure or drink a draught this turn. So no move passes
-  over a mountain, and a unit cannot step down and attack in one turn. Nothing lets
+  tech. Since rules 18 a unit may climb any mountain within its movement: the climb
+  needs a field's cost (2) left, or is the unit's first step, and is always the last
+  step of the move. It ends the unit's turn: it has no movement and no attacks left,
+  and may not use an ability, hunker, capture, claim a treasure or drink a draught
+  this turn. A step off a mountain goes to a tile next to it and no farther: it takes
+  all the movement, for a unit that has not moved this turn. The unit may then attack
+  or act as its own rules allow (a Catapult still cannot attack after moving). From
+  one mountain to the next is a climb. No move passes over a mountain. (In rules 8 to
+  17 a climb was a first step only, and a step off ended the turn too.) Nothing lets
   it skip this: not roads, relay riders, riding by territory, the forest rule for
-  mounted units, a bonus or haste (a unit whose turn ended this way cannot be
+  mounted units, a bonus or haste (a unit that has climbed or stepped off this turn cannot be
   hastened). A unit on a mountain may still attack or act from it without moving;
-  one with `retreat` may then step off, which ends its turn. Units placed, pushed or
+  one with `retreat` may then step off one tile. Units placed, pushed or
   lured onto or off a mountain are not moving: nothing changes for them. Mapgen never
   puts a capital, village, city or treasure on a mountain, and roads cannot be built
   on one.
@@ -289,9 +291,10 @@ the attacker still cannot move after attacking unless it has `retreat`, a Knight
 `chain` attack is made from the new tile, and the step counts as entering the tile
 this turn (so it cannot capture or claim a treasure there until a later turn).
 Attackers with range 2 or more never move in, and neither does anyone for a unit
-killed by splash. Since rules 8 an advance onto or off a mountain ends the attacker's
+killed by splash. Since rules 8 an advance onto a mountain ends the attacker's
 turn as a climb does (no chain attack and no retreat move after it); the kill still
-counts.
+counts. Since rules 18 an advance off a mountain takes the movement only, so a chain
+goes on.
 
 Ranged units on a mountain (since rules 8): a unit whose type has range 2 or more
 (Archer, Horse Archer, Catapult) has +1 range for its own attacks while it stands on
@@ -332,7 +335,7 @@ Worked examples (all at full health on a field unless said):
 | steadfast | Counter-attack factor 1.25 in place of 0.75 |
 | doubleStrike | Two attacks per turn |
 | retreat | Keeps its remaining movement after attacking |
-| chain | Each kill gives one more attack this turn, except a kill whose advance steps onto or off a mountain, which ends the turn (rules 8). Since rules 7 the unit has momentum (Knight 7, Khan's Guard 8 at the start of each of its owner's turns): each kill costs the dead unit's price, and only a kill it can pay for gives the extra attack; an attack it cannot pay for does 1 less damage per missing point (at least 1) and ends the chain. See stage2-rules.md, section 9 (rules 5 to 6: each kill cost 2 health instead) |
+| chain | Each kill gives one more attack this turn, except a kill whose advance steps onto a mountain, which ends the turn (rules 8; off one too before rules 18). Since rules 7 the unit has momentum (Knight 7, Khan's Guard 8 at the start of each of its owner's turns): each kill costs the dead unit's price, and only a kill it can pay for gives the extra attack; an attack it cannot pay for does 1 less damage per missing point (at least 1) and ends the chain. See stage2-rules.md, section 9 (rules 5 to 6: each kill cost 2 health instead) |
 | splash | Enemy units next to the target take half the damage dealt to the target, rounded, at least 1. No counter from them |
 | siege | Cannot attack on a turn it has moved, cannot move after attacking, never counter-attacks |
 | mounted | A tag other rules refer to |
@@ -840,6 +843,19 @@ The Woodland Nations, a third faction (section 15). Spartans and Mongols play as
 - The Spartan capital starts with room for 4 units (a playtester wanted four units before any growth): one extra
   unit room on top of its level 2 (`capitalStartCapacity`), kept by that city like a capacity reward. Its income
   and growth are unchanged, and the other factions' capitals are unchanged.
+
+## Rules 18 changes (2026-12-16, app 0.17.0)
+
+- A unit can be sold (David): its owner is paid a third of what it costs that owner to train (the mounted discount
+  counts), rounded down, and at least 1 gold. So Knights and Catapults at 6 pay 2, everything cheaper pays 1, and a
+  unit that cannot be bought (a champion, a Sellsword) pays 1. Health and hero traits change nothing.
+- It sells only in friendly territory, its owner's or a living ally's (David), and only in place of its turn: not
+  after it moved or acted, and not on the turn it was trained. A hunkered unit may be sold. It leaves the board at once, frees its city's room, and counts as no
+  one's kill. The AI does not sell units.
+- Mountains (David): a unit may climb any mountain within its movement, not only one next to where it starts. The
+  climb still ends its turn, whatever movement is left. A unit that leaves a mountain moves one tile and no farther,
+  but may then attack or act if its own rules allow (sections 2, 9 and 10). A kill advance off a mountain no longer
+  ends a Knight's chain.
 
 ## Four to six players (2026-12-05, app 0.13.0)
 

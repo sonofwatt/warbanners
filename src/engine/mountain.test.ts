@@ -142,7 +142,7 @@ describe('rules 8: climbing ends the turn', () => {
     const t = must(applyAction(s, move(p.id, '1,0')));
     expect(legalActions(t).filter((x) => 'unit' in x && x.unit === p.id)).toEqual([]);
   });
-  test('a unit on a mountain may step off only as a first step, and that ends its turn', () => {
+  test('rules 18: a unit steps off a mountain one tile only, and may still attack from there', () => {
     const s = field();
     setTile(s, 0, 0, { terrain: 'mountain' });
     const h = addUnit(s, 'horseman', 0, 0, 0);
@@ -150,12 +150,48 @@ describe('rules 8: climbing ends the turn', () => {
     expect(Object.keys(opts).sort()).toEqual(['-1,0', '-1,1', '0,-1', '0,1', '1,-1', '1,0']);
     expect(Object.values(opts).every((v) => v === 0)).toBe(true);
     const t = must(applyAction(s, move(h.id, '1,0')));
-    expect(unitById(t, h.id)).toMatchObject({ pos: '1,0', mp: 0, attacks: 0, acted: true, turnEnded: true });
+    expect(unitById(t, h.id)).toMatchObject({ pos: '1,0', mp: 0, attacks: 1, acted: false, turnEnded: true });
     expect(reachable(t, h.id)).toEqual({});
     addUnit(t, 'warrior', 1, 2, 0);
-    expect(attackTargets(t, h.id)).toEqual([]);
+    expect(attackTargets(t, h.id)).toEqual(['2,0']);
+    const hit = must(applyAction(t, attack(h.id, '2,0')));
+    expect(reachable(hit, h.id)).toEqual({});             // it retreats no farther: the step down took its movement
   });
-  test('a unit that already moved cannot step onto or off a mountain', () => {
+  test('rules 18: after stepping off, the unit rules still hold: a Piper heals, a Catapult cannot shoot', () => {
+    const s = field();
+    setTile(s, 0, 0, { terrain: 'mountain' });
+    const p = addUnit(s, 'piper', 0, 0, 0);
+    addUnit(s, 'warrior', 0, 2, 0, { hp: 3 });
+    const t = must(applyAction(s, move(p.id, '1,0')));
+    expect(legalActions(t)).toContainEqual({ type: 'ability', unit: p.id, ability: 'heal', target: '2,0' });
+    const s2 = field();
+    setTile(s2, 0, 0, { terrain: 'mountain' });
+    const c = addUnit(s2, 'catapult', 0, 0, 0);
+    addUnit(s2, 'warrior', 1, 3, 0);
+    expect(attackTargets(must(applyAction(s2, move(c.id, '1,0'))), c.id)).toEqual([]);
+  });
+  test('rules 18: from mountain to mountain is a climb, so it ends the turn', () => {
+    const s = field();
+    setTile(s, 0, 0, { terrain: 'mountain' }); setTile(s, 1, 0, { terrain: 'mountain' });
+    const a = addUnit(s, 'archer', 0, 0, 0);
+    expect(unitById(must(applyAction(s, move(a.id, '1,0'))), a.id)).toMatchObject({ mp: 0, attacks: 0, acted: true, turnEnded: true });
+  });
+  test('rules 18: a mountain within the movement is climbed as the last step of a move, and never passed over', () => {
+    const s = field();
+    setTile(s, 2, 0, { terrain: 'mountain' });
+    const h = addUnit(s, 'horseman', 0, 0, 0);            // 2 tiles of movement
+    expect(reachable(s, h.id)['2,0']).toBe(0);
+    expect(unitById(must(applyAction(s, move(h.id, '2,0'))), h.id)).toMatchObject({ pos: '2,0', mp: 0, attacks: 0, turnEnded: true });
+    const k = field();
+    setTile(k, 1, 0, { terrain: 'mountain' }); setTile(k, 3, 0, { terrain: 'mountain' });
+    for (const [q, r] of [[0, 1], [1, -1]] as const) setTile(k, q, r, { terrain: 'water' });
+    const kn = addUnit(k, 'knight', 0, 0, 0);
+    expect(reachable(k, kn.id)['1,0']).toBe(0);
+    expect(reachable(k, kn.id)['2,0']).toBeUndefined();   // the only short way is over the mountain
+    const w = addUnit(s, 'warrior', 0, 0, 1);             // 1 tile of movement: a mountain 2 tiles off is out of reach
+    expect(reachable(s, w.id)['2,0']).toBeUndefined();
+  });
+  test('a unit that already moved cannot step off a mountain, and climbs only with a tile of movement left', () => {
     const s = field();
     setTile(s, 0, 0, { terrain: 'mountain' });
     setTile(s, 2, 1, { terrain: 'mountain' });
@@ -163,6 +199,8 @@ describe('rules 8: climbing ends the turn', () => {
     expect(reachable(s, on.id)).toEqual({});
     const off = addUnit(s, 'horseman', 0, 1, 1);
     const t = must(applyAction(s, move(off.id, '1,2')));
+    expect(reachable(t, off.id)['2,1']).toBe(0);          // rules 18: one tile of its two is left
+    unitById(t, off.id)!.mp = 1;                          // half a tile: not within its movement
     expect(Object.keys(reachable(t, off.id))).not.toContain('2,1');
     // a Knight with 6 half-points never passes over a mountain
     const s2 = field();
@@ -211,8 +249,8 @@ describe('rules 8: climbing ends the turn', () => {
   });
 });
 
-describe('rules 8: a kill advance onto or off a mountain ends the turn', () => {
-  test('a Knight on a mountain kills, advances off, and its turn ends: no chain attack', () => {
+describe('rules 8 and 18: a kill advance onto a mountain ends the turn, one off a mountain the movement', () => {
+  test('rules 18: a Knight on a mountain kills, advances off and chains on, but moves no more', () => {
     const s = field();
     setTile(s, 0, 0, { terrain: 'mountain' });
     const k = addUnit(s, 'knight', 0, 0, 0);
@@ -221,9 +259,10 @@ describe('rules 8: a kill advance onto or off a mountain ends the turn', () => {
     const r = applyAction(s, attack(k.id, '1,0'));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.events.map((e) => e.type)).toEqual(expect.arrayContaining(['died', 'advanced', 'chainEnded']));
-    expect(unitById(r.state, k.id)).toMatchObject({ pos: '1,0', attacks: 0, mp: 0, acted: true, turnEnded: true });
-    expect(attackTargets(r.state, k.id)).toEqual([]);
+    expect(r.events.map((e) => e.type)).toEqual(expect.arrayContaining(['died', 'advanced']));
+    expect(r.events.some((e) => e.type === 'chainEnded')).toBe(false);
+    expect(unitById(r.state, k.id)).toMatchObject({ pos: '1,0', attacks: 1, mp: 0, acted: true, turnEnded: true });
+    expect(attackTargets(r.state, k.id)).toEqual(['2,0']);
     expect(reachable(r.state, k.id)).toEqual({});
   });
   test('a Knight kills a unit on a mountain and advances onto it: its turn ends, and the paid momentum stays paid', () => {

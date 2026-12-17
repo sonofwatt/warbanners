@@ -23,7 +23,7 @@ const play = (a: Action): void => {
 
 while (s.winner === null && turns < maxTurns) {
   for (let n = 0; n < MAX_ACTIONS_PER_TURN && s.winner === null; n++) {
-    const acts = legalActions(s).filter((a) => a.type !== 'resign' && a.type !== 'endTurn');
+    const acts = legalActions(s).filter((a) => a.type !== 'resign' && a.type !== 'sell' && a.type !== 'endTurn');
     if (acts.length === 0) break;
     const [i, next] = rngInt(pick, acts.length);
     pick = next;

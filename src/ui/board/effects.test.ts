@@ -5,7 +5,7 @@ import { CONFIG, applyAction, playerView } from '../../engine';
 import type { GameEvent, MatchState } from '../../engine';
 import { addCity, addUnit, blankMatch } from '../../engine/testkit';
 import { T } from '../text';
-import { EFFECT_MS, MAX_TOTAL_MS, TREASURE_TEXT_MS, claimsOf, effectsFor, seenBy, watchMs } from './effects';
+import { EFFECT_MS, MAX_TOTAL_MS, SOLD_MS, TREASURE_TEXT_MS, claimsOf, effectsFor, seenBy, watchMs } from './effects';
 import { TURN_LEAD_MS } from './motion';
 
 /** Every unit in either state: for the tests about tiles, where every unit is in sight. */
@@ -389,4 +389,23 @@ test('rules 11: a smoke shows a cloud over each friend it veiled and the word on
   expect(fx.filter((f) => f.kind === 'smoke').map((f) => f.at).sort()).toEqual(['0,0', '1,0', '2,0']);
   expect(fx.find((f) => f.kind === 'number')).toMatchObject({ at: '1,0', text: T.ui.veiledWord, tone: 'smoke' });
   expect(effectsFor(r.events, s, r.state, all, ids, 1)).toEqual([]);
+});
+
+test('rules 18: a sold unit fades where it stood as a coin floats up, for whoever could see it', () => {
+  const s = blankMatch(); addCity(s, 0, 0, 0); addCity(s, 1, 0, -3);
+  const u = addUnit(s, 'warrior', 0, 1, 0);
+  const r = applyAction(s, { type: 'sell', unit: u.id });
+  if (!r.ok) throw new Error(r.reason);
+  const all = new Set(Object.keys(s.tiles));
+  const fx = effectsFor(r.events, s, r.state, all, everyone(s, r.state), 0);
+  expect(fx).toEqual([
+    { kind: 'fall', unit: u.id, unitType: 'warrior', owner: 0, at: '1,0', delay: 0, sold: true },
+    { kind: 'coin', at: '1,0', delay: 0 },
+  ]);
+  expect(watchMs(r.events, s, r.state, 0)).toBe(SOLD_MS);
+  // the tile went dark with the sale: still watched by one who saw it before
+  expect(effectsFor(r.events, s, r.state, new Set(), everyone(s, r.state), 0, all)).toHaveLength(2);
+  // out of sight, or hidden from the viewer: nothing at all, so a sale tells a rival nothing
+  expect(effectsFor(r.events, s, r.state, new Set(), everyone(s, r.state), 1, new Set())).toEqual([]);
+  expect(effectsFor(r.events, s, r.state, all, new Set(), 1)).toEqual([]);
 });

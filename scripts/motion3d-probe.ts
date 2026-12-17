@@ -21,7 +21,7 @@ function playout(seedN: number, turnsN: number): MatchState {
   const next = (n: number): number => { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r % n; };
   for (let t = 0; t < turnsN && st.winner === null; t++) {
     for (let k = 0; k < 40 && st.winner === null; k++) {
-      const acts = legalActions(st).filter((a) => a.type !== 'resign' && a.type !== 'endTurn');
+      const acts = legalActions(st).filter((a) => a.type !== 'resign' && a.type !== 'sell' && a.type !== 'endTurn');
       if (acts.length === 0) break;
       const res = applyAction(st, acts[next(acts.length)]!);
       if (res.ok) st = res.state;

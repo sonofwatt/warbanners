@@ -25,8 +25,11 @@ const place = (k: HexKey): string => {
   return `translate(${r2(p.x)} ${r2(p.y)})`;
 };
 
-/** What is drawn as its own shape: numbers always, falls and bursts only with motion. A lunge moves the unit itself, and a move is the board's slide. */
-const drawn = (f: Effect, still: boolean): boolean => f.kind === 'number' || (!still && f.kind !== 'lunge' && f.kind !== 'move');
+/** rules 18: where a sold unit's coin starts, over the figure's chest. */
+const COIN_Y = -FIGURE_H * 0.6;
+
+/** What is drawn as its own shape: numbers and a sale's coin always, falls and bursts only with motion. A lunge moves the unit itself, and a move is the board's slide. */
+const drawn = (f: Effect, still: boolean): boolean => f.kind === 'number' || f.kind === 'coin' || (!still && f.kind !== 'lunge' && f.kind !== 'move');
 
 /**
  * Plays one action's effects inside the board's camera group, each removed when its
@@ -123,8 +126,21 @@ export function Effects(p: { effects: readonly Effect[]; factions: readonly Fact
           const faction = p.factions[f.owner];
           if (faction === undefined) return null;
           body = (
-            <g className="fx-fall" style={style} onAnimationEnd={end(i)} data-fall={f.unitType} data-fall-owner={f.owner} data-fall-at={f.at} data-fall-key={i}>
+            <g className={f.sold === true ? 'fx-fall fx-sold' : 'fx-fall'} style={style} onAnimationEnd={end(i)} data-fall={f.unitType} data-fall-owner={f.owner} data-fall-at={f.at} data-fall-key={i}>
               {FIGURES[f.unitType]({ colour: seatColour(p.factions, f.owner), accent: seatAccent(p.factions, f.owner) })}
+            </g>
+          );
+        } else if (f.kind === 'coin') {
+          // rules 18: the coin turns on its upright axis as it rises; held still when less motion is asked for.
+          body = (
+            <g className={`fx-coin${still ? ' fx-still' : ''}`} style={style} onAnimationEnd={end(i)} data-coin-at={f.at}>
+              <g transform={`translate(0 ${r2(COIN_Y)})`}>
+                <g className="fx-coin-face" style={{ animationDelay: style.animationDelay, animationDuration: style.animationDuration }}>
+                  <circle r={7.5} fill="#F2C230" stroke="#5A3D0A" strokeWidth={1.6} />
+                  <circle r={4.9} fill="#FFDF6B" stroke="#C48F14" strokeWidth={1.2} />
+                  <path d="M-2.6 -2.2 A3.4 3.4 0 0 1 1 -3.2" fill="none" stroke="#FFF6CF" strokeWidth={1.3} strokeLinecap="round" />
+                </g>
+              </g>
             </g>
           );
         } else if (f.kind === 'smoke') {

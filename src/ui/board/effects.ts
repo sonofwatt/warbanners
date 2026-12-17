@@ -12,7 +12,10 @@ export type Effect =
   // A unit seen to change tile (a move, a lure, an advance after a kill): drawn by the board's slide, not here. The
   // delay lets an advance wait for the blow that cleared the tile; it takes no slot, so it moves no other effect.
   | { kind: 'move'; unit: number; unitType: UnitTypeId; from: HexKey; to: HexKey; delay: number; path?: HexKey[] }   // path: the tiles it walks through, ending on `to`
-  | { kind: 'fall'; unit: number; unitType: UnitTypeId; owner: PlayerId; at: HexKey; delay: number }
+  // `sold` (rules 18): the unit was sold, so its figure stands where it was and fades away, with no tipping over.
+  | { kind: 'fall'; unit: number; unitType: UnitTypeId; owner: PlayerId; at: HexKey; delay: number; sold?: true }
+  // rules 18: the gold coin that floats up from a unit as it is sold, and fades out.
+  | { kind: 'coin'; at: HexKey; delay: number }
   | { kind: 'burst'; at: HexKey; tone: 'build' | 'capture' | 'level' | 'treasure'; delay: number }
   // rules 11: a Smoke Keeper's smoke, a grey cloud swelling over a unit it veiled. Shown to the smoke's owner only.
   | { kind: 'smoke'; at: HexKey; delay: number };
@@ -26,8 +29,10 @@ export const TREASURE_TEXT_MS = EFFECT_MS * 3;
 /** How long one effect plays: its own time, or EFFECT_MS. */
 /** A smoke cloud swells and hangs a while before it thins, so the player sees who it hid. */
 export const SMOKE_MS = 1100;
+/** rules 18: how long a sold unit takes to fade, and its coin to float up and fade out. */
+export const SOLD_MS = 1200;
 /** How long one effect plays: its own time, or EFFECT_MS. */
-export const effectMs = (f: Effect): number => (f.kind === 'number' ? f.ms ?? EFFECT_MS : f.kind === 'smoke' ? SMOKE_MS : f.kind === 'lunge' && f.via !== undefined ? DASH_MS : EFFECT_MS);
+export const effectMs = (f: Effect): number => (f.kind === 'coin' || (f.kind === 'fall' && f.sold === true) ? SOLD_MS : f.kind === 'number' ? f.ms ?? EFFECT_MS : f.kind === 'smoke' ? SMOKE_MS : f.kind === 'lunge' && f.via !== undefined ? DASH_MS : EFFECT_MS);
 const STEP_MS = 120;
 const COUNTER_MS = 150;
 
@@ -173,6 +178,14 @@ export function effectsFor(
         if (u && watched(at) && known(u.id)) mine.push({ kind: 'fall', unit: u.id, unitType: u.type, owner: u.owner, at, delay });
         break;
       }
+      case 'sold': {                       // rules 18: the unit fades away as a gold coin floats up from it
+        const u = before.units.find((x) => x.id === e.unit);
+        const at = unitPos(e.unit);
+        if (u && watched(at) && known(u.id)) {
+          mine.push({ kind: 'fall', unit: u.id, unitType: u.type, owner: u.owner, at, delay, sold: true }, { kind: 'coin', at, delay });
+        }
+        break;
+      }
       case 'ability': {
         if (e.ability === 'smoke') {
           // Each friend the smoke veiled gets a cloud, and a word over the tile aimed at. The other side sees nothing:
@@ -250,7 +263,7 @@ export function effectsFor(
         break;
     }
     // Only effects on visible tiles count, so a hidden event leaves no gap in the timing. A move takes no slot.
-    const shown = mine.filter((f) => f.kind === 'lunge' || f.kind === 'move' || (f.kind === 'fall' || (f.kind === 'number' && f.tone === 'hurt') ? watched(f.at) : seen(f.at)));
+    const shown = mine.filter((f) => f.kind === 'lunge' || f.kind === 'move' || (f.kind === 'fall' || f.kind === 'coin' || (f.kind === 'number' && f.tone === 'hurt') ? watched(f.at) : seen(f.at)));
     if (shown.length > 0) {
       out.push(...shown);
       if (shown.some((f) => f.kind !== 'move')) slot += 1;

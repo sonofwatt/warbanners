@@ -63,7 +63,7 @@ async function startMatch(page: Page): Promise<void> {
  */
 async function slide(page: Page, from: string, to: string): Promise<void> {
   await tapTile(page, from);
-  // Every move off a mountain ends the turn (rules 8), so a unit on one has only moveEnds marks.
+  // A climb has its own mark (moveEnds), so a unit hemmed in by mountains has only those.
   await page.locator(`[data-mark="move"], [data-mark="moveEnds"]`).first().waitFor({ state: 'attached' });
   await page.evaluate(() => {
     const w = window as unknown as { unitNode: Element | null; track: { x: number; y: number }[]; tracking: boolean };

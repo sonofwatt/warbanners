@@ -494,9 +494,12 @@ export function valueOf(b: MatchState, ctx: Ctx): number {
 export function moveScore(b: MatchState, ctx: Ctx, unitId: number, to: HexKey, mpLeft: number): number {
   const u = b.units.find((x) => x.id === unitId);
   if (u === undefined) throw new Error(`no unit ${unitId}`);
-  // rules 8: a step onto or off a mountain ends the unit's turn as the engine ends it, so it cannot attack after it
-  const moved: Unit = mountainStep(b, u.pos, to)
+  // rules 8: a step onto a mountain ends the unit's turn as the engine ends it, so it cannot attack after it; rules 18: a
+  // step off one ends its movement only
+  const peak = mountainStep(b, u.pos, to);
+  const moved: Unit = peak === 'climb'
     ? { ...u, pos: to, mp: 0, bonusMp: 0, attacks: 0, moved: true, acted: true, itemTurn: b.stamp, turnEnded: true }
+    : peak === 'descend' ? { ...u, pos: to, mp: 0, bonusMp: 0, moved: true, turnEnded: true }
     : { ...u, pos: to, mp: mpLeft, moved: true };
   const there = parseKey(to);
   const after = b.units.map((x) => (x.id === unitId ? moved : x));

@@ -826,6 +826,12 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 /* The fallen unit is already gone from the board: its figure stands in its place until its fall begins. */
 .fx-fall { animation-name: fx-fall; animation-fill-mode: both; }
 .fx-burst { animation-name: fx-burst; }
+/* rules 18: a sold unit stands and fades away, while a gold coin floats up from it, turning, and fades out. */
+.fx-sold { animation-name: fx-sold; }
+.fx-coin { opacity: 0; animation-name: fx-coin; animation-fill-mode: forwards; animation-timing-function: ease-out; }
+.fx-coin.fx-still { animation-name: fx-coin-still; }
+.fx-coin-face { animation-name: fx-coin-turn; animation-timing-function: linear; }
+.fx-still .fx-coin-face { animation-name: none; }
 .fx-build { fill: #FFFFFF; }
 .fx-capture { fill: #FFC81A; }
 .fx-level { fill: #FFE680; }
@@ -841,6 +847,10 @@ select.seat-kind:focus-visible { outline: 3px solid var(--ink); outline-offset: 
 @keyframes fx-rise { 0% { opacity: 1; transform: translate(0, 4px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -16px); } }
 @keyframes fx-hold { 0%, 100% { opacity: 1; } }
 @keyframes fx-fall { 0% { opacity: 1; transform: rotate(0deg); } 40% { opacity: 1; } 100% { opacity: 0; transform: rotate(80deg); } }
+@keyframes fx-sold { 0% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes fx-coin { 0% { opacity: 0; transform: translate(0, 6px); } 12% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -34px); } }
+@keyframes fx-coin-still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-coin-turn { 0%, 50%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(0.15); } }
 @keyframes fx-burst { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.8); } }
 
 /* The demo board (?board=<seed>), a developer page. */

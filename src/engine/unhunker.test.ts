@@ -43,7 +43,7 @@ test('ends the hunker and nothing else: no movement or attacks back, not acting,
   expect(r.events).toEqual([{ type: 'hunkerEnded', unit: u.id }]);
   const after = unitById(r.state, u.id)!;
   expect(after).toMatchObject({ hunkered: false, mp: 0, attacks: 0, moved: false, acted: false, unhunkeredTurn: dug.stamp });
-  expect(own(r.state, u.id)).toEqual([]);                             // it hunkered this turn: no move, no attack, no hunker
+  expect(own(r.state, u.id)).toEqual([{ type: 'sell', unit: u.id }]);   // rules 18: it may still be sold; it hunkered this turn: no move, no attack, no hunker
   expect(why(r.state, hunker(u.id))).toBe('unhunkered this turn');
   const next = must(applyAction(r.state, end));
   expect(unitById(next, u.id)!.rested).toBe(true);                     // unhunkering is not doing something
