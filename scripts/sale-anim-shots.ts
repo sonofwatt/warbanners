@@ -5,18 +5,18 @@ import { join } from 'node:path';
 import { newRecord } from '../src/app/record';
 import type { MatchRecord } from '../src/app/record';
 import { writeSave } from '../src/app/saves';
-import { createMatch, hashState } from '../src/engine';
-import { addUnit } from '../src/engine/testkit';
+import { UNITS, createMatch, hashState } from '../src/engine';
 import { frames, openApp } from '../src/browser/harness';
 
 const state = createMatch({ seed: 7, factions: ['spartans', 'mongols'] });
 const cap = state.cities.find((c) => c.owner === 0)!;
-state.units = state.units.filter((u) => u.owner !== 0);
+const seller = state.units.find((u) => u.owner === 0)!;
+state.units = state.units.filter((u) => u.owner !== 0 || u === seller);
 const [q, r] = cap.pos.split(',').map(Number) as [number, number];
 const spot = ([[1, 0], [0, 1], [1, -1], [0, -1], [-1, 0], [-1, 1]] as const).map(([a, b]) => [q + a, r + b] as const)
   .find(([a, b]) => state.tiles[`${a},${b}`]?.terrain === 'field')!;
 const at = `${spot[0]},${spot[1]}`;
-addUnit(state, 'knight', 0, spot[0], spot[1]);
+Object.assign(seller, { type: 'knight', pos: at, hp: UNITS.knight.hp, mp: 2 * UNITS.knight.move });
 const base = newRecord('sale', { seed: 7, factions: ['spartans', 'mongols'] }, ['Ann', 'Ben'], 1_000_000);
 const record: MatchRecord = { ...base, snapshot: { count: 0, hash: hashState(state), state } };
 const kv = new Map<string, string>();
